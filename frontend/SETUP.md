@@ -23,13 +23,28 @@ c:\SSAFY\S14P21B108\frontend\
 
 ## 📱 3. 모바일 앱 (`mobileApp`) 세팅 정보
 기업의 일반 임직원이 실제 오프라인/온라인에서 법인카드로 결제할 때 사용하는 모바일 앱 파트입니다.
+
 *   **Framework:** React Native (최신 CLI 기반)
 *   **Language:** TypeScript
 *   **State Management:** Redux Toolkit & React-Redux
-*   **실행 방법 (Android 기준):**
-    1.  컴퓨터에 Android Studio와 Android SDK가 설치 및 환경변수(ANDROID_HOME) 세팅이 완료되어 있어야 합니다.
-    2.  터미널에서 `frontend/mobileApp` 폴더로 이동합니다. (`cd mobileApp`)
-    3.  (선택) 패키지가 없다면 `npm install` 실행
-    4.  `npm run android` 명령어로 안드로이드 시뮬레이터를 띄웁니다.
+
+### ⚙️ 필수 실행 환경 및 설치 (Android 기준)
+
+1.  **IDE:** Android Studio 설치
+2.  **Java JDK:** JDK 17 설치 및 `JAVA_HOME` 환경변수 설정 (다른 버전 사용 시 Gradle 빌드 에러 발생)
+3.  **Android SDK 설정** (SDK Manager 확인 필수):
+    *   **SDK Platform:** Android API Level 35 (안정성 확보를 위해 35 권장)
+    *   **SDK Tools:** Android SDK Command-line Tools (latest)
+4.  **환경 변수:** `ANDROID_HOME` 설정 완료하기
+5.  **가상 기기 (AVD):** Pixel 9
+
+### 🚀 실행 방법
+
+1.  터미널에서 프로젝트 폴더로 이동: `cd frontend/mobileApp`
+2.  패키지 설치: `npm install`
+    *(Tip: Mac 사용자의 경우 iOS 빌드를 위해 `cd ios && pod install` 과정이 추가로 필요할 수 있습니다.)*
+3.  (터미널 창 1) Metro Bundler 실행: `npm start`
+4.  (터미널 창 2) 안드로이드 앱 빌드 및 에뮬레이터 실행: `npm run android`
+    *최초 빌드는 Gradle 종속성을 다운로드하느라 5~10분 이상 소요될 수 있습니다.*
 
 ---

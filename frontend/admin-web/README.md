@@ -36,6 +36,4 @@ Next.js에 대해 더 알아보려면 다음 리소스들을 확인하세요:
 
 ## 배포 (Vercel)
 
-Next.js 앱을 배포하는 가장 쉬운 방법은 Next.js 개발 팀이 만든 [Vercel 플랫폼](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme)을 사용하는 것입니다.
-
 자세한 내용은 [Next.js 배포 문서](https://nextjs.org/docs/app/building-your-application/deploying)를 참고하세요.

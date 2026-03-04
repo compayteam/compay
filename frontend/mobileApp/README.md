@@ -4,7 +4,16 @@
 
 ## 시작하기
 
-> **참고**: 진행하기 전에 [환경 설정 가이드(Set Up Your Environment)](https://reactnative.dev/docs/set-up-your-environment)를 먼저 완료해야 합니다.
+> **필수 개발 환경 (Android 기준 최적화 환경)**:
+> 실제 프로젝트가 타겟팅하는 안정적인 환경 빌드를 위해 아래의 설정이 완료되어 있어야 합니다.
+> - **IDE**: Android Studio
+> - **Java JDK**: JDK 17 설치 및 `JAVA_HOME` 설정 필수 (버전 불일치 시 빌드 에러 발생)
+> - **SDK Platforms**: Android API Level 35 (안정성을 위해 35 권장)
+> - **SDK Tools**: Android SDK Command-line Tools (latest), Android SDK Platform-Tools, Android Emulator
+> - **Virtual Device**: Pixel 9
+> - **환경 변수**: `ANDROID_HOME` 설정
+>
+> 상세 설정은 [React Native 환경 설정 가이드](https://reactnative.dev/docs/set-up-your-environment)를 참고하세요.
 
 ### 1단계: Metro 서버 실행
 
