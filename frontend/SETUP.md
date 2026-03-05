@@ -35,16 +35,14 @@ c:\SSAFY\S14P21B108\frontend\
 3.  **Android SDK 설정** (SDK Manager 확인 필수):
     *   **SDK Platform:** Android API Level 35 (안정성 확보를 위해 35 권장)
     *   **SDK Tools:** Android SDK Command-line Tools (latest)
-4.  **환경 변수:** `ANDROID_HOME` 설정 완료하기
+4.  **환경 변수 (`ANDROID_HOME`) 설정 완료하기:**
+    *   **Windows:** 환경 변수 편집 창에서 `ANDROID_HOME` 변수를 `C:\Users\[본인계정명]\AppData\Local\Android\Sdk` 로 생성하고, `Path`에 `%ANDROID_HOME%\emulator`(avd) 및 `%ANDROID_HOME%\platform-tools`(adb) 추가.
 5.  **가상 기기 (AVD):** Pixel 9
 
 ### 🚀 실행 방법
 
 1.  터미널에서 프로젝트 폴더로 이동: `cd frontend/mobileApp`
 2.  패키지 설치: `npm install`
-    *(Tip: Mac 사용자의 경우 iOS 빌드를 위해 `cd ios && pod install` 과정이 추가로 필요할 수 있습니다.)*
-3.  (터미널 창 1) Metro Bundler 실행: `npm start`
-4.  (터미널 창 2) 안드로이드 앱 빌드 및 에뮬레이터 실행: `npm run android`
-    *최초 빌드는 Gradle 종속성을 다운로드하느라 5~10분 이상 소요될 수 있습니다.*
+3.  안드로이드 앱 빌드 및 에뮬레이터 실행: `npm run android`
 
 ---
