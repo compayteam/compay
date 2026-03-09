@@ -31,7 +31,7 @@ c:\SSAFY\S14P21B108\frontend\
 ### ⚙️ 필수 실행 환경 및 설치 (Android 기준)
 
 1.  **IDE:** Android Studio 설치
-2.  **Java JDK:** JDK 17 설치 및 `JAVA_HOME` 환경변수 설정 (다른 버전 사용 시 Gradle 빌드 에러 발생)
+2.  **Java JDK:** JDK 21 설치 및 `JAVA_HOME` 환경변수 설정 (다른 버전 사용 시 Gradle 빌드 에러 발생)
 3.  **Android SDK 설정** (SDK Manager 확인 필수):
     *   **SDK Platform:** Android API Level 35 (안정성 확보를 위해 35 권장)
     *   **SDK Tools:** Android SDK Command-line Tools (latest)

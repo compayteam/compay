@@ -7,7 +7,7 @@
 > **필수 개발 환경 (Android 기준 최적화 환경)**:
 > 실제 프로젝트가 타겟팅하는 안정적인 환경 빌드를 위해 아래의 설정이 완료되어 있어야 합니다.
 > - **IDE**: Android Studio
-> - **Java JDK**: JDK 17 설치 및 `JAVA_HOME` 설정 필수 (버전 불일치 시 빌드 에러 발생)
+> - **Java JDK**: JDK 21 설치 및 `JAVA_HOME` 설정 필수 (버전 불일치 시 빌드 에러 발생)
 > - **SDK Platforms**: Android 15.0 ("VanillaIceCream") - API Level 35 (안정성을 위해 35 권장)
 > - **SDK Tools**: Android SDK Command-line Tools (latest), Android SDK Platform-Tools, Android Emulator
 > - **Virtual Device**: Pixel 9
