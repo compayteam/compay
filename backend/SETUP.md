@@ -3,7 +3,7 @@
 
 ## 🏗️ 1. 프로젝트 기본 스펙
 *   **Framework:** Spring Boot 3.5.11
-*   **Language:** Java 17
+*   **Language:** Java 21
 *   **Build Tool:** Gradle
 *   **Package Name:** `com.b108.compay`
 *   **핵심 의존성 (`build.gradle`):**
