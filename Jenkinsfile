@@ -64,14 +64,14 @@ pipeline {
             mattermostSend(
                 color: 'good',
                 icon: 'https://jenkins.io/images/logos/jenkins/jenkins.png',
-                message: "✅ **배포 성공!**\n- 프로젝트: ${env.JOB_NAME}\n- 빌드 번호: #${env.BUILD_NUMBER}"
+                message: "✅ **Build SUCCESS!**\n- 프로젝트: ${env.JOB_NAME}\n- 빌드 번호: #${env.BUILD_NUMBER}"
             )
         }
         failure {
             mattermostSend(
                 color: 'danger',
                 icon: 'https://jenkins.io/images/logos/jenkins/jenkins.png',
-                message: "🚨 **배포 실패!**\n- 프로젝트: ${env.JOB_NAME}\n- 빌드 번호: #${env.BUILD_NUMBER}"
+                message: "🚨 **Build FAILED...**\n- 프로젝트: ${env.JOB_NAME}\n- 빌드 번호: #${env.BUILD_NUMBER}"
             )
         }
     }
