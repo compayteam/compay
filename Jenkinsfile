@@ -16,7 +16,8 @@ pipeline {
         }
 
         stage('2. Docker 이미지 빌드 & 푸시') {
-            when { branch 'master' }
+            // when { branch 'master' }
+            when { branch 'build/infra-cicd-test' }
             steps {
                 script {
                     docker.withRegistry('https://index.docker.io/v1/', 'jenkins-token') {
