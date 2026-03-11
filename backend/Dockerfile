@@ -1,5 +1,5 @@
 # 1. 빌드 스테이지
-FROM openjdk:21-jdk-slim AS build
+FROM eclipse-temurin:21-jdk-jammy AS build
 WORKDIR /app
 # gradle 복사 및 권한 부여
 COPY gradlew .
@@ -15,7 +15,7 @@ COPY src src
 RUN ./gradlew clean build -x test --no-daemon
 
 # 2. 실행 스테이지
-FROM openjdk:21-jdk-slim
+FROM eclipse-temurin:21-jdk-jammy AS build
 WORKDIR /app
 COPY --from=build /app/build/libs/*.jar app.jar
 EXPOSE 8080
