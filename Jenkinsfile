@@ -38,7 +38,8 @@ pipeline {
         }
 
         stage('3. 배포') {
-            when { branch 'master' }
+            // when { branch 'master' }
+            when { branch 'build/infra-cicd-test' }
             steps {
                 script {
                     echo "최신 이미지를 다운로드합니다..."
