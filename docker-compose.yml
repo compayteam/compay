@@ -1,0 +1,20 @@
+version: '3.8'
+services:
+  compay-backend:
+    image: shyunnnn/compay-backend:latest
+    container_name: compay-backend
+    ports:
+      - "38081:8080"
+    restart: always
+    # healthcheck:
+    #   test: ["CMD", "curl", "-f", "http://localhost:8080/api/health"]
+    #   interval: 30s
+    #   timeout: 10s
+    #   retries: 3
+
+  compay-frontend:
+    image: shyunnnn/compay-frontend:latest
+    container_name: compay-frontend
+    ports:
+      - "33001:80"
+    restart: always
