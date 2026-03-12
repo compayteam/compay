@@ -41,4 +41,15 @@ public class PasskeyController {
         BiometricRegisterResponseDto response = passkeyService.registerBiometric(employeeId, request);
         return ApiResponse.success("생체 인증이 성공적으로 등록되었습니다.", response);
     }
+
+    @Operation(summary = "PIN 수정", description = "기존 PIN 확인 후 새 PIN으로 변경합니다.")
+    @PutMapping("/pin")
+    public ApiResponse<PinUpdateResponseDto> updatePin(
+            // JWT 구현 후 → Authentication authentication
+            @RequestParam("employeeId") Long employeeId, // JWT 구현 후 → 지우기
+            @Valid @RequestBody PinUpdateRequestDto request) {
+        // JWT 구현 후 → Long employeeId = Long.parseLong(authentication.getName());
+        PinUpdateResponseDto response = passkeyService.updatePin(employeeId, request);
+        return ApiResponse.success("PIN 변경이 완료되었습니다.", response);
+    }
 }

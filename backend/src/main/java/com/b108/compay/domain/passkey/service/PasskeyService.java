@@ -6,6 +6,8 @@ import com.b108.compay.domain.passkey.dto.BiometricRegisterRequestDto;
 import com.b108.compay.domain.passkey.dto.BiometricRegisterResponseDto;
 import com.b108.compay.domain.passkey.dto.PasskeyRequestDto;
 import com.b108.compay.domain.passkey.dto.PasskeyResponseDto;
+import com.b108.compay.domain.passkey.dto.PinUpdateRequestDto;
+import com.b108.compay.domain.passkey.dto.PinUpdateResponseDto;
 import com.b108.compay.domain.passkey.entity.Passkey;
 import com.b108.compay.domain.passkey.entity.PasskeyType;
 import com.b108.compay.domain.passkey.repository.PasskeyRepository;
@@ -37,15 +39,18 @@ public class PasskeyService {
     public PasskeyResponseDto registerPin(Long employeeId, PasskeyRequestDto request) {
         // 1. 직원 조회
         Employee employee = employeeRepository.findById(employeeId)
+                // [예외 상황] DB에 해당 ID의 직원이 존재하지 않을 때 발생
                 .orElseThrow(() -> new CustomException(ErrorCode.EMPLOYEE_NOT_FOUND));
 
         // 2. 최초 로그인 상태 확인 (isFirstLogin == false이면 등록 차단)
         if (!employee.getIsFirstLogin()) {
+            // [예외 상황] 이미 PIN을 등록했거나 기타 사유로 최초 로그인이 아닐 때 중복/재등록을 막기 위해 발생
             throw new CustomException(ErrorCode.FIRST_LOGIN_REQUIRED);
         }
 
         // 3. PIN 형식 검증 (6자리 숫자)
         if (!request.getValue().matches(PIN_PATTERN)) {
+            // [예외 상황] 사용자가 입력한 PIN이 6자리 숫자가 아닐 때 발생 (예: "123", "abcdef" 등)
             throw new CustomException(ErrorCode.INVALID_PIN_FORMAT);
         }
 
@@ -107,6 +112,33 @@ public class PasskeyService {
                         .deviceId(savedPasskey.getDeviceId())
                         .deviceName(savedPasskey.getDeviceName())
                         .build())
+                .build();
+    }
+
+    /**
+     * PIN 수정
+     */
+    @Transactional
+    public PinUpdateResponseDto updatePin(Long employeeId, PinUpdateRequestDto request) {
+        Passkey passkey = passkeyRepository.findByEmployeeIdAndTypeAndIsActiveTrue(employeeId, PasskeyType.PIN)
+                // 해당 사용자가 이전에 PIN을 등록한 적이 없거나 활성화된 PIN 정보가 없을 때 발생
+                .orElseThrow(() -> new CustomException(ErrorCode.PASSKEY_NOT_FOUND));
+
+        // 기존 PIN 인증은 별도 처리되므로, 여기서는 새로 입력한 PIN과 기존 PIN이 같은지만 비교 (보안/정책 상 금지)
+        if (request.getCurrentPin().equals(request.getNewPin())) {
+            throw new CustomException(ErrorCode.SAME_PIN);
+        }
+
+        if (!request.getNewPin().matches(PIN_PATTERN)) {
+            // 새로 설정하려는 PIN(newPin)이 6자리 숫자가 아닐 때 발생
+            throw new CustomException(ErrorCode.INVALID_PIN_FORMAT);
+        }
+
+        String newHashedPin = passwordEncoder.encode(request.getNewPin());
+        passkey.updateCredentialHash(newHashedPin);
+
+        return PinUpdateResponseDto.builder()
+                .updatedAt(passkey.getUpdatedAt())
                 .build();
     }
 }
