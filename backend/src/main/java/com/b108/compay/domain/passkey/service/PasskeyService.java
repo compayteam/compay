@@ -8,6 +8,7 @@ import com.b108.compay.domain.passkey.dto.PasskeyRequestDto;
 import com.b108.compay.domain.passkey.dto.PasskeyResponseDto;
 import com.b108.compay.domain.passkey.dto.PinUpdateRequestDto;
 import com.b108.compay.domain.passkey.dto.PinUpdateResponseDto;
+import com.b108.compay.domain.passkey.dto.PinVerifyRequestDto;
 import com.b108.compay.domain.passkey.entity.Passkey;
 import com.b108.compay.domain.passkey.entity.PasskeyType;
 import com.b108.compay.domain.passkey.repository.PasskeyRepository;
@@ -140,5 +141,22 @@ public class PasskeyService {
         return PinUpdateResponseDto.builder()
                 .updatedAt(passkey.getUpdatedAt())
                 .build();
+    }
+
+    /**
+     * 기존 PIN 확인
+     */
+    @Transactional(readOnly = true)
+    public void verifyPin(Long employeeId, PinVerifyRequestDto request) {
+        Passkey passkey = passkeyRepository.findByEmployeeIdAndTypeAndIsActiveTrue(employeeId, PasskeyType.PIN)
+                .orElseThrow(() -> new CustomException(ErrorCode.PASSKEY_NOT_FOUND));
+
+        if (!request.getValue().matches(PIN_PATTERN)) {
+            throw new CustomException(ErrorCode.INVALID_PIN_FORMAT);
+        }
+
+        if (!passwordEncoder.matches(request.getValue(), passkey.getCredentialHash())) {
+            throw new CustomException(ErrorCode.INVALID_PIN);
+        }
     }
 }
