@@ -2,6 +2,8 @@ package com.b108.compay.domain.passkey.service;
 
 import com.b108.compay.domain.employee.entity.Employee;
 import com.b108.compay.domain.employee.repository.EmployeeRepository;
+import com.b108.compay.domain.passkey.dto.BiometricRegisterRequestDto;
+import com.b108.compay.domain.passkey.dto.BiometricRegisterResponseDto;
 import com.b108.compay.domain.passkey.dto.PasskeyRequestDto;
 import com.b108.compay.domain.passkey.dto.PasskeyResponseDto;
 import com.b108.compay.domain.passkey.entity.Passkey;
@@ -66,6 +68,45 @@ public class PasskeyService {
                 .passkeyId(savedPasskey.getPasskeyId())
                 .type(savedPasskey.getType().name())
                 .createdAt(savedPasskey.getCreatedAt())
+                .build();
+    }
+
+    /**
+     * 생체 인증 등록
+     * - (중요) PIN으로 인증 후 사용 가능하도록
+     * - 기존 생체 인증이 있다면 무효화(isActive=false) 처리 후 새로 등록
+     */
+    @Transactional
+    public BiometricRegisterResponseDto registerBiometric(Long employeeId, BiometricRegisterRequestDto request) {
+        // 1. 기존 활성화된 생체 인증이 있으면 무효화 (기기 변경 등 대비)
+        passkeyRepository.findByEmployeeIdAndTypeAndIsActiveTrue(employeeId, PasskeyType.BIOMETRIC)
+                .ifPresent(Passkey::deactivate);
+
+        // 2. credentialId(공개키) 해시 저장
+        String credentialHash = passwordEncoder.encode(request.getCredentialId());
+
+        Passkey passkey = Passkey.builder()
+                .employeeId(employeeId)
+                .type(PasskeyType.BIOMETRIC)
+                .credentialHash(credentialHash)
+                .deviceId(request.getDeviceId())
+                .credentialId(request.getCredentialId())
+                .deviceName(request.getDeviceName())
+                .build();
+
+        Passkey savedPasskey = passkeyRepository.save(passkey);
+
+        // 3. 응답 반환
+        return BiometricRegisterResponseDto.builder()
+                .passkeyId(savedPasskey.getPasskeyId())
+                .employeeId(employeeId)
+                .type(savedPasskey.getType().name())
+                .isActive(savedPasskey.getIsActive())
+                .registeredAt(savedPasskey.getCreatedAt())
+                .deviceInfo(BiometricRegisterResponseDto.DeviceInfo.builder()
+                        .deviceId(savedPasskey.getDeviceId())
+                        .deviceName(savedPasskey.getDeviceName())
+                        .build())
                 .build();
     }
 }

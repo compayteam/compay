@@ -1,7 +1,6 @@
 package com.b108.compay.domain.passkey.controller;
 
-import com.b108.compay.domain.passkey.dto.PasskeyRequestDto;
-import com.b108.compay.domain.passkey.dto.PasskeyResponseDto;
+import com.b108.compay.domain.passkey.dto.*;
 import com.b108.compay.domain.passkey.service.PasskeyService;
 import com.b108.compay.global.common.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -9,7 +8,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 @Tag(name = "Passkey API", description = "2차 인증 (PIN/생체) 관련 API")
@@ -30,5 +28,17 @@ public class PasskeyController {
         // JWT 구현 후 → Long employeeId = Long.parseLong(authentication.getName());
         PasskeyResponseDto response = passkeyService.registerPin(employeeId, request);
         return ApiResponse.success("PIN 등록이 완료되었습니다.", response);
+    }
+
+    @Operation(summary = "생체 인증 등록", description = "디바이스 생체 인증 정보를 서버에 등록합니다.")
+    @PostMapping("/biometric")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiResponse<BiometricRegisterResponseDto> registerBiometric(
+            // JWT 구현 후 → Authentication authentication
+            @RequestParam("employeeId") Long employeeId, // JWT 구현 후 → 지우기
+            @Valid @RequestBody BiometricRegisterRequestDto request) {
+        // JWT 구현 후 → Long employeeId = Long.parseLong(authentication.getName());
+        BiometricRegisterResponseDto response = passkeyService.registerBiometric(employeeId, request);
+        return ApiResponse.success("생체 인증이 성공적으로 등록되었습니다.", response);
     }
 }

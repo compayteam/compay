@@ -10,5 +10,7 @@ public interface PasskeyRepository extends JpaRepository<Passkey, Long> {
 
     Optional<Passkey> findByEmployeeIdAndType(Long employeeId, PasskeyType type);
 
-    boolean existsByEmployeeIdAndType(Long employeeId, PasskeyType type);
+    Optional<Passkey> findByEmployeeIdAndTypeAndIsActiveTrue(Long employeeId, PasskeyType type);
+
+    boolean existsByEmployeeIdAndTypeAndIsActiveTrue(Long employeeId, PasskeyType type);
 }
