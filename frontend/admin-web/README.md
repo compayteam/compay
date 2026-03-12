@@ -22,7 +22,130 @@ bun dev
 
 이 프로젝트는 새로운 폰트 로드 및 최적화를 위해 [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts)를 사용하여 [Geist](https://vercel.com/font) 폰트를 적용하고 있습니다.
 
+## 폴더 구조
+
+```
+src/
+├─ app/
+│  ├─ api/
+│  │  ├─ auth/
+│  │  │  └─ refresh/route.ts         # /api/auth/refresh
+│  │  ├─ members/
+│  │  │  └─ route.ts                 # 필요할 때만 BFF 용도
+│  │  ├─ payments/
+│  │  │  └─ route.ts
+│  │  └─ receipts/
+│  │     └─ route.ts
+│  │
+│  ├─ (auth)/
+│  │  ├─ login/
+│  │  │  └─ page.tsx                 # /login
+│  │  └─ layout.tsx
+│  │
+│  ├─ (admin)/
+│  │  ├─ layout.tsx                  # 사이드바/헤더 포함 어드민 공통 레이아웃
+│  │  ├─ dashboard/
+│  │  │  └─ page.tsx
+│  │  ├─ members/
+│  │  │  ├─ page.tsx                 # /members
+│  │  │  └─ [memberId]/
+│  │  │     └─ page.tsx              # /members/:memberId
+│  │  ├─ payments/
+│  │  │  ├─ page.tsx                 # /payments
+│  │  │  └─ [paymentId]/
+│  │  │     └─ page.tsx
+│  │  ├─ receipts/
+│  │  │  ├─ page.tsx                 # /receipts
+│  │  │  └─ [receiptId]/
+│  │  │     └─ page.tsx
+│  │  ├─ admins/
+│  │  │  └─ page.tsx                 # 관리자 계정 관리
+│  │  ├─ roles/
+│  │  │  └─ page.tsx                 # 권한 관리
+│  │  └─ settings/
+│  │     └─ page.tsx
+│  │
+│  ├─ globals.css
+│  ├─ layout.tsx
+│  └─ page.tsx
+│
+├─ features/
+│  ├─ auth/
+│  │  ├─ api/
+│  │  ├─ hooks/
+│  │  ├─ model/
+│  │  └─ ui/
+│  │
+│  ├─ member-management/
+│  │  ├─ api/
+│  │  ├─ hooks/
+│  │  ├─ model/
+│  │  ├─ ui/
+│  │  └─ lib/
+│  │
+│  ├─ payment-management/
+│  │  ├─ api/
+│  │  ├─ hooks/
+│  │  ├─ model/
+│  │  ├─ ui/
+│  │  └─ lib/
+│  │
+│  └─ receipt-management/
+│     ├─ api/
+│     ├─ hooks/
+│     ├─ model/
+│     ├─ ui/
+│     └─ lib/
+│
+├─ shared/
+│  ├─ api/
+│  │  ├─ client.ts
+│  │  └─ endpoints.ts
+│  ├─ ui/
+│  │  ├─ button/
+│  │  ├─ modal/
+│  │  ├─ table/
+│  │  ├─ input/
+│  │  ├─ badge/
+│  │  └─ pagination/
+│  ├─ hooks/
+│  │  ├─ useDebounce.ts
+│  │  ├─ useModal.ts
+│  │  └─ usePagination.ts
+│  ├─ lib/
+│  │  ├─ auth.ts
+│  │  ├─ formatDate.ts
+│  │  ├─ formatNumber.ts
+│  │  └─ downloadFile.ts
+│  ├─ constants/
+│  └─ types/
+│
+├─ widgets/
+│  ├─ admin-sidebar/
+│  ├─ admin-header/
+│  ├─ page-header/
+│  └─ search-filter-bar/
+│
+├─ providers/
+│  ├─ query-provider.tsx
+│  └─ auth-provider.tsx
+│
+├─ store/
+│  └─ ui-store.ts
+│
+├─ public/
+│  ├─ fonts/
+│  ├─ images/
+│  └─ favicon.ico
+│
+├─ package.json
+├─ tsconfig.json
+├─ postcss.config.mjs
+└─ .env.local
+```
+
 ## 주요 기술 스택
+
 - **Framework**: Next.js 16 (App Router)
 - **Language**: TypeScript
 - **Styling**: Tailwind CSS
