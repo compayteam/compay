@@ -8,12 +8,22 @@ public enum ErrorCode {
 
     // PIN 관련
     INVALID_PIN_FORMAT(HttpStatus.BAD_REQUEST, "PIN은 6자리 숫자여야 합니다."),
+    INVALID_PIN(HttpStatus.UNAUTHORIZED, "PIN 번호가 올바르지 않습니다."),
+    SAME_PIN(HttpStatus.BAD_REQUEST, "기존에 사용하던 PIN 번호와 동일합니다."),
 
     // 인증 관련
     FIRST_LOGIN_REQUIRED(HttpStatus.FORBIDDEN, "최초 로그인 상태가 아닙니다."),
 
+    // 결제 인증 관련
+    PASSKEY_NOT_REGISTERED(HttpStatus.BAD_REQUEST, "PIN 등록이 필요합니다."),
+    INVALID_PASSKEY(HttpStatus.UNAUTHORIZED, "인증에 실패했습니다."),
+    UNSUPPORTED_AUTH_TYPE(HttpStatus.BAD_REQUEST, "지원하지 않는 인증 방식입니다."),
+
     // 직원 관련
-    EMPLOYEE_NOT_FOUND(HttpStatus.NOT_FOUND, "직원 정보를 찾을 수 없습니다.");
+    EMPLOYEE_NOT_FOUND(HttpStatus.NOT_FOUND, "직원 정보를 찾을 수 없습니다."),
+
+    // 패스키 관련
+    PASSKEY_NOT_FOUND(HttpStatus.NOT_FOUND, "등록된 패스키가 없습니다.");
 
     private final HttpStatus httpStatus;
     private final String message;
