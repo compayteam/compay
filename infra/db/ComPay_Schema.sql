@@ -80,7 +80,7 @@ CREATE TABLE IF NOT EXISTS merchant (
 CREATE TABLE IF NOT EXISTS card (
     card_id BIGINT PRIMARY KEY,
     department_id BIGINT NOT NULL,
-    employee_id BIGINT NOT NULL,
+    employee_id BIGINT,
     card_name VARCHAR(50),
     card_number_enc VARCHAR(255) NOT NULL,
     expiry_date_enc VARCHAR(50) NOT NULL,
