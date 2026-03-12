@@ -31,11 +31,21 @@ public class Passkey {
     @Column(name = "type", nullable = false)
     private PasskeyType type;
 
-    @Column(name = "credential_hash", nullable = false, length = 255)
+    @Column(name = "credential_hash", nullable = false, columnDefinition = "TEXT")
     private String credentialHash;
 
     @Column(name = "is_active", nullable = false)
     private Boolean isActive = true;
+
+    // BIOMETRIC 전용 필드 (PIN은 NULL)
+    @Column(name = "device_id", length = 255)
+    private String deviceId;
+
+    @Column(name = "credential_id", columnDefinition = "TEXT")
+    private String credentialId;
+
+    @Column(name = "device_name", length = 100)
+    private String deviceName;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
@@ -46,10 +56,22 @@ public class Passkey {
     private LocalDateTime updatedAt;
 
     @Builder
-    public Passkey(Long employeeId, PasskeyType type, String credentialHash) {
+    public Passkey(Long employeeId, PasskeyType type, String credentialHash,
+            String deviceId, String credentialId, String deviceName) {
         this.employeeId = employeeId;
         this.type = type;
         this.credentialHash = credentialHash;
+        this.deviceId = deviceId;
+        this.credentialId = credentialId;
+        this.deviceName = deviceName;
         this.isActive = true;
+    }
+
+    public void updateCredentialHash(String newCredentialHash) {
+        this.credentialHash = newCredentialHash;
+    }
+
+    public void deactivate() {
+        this.isActive = false;
     }
 }
