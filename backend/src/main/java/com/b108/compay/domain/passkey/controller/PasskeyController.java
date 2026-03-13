@@ -52,4 +52,15 @@ public class PasskeyController {
         PinUpdateResponseDto response = passkeyService.updatePin(employeeId, request);
         return ApiResponse.success("PIN 변경이 완료되었습니다.", response);
     }
+
+    @Operation(summary = "기존 PIN 확인", description = "입력한 PIN이 기존에 등록된 PIN과 일치하는지 확인합니다.")
+    @PostMapping("/pin/verify")
+    public ApiResponse<Void> verifyPin(
+            // JWT 구현 후 → Authentication authentication
+            @RequestParam("employeeId") Long employeeId, // JWT 구현 후 → 지우기
+            @Valid @RequestBody PinVerifyRequestDto request) {
+        // JWT 구현 후 → Long employeeId = Long.parseLong(authentication.getName());
+        passkeyService.verifyPin(employeeId, request);
+        return ApiResponse.success("PIN 인증이 완료되었습니다.", null);
+    }
 }
