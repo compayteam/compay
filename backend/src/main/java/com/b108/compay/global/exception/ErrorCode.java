@@ -18,6 +18,9 @@ public enum ErrorCode {
     PASSKEY_NOT_REGISTERED(HttpStatus.BAD_REQUEST, "PIN 등록이 필요합니다."),
     INVALID_PASSKEY(HttpStatus.UNAUTHORIZED, "인증에 실패했습니다."),
     UNSUPPORTED_AUTH_TYPE(HttpStatus.BAD_REQUEST, "지원하지 않는 인증 방식입니다."),
+    PAYMENT_AUTH_REQUIRED(HttpStatus.UNAUTHORIZED, "결제 인증 토큰이 필요합니다."),
+    PAYMENT_AUTH_EXPIRED(HttpStatus.UNAUTHORIZED, "결제 인증 토큰이 만료되었습니다."),
+    PAYMENT_AUTH_INVALID(HttpStatus.UNAUTHORIZED, "유효하지 않은 결제 인증 토큰입니다."),
 
     // 직원 관련
     EMPLOYEE_NOT_FOUND(HttpStatus.NOT_FOUND, "직원 정보를 찾을 수 없습니다."),
