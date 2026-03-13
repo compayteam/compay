@@ -24,9 +24,14 @@ spring:
     redis:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
+  # Kafka 연결 설정
+  kafka:
+    # EC2에서 iptime 외부 서버로 접속하도록 도메인 명시!
+    bootstrap-servers: ${KAFKA_BROKERS:localhost:9092,localhost:9093,localhost:9094}
+    consumer:
+      group-id: "fintech-group"
 
 # Swagger 설정
 springdoc:
   swagger-ui:
     path: /swagger-ui.html
-
