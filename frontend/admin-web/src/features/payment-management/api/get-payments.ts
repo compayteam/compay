@@ -10,15 +10,16 @@ export async function getPayments(filters: PaymentFilters = {}): Promise<Payment
   const params = new URLSearchParams();
   if (filters.from) params.append('from', filters.from);
   if (filters.to) params.append('to', filters.to);
-  if (filters.employeeId) params.append('employeeId', filters.employeeId.toString());
-  if (filters.departmentId) params.append('departmentId', filters.departmentId.toString());
+  if (filters.employeeId) params.append('employeeId', filters.employeeId);
+  if (filters.departmentId) params.append('departmentId', filters.departmentId);
   if (filters.status) params.append('status', filters.status);
   if (filters.page !== undefined) params.append('page', filters.page.toString());
   if (filters.size !== undefined) params.append('size', filters.size.toString());
 
-  // 서버 사이드 페칭 시 절대 경로 필요 (Next.js 규칙)
-  const baseUrl: string = process.env.NEXT_PUBLIC_API_URL || 
-                       (typeof window === 'undefined' ? 'http://localhost:3000' : '');
+  // 서버 사이드 페칭 시 절대 경로 필요 (Next.js 규칙), 클라이언트는 상대 경로 사용
+  const baseUrl: string = typeof window === 'undefined' 
+    ? (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000') 
+    : '';
   
   const response = await fetch(`${baseUrl}/api/v1/admin/payments?${params.toString()}`, {
     method: 'GET',

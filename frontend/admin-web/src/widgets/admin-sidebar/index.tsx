@@ -5,7 +5,7 @@ import Link from 'next/link';
  * 어드민 사이드바 위젯
  * @returns {JSX.Element} 어드민 사이드바
  */
-export const AdminSidebar = (): JSX.Element => {
+export const AdminSidebar = (): React.ReactNode => {
   return (
     <aside className="w-64 bg-white border-r border-gray-100 flex flex-col h-screen fixed left-0 top-0">
       <div className="p-6">
