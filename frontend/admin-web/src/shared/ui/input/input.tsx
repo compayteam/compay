@@ -9,7 +9,7 @@ interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
  * 텍스트 입력을 위한 기본 입력 컴포넌트
  * @param {InputProps} props - label, error, etc
  */
-export const Input = ({ label, error, className = '', ...props }: InputProps): JSX.Element => {
+export const Input = ({ label, error, className = '', ...props }: InputProps): React.ReactNode => {
   return (
     <div className="flex flex-col gap-1.5 w-full">
       {label && (

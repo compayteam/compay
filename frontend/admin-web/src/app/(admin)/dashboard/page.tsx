@@ -5,7 +5,7 @@ import React from 'react';
  * 사용자의 요청에 따라 현재는 빈 페이지로 유지합니다.
  * @returns {JSX.Element} 대시보드 플레이스홀더 뷰
  */
-export default function DashboardPage(): JSX.Element {
+export default function DashboardPage(): React.ReactNode {
   return (
     <div className="flex flex-col items-center justify-center min-h-[60vh] text-center">
       <div className="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center text-4xl mb-4 grayscale">

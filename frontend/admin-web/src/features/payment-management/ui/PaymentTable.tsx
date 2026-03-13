@@ -15,13 +15,13 @@ interface PaymentTableProps {
  * @param {PaymentTableProps} props - payments 데이터
  * @returns {JSX.Element} 결제 내역 테이블
  */
-export const PaymentTable = ({ payments }: PaymentTableProps): JSX.Element => {
+export const PaymentTable = ({ payments }: PaymentTableProps): React.ReactNode => {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const handleRowClick = (transactionId: number): void => {
+  const handleRowClick = (transactionId: string): void => {
     const params = new URLSearchParams(searchParams.toString());
-    params.set('id', transactionId.toString());
+    params.set('id', transactionId); // transactionId is already a string, no need for .toString()
     router.push(`/payments?${params.toString()}`, { scroll: false });
   };
 

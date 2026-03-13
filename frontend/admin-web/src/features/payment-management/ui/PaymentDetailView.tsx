@@ -11,7 +11,7 @@ interface PaymentDetailViewProps {
  * @param {PaymentDetailViewProps} props - 상세 데이터
  * @returns {JSX.Element} 결제 상세 뷰
  */
-export const PaymentDetailView = ({ data }: PaymentDetailViewProps): JSX.Element => {
+export const PaymentDetailView = ({ data }: PaymentDetailViewProps): React.ReactNode => {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
       {/* 왼쪽: 기본 결제 정보 & 가맹점 정보 */}

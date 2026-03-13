@@ -3,14 +3,38 @@ import { PaymentTable } from '@/features/payment-management/ui/PaymentTable';
 import { PaymentFilters } from '@/features/payment-management/ui/PaymentFilters';
 import { PaymentSideDrawer } from '@/features/payment-management/ui/PaymentSideDrawer';
 import { getPayments } from '@/features/payment-management/api/get-payments';
+import { Pagination } from '@/shared/ui/pagination/pagination';
+import { PaginationClient } from '@/features/payment-management/ui/PaginationClient';
+
+interface PageProps {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}
 
 /**
  * 결제 내역 목록 페이지
- * @returns {Promise<JSX.Element>} 결제 내역 목록 뷰
+ * @returns {Promise<React.ReactNode>} 결제 내역 목록 뷰
  */
-export default async function PaymentsPage(): Promise<JSX.Element> {
-  // 초기 데이터 페칭 (서버 사이드)
-  const { data } = await getPayments({ page: 0, size: 20 });
+export default async function PaymentsPage({ searchParams }: PageProps): Promise<React.ReactNode> {
+  const params = await searchParams;
+  
+  // 쿼리 파라미터 파싱
+  const page = typeof params.page === 'string' ? parseInt(params.page, 10) : 0;
+  const size = typeof params.size === 'string' ? parseInt(params.size, 10) : 20;
+  const employeeId = typeof params.employeeId === 'string' ? params.employeeId : undefined;
+  const status = typeof params.status === 'string' ? params.status : undefined;
+  const from = typeof params.from === 'string' ? params.from : undefined;
+  const to = typeof params.to === 'string' ? params.to : undefined;
+
+  // 데이터 페칭 (서버 사이드)
+  const { data } = await getPayments({ 
+    page, 
+    size, 
+    employeeId, 
+    status, 
+    from, 
+    to 
+  });
+  
   const payments = data.content;
 
   return (
@@ -21,7 +45,7 @@ export default async function PaymentsPage(): Promise<JSX.Element> {
       </div>
 
       {/* 필터 섹션 */}
-      <PaymentFilters onFilterChange={() => {}} />
+      <PaymentFilters />
 
       {/* 결제 내역 테이블 */}
       <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden mb-10">
@@ -31,19 +55,15 @@ export default async function PaymentsPage(): Promise<JSX.Element> {
             전체 <span className="text-blue-600 font-bold">{data.total_elements}</span>건
           </span>
         </div>
+        
         <PaymentTable payments={payments} />
         
-        {/* 페이징 (Mock) */}
-        <div className="p-6 flex items-center justify-center border-t border-gray-50">
-          <div className="flex gap-2">
-            <button className="w-10 h-10 rounded-lg border border-gray-200 flex items-center justify-center text-gray-400 hover:bg-gray-50 transition-colors">◀</button>
-            <button className="w-10 h-10 rounded-lg bg-blue-600 text-white font-bold shadow-sm shadow-blue-100">1</button>
-            {[2, 3, 4, 5].map(n => (
-              <button key={n} className="w-10 h-10 rounded-lg border border-gray-100 text-gray-500 font-medium hover:bg-gray-50 transition-colors">{n}</button>
-            ))}
-            <button className="w-10 h-10 rounded-lg border border-gray-200 flex items-center justify-center text-gray-400 hover:bg-gray-50 transition-colors">▶</button>
-          </div>
-        </div>
+        {/* 페이지네이션 컴포넌트 */}
+        <PaginationClient 
+          currentPage={page}
+          totalElements={data.total_elements}
+          pageSize={size}
+        />
       </div>
 
       {/* 상세 내역 드로어 (Side Panel) */}

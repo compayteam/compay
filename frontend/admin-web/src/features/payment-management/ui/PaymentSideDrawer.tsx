@@ -10,7 +10,7 @@ import { Badge } from '@/shared/ui/badge/badge';
  * 우측에서 슬라이딩되어 나타나는 결제 상세 드로어 컴포넌트
  * @returns {JSX.Element} 결제 상세 드로어
  */
-export const PaymentSideDrawer = (): JSX.Element => {
+export const PaymentSideDrawer = (): React.ReactNode => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const paymentId = searchParams.get('id');
@@ -24,7 +24,7 @@ export const PaymentSideDrawer = (): JSX.Element => {
     if (paymentId) {
       setLoading(true);
       setIsOpen(true);
-      getPaymentDetail(parseInt(paymentId, 10))
+      getPaymentDetail(paymentId)
         .then((res: PaymentDetailResponse) => {
           setData(res.data);
         })
