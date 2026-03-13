@@ -53,6 +53,19 @@ public class PaymentQrService {
                 .build();
     }
 
+    // QR ID로 직원 ID 조회
+    public Long getEmployeeIdFromQr(String qrId) {
+        PaymentQrData data = qrStore.get(qrId);
+        if (data == null) {
+            throw new CustomException(ErrorCode.PAYMENT_AUTH_INVALID);
+        }
+        if (data.expiresAt().isBefore(LocalDateTime.now())) {
+            qrStore.remove(qrId);
+            throw new CustomException(ErrorCode.PAYMENT_AUTH_EXPIRED);
+        }
+        return data.employeeId();
+    }
+
     // 결제 QR 데이터 내부 레코드
     private record PaymentQrData(Long employeeId, LocalDateTime expiresAt) {
     }
