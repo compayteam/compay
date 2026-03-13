@@ -9,26 +9,23 @@ pipeline {
     }
 
     stages {
-        stage('1. 소스 코드 가져오기') {
+        stage('Checkout') {
             steps {
                 checkout scm
             }
         }
 
-        stage('2. Docker 이미지 빌드 & 푸시') {
-            // when { branch 'master' }
-            // when { branch 'build/infra-cicd-test' }
-            // when { branch pattern: "**/build/infra-cicd-test", comparator: "ANT" }
+        stage('Docker Build & Push') {
             steps {
                 script {
                     docker.withRegistry('https://index.docker.io/v1/', 'jenkins-token') {
-                        echo "Backend 이미지 빌드 & 푸시 중..."
+                        echo "Backend Build & Push..."
                         dir('backend') {
                             sh "docker build --platform linux/amd64 -t ${BE_IMAGE} ."
                             sh "docker push ${BE_IMAGE}"
                         }
                         
-                        echo "Frontend 이미지 빌드 & 푸시 중..."
+                        echo "Frontend Build & Push..."
                         dir('frontend/admin-web') {
                             sh "docker build --platform linux/amd64 -t ${FE_IMAGE} ."
                             sh "docker push ${FE_IMAGE}"
@@ -38,23 +35,21 @@ pipeline {
             }
         }
 
-        stage('3. 배포') {
-            // when { branch 'master' }
-            // when { branch 'build/infra-cicd-test' }
+        stage('Deploy') {
             steps {
                 script {
-                    echo "최신 이미지를 다운로드합니다..."
+                    echo "Latest Image Pull..."
                     sh 'docker compose pull'
                     
-                    echo "컨테이너를 교체합니다..."
+                    echo "Container Replace..."
                     sh 'docker compose up -d --quiet-pull'
                 }
             }
         }
 
-        stage('4. 정리 작업 (Cleanup)') {
+        stage('Cleanup') {
             steps {
-                echo "사용하지 않는 이미지 및 워크스페이스 정리..."
+                echo "Image & Workspace Cleanup..."
                 // 빌드 후 남은 찌꺼기 이미지 정리
                 sh 'docker image prune -f'
                 cleanWs()
@@ -67,14 +62,14 @@ pipeline {
             mattermostSend(
                 color: 'good',
                 icon: 'https://jenkins.io/images/logos/jenkins/jenkins.png',
-                message: "✅ **Build SUCCESS!**\n- 프로젝트: ${env.JOB_NAME}\n- 빌드 번호: #${env.BUILD_NUMBER}"
+                message: "✅ **Build SUCCESS!** #${env.BUILD_NUMBER}"
             )
         }
         failure {
             mattermostSend(
                 color: 'danger',
                 icon: 'https://jenkins.io/images/logos/jenkins/jenkins.png',
-                message: "🚨 **Build FAILED...**\n- 프로젝트: ${env.JOB_NAME}\n- 빌드 번호: #${env.BUILD_NUMBER}"
+                message: "🚨 **Build FAILED...** #${env.BUILD_NUMBER}"
             )
         }
     }
