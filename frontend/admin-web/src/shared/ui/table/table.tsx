@@ -8,7 +8,7 @@ interface TableProps {
 /**
  * 데이터 목록을 표시하기 위한 기본 테이블 컴포넌트
  */
-export const Table = ({ children, className = '', ...props }: TableProps & React.HTMLAttributes<HTMLDivElement>): JSX.Element => (
+export const Table = ({ children, className = '', ...props }: TableProps & React.HTMLAttributes<HTMLDivElement>): React.ReactNode => (
   <div className={`w-full overflow-x-auto rounded-xl border border-gray-100 bg-white ${className}`} {...props}>
     <table className="w-full text-left text-sm border-collapse">
       {children}
@@ -19,7 +19,7 @@ export const Table = ({ children, className = '', ...props }: TableProps & React
 /**
  * 테이블 헤더 컴포넌트
  */
-export const TableHeader = ({ children, className = '', ...props }: TableProps & React.HTMLAttributes<HTMLTableSectionElement>): JSX.Element => (
+export const TableHeader = ({ children, className = '', ...props }: TableProps & React.HTMLAttributes<HTMLTableSectionElement>): React.ReactNode => (
   <thead className={`bg-gray-50/50 text-gray-500 font-medium ${className}`} {...props}>
     {children}
   </thead>
@@ -28,7 +28,7 @@ export const TableHeader = ({ children, className = '', ...props }: TableProps &
 /**
  * 테이블 본문 컴포넌트
  */
-export const TableBody = ({ children, className = '', ...props }: TableProps & React.HTMLAttributes<HTMLTableSectionElement>): JSX.Element => (
+export const TableBody = ({ children, className = '', ...props }: TableProps & React.HTMLAttributes<HTMLTableSectionElement>): React.ReactNode => (
   <tbody className={`divide-y divide-gray-50 ${className}`} {...props}>
     {children}
   </tbody>
@@ -37,7 +37,7 @@ export const TableBody = ({ children, className = '', ...props }: TableProps & R
 /**
  * 테이블 행 컴포넌트
  */
-export const TableRow = ({ children, className = '', ...props }: TableProps & React.HTMLAttributes<HTMLTableRowElement>): JSX.Element => (
+export const TableRow = ({ children, className = '', ...props }: TableProps & React.HTMLAttributes<HTMLTableRowElement>): React.ReactNode => (
   <tr className={`hover:bg-gray-50/30 transition-colors group ${className}`} {...props}>
     {children}
   </tr>
@@ -46,7 +46,7 @@ export const TableRow = ({ children, className = '', ...props }: TableProps & Re
 /**
  * 테이블 셀(헤더) 컴포넌트
  */
-export const TableHead = ({ children, className = '', ...props }: TableProps & React.ThHTMLAttributes<HTMLTableCellElement>): JSX.Element => (
+export const TableHead = ({ children, className = '', ...props }: TableProps & React.ThHTMLAttributes<HTMLTableCellElement>): React.ReactNode => (
   <th className={`px-6 py-4 font-medium whitespace-nowrap ${className}`} {...props}>
     {children}
   </th>
@@ -55,7 +55,7 @@ export const TableHead = ({ children, className = '', ...props }: TableProps & R
 /**
  * 테이블 셀(데이터) 컴포넌트
  */
-export const TableCell = ({ children, className = '', ...props }: TableProps & React.TdHTMLAttributes<HTMLTableCellElement>): JSX.Element => (
+export const TableCell = ({ children, className = '', ...props }: TableProps & React.TdHTMLAttributes<HTMLTableCellElement>): React.ReactNode => (
   <td className={`px-6 py-4 items-center whitespace-nowrap text-gray-700 ${className}`} {...props}>
     {children}
   </td>

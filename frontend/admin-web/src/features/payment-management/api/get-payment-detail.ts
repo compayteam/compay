@@ -2,13 +2,14 @@ import { PaymentDetailResponse } from '../model/types';
 
 /**
  * 결제 상세 내역을 조회하는 API 함수
- * @param {number} transactionId - 결제 내역 ID
+ * @param {string} transactionId - 결제 내역 ID
  * @returns {Promise<PaymentDetailResponse>} 결제 상세 내역 응답 데이터
  */
-export async function getPaymentDetail(transactionId: number): Promise<PaymentDetailResponse> {
-  // 서버 사이드 페칭 시 절대 경로 필요
-  const baseUrl: string = process.env.NEXT_PUBLIC_API_URL || 
-                       (typeof window === 'undefined' ? 'http://localhost:3000' : '');
+export async function getPaymentDetail(transactionId: string): Promise<PaymentDetailResponse> {
+  // 서버 사이드 페칭 시 절대 경로 필요, 클라이언트는 상대 경로 사용
+  const baseUrl: string = typeof window === 'undefined' 
+    ? (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000') 
+    : '';
   
   const response = await fetch(`${baseUrl}/api/v1/admin/payments/${transactionId}`, {
     method: 'GET',

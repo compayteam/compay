@@ -1,12 +1,12 @@
 export interface PaymentHistory {
-  transaction_id: number;
-  request_id: number;
+  transaction_id: string;
+  request_id: string;
   employee_name: string;
-  employee_id: number;
+  employee_id: string;
   department_name: string;
-  department_id: number;
+  department_id: string;
   merchant_name: string;
-  merchant_id: number;
+  merchant_id: string;
   amount: number;
   status: 'APPROVED' | 'PENDING' | 'REJECTED' | 'CANCELLED';
   approved_at: string;
@@ -19,16 +19,16 @@ export interface PaymentItem {
 }
 
 export interface PaymentDetail {
-  transaction_id: number;
+  transaction_id: string;
   employee: {
-    employee_id: number;
+    employee_id: string;
     name: string;
     department: string;
     position: string;
   };
   merchant: {
     merchant_name: string;
-    mcc_id: number;
+    mcc_id: string;
   };
   payment: {
     amount: number;
@@ -63,8 +63,8 @@ export interface PaymentListResponse {
 export interface PaymentFilters {
   from?: string;
   to?: string;
-  employeeId?: number;
-  departmentId?: number;
+  employeeId?: string;
+  departmentId?: string;
   status?: string;
   page?: number;
   size?: number;

@@ -12,9 +12,9 @@ interface PageProps {
  * @param {PageProps} props - 페이지 파라미터
  * @returns {Promise<JSX.Element>} 결제 상세 페이지 뷰
  */
-export default async function PaymentDetailPage({ params }: PageProps): Promise<JSX.Element> {
+export default async function PaymentDetailPage({ params }: PageProps): Promise<React.ReactNode> {
   const paymentId = (await params).paymentId;
-  const { data } = await getPaymentDetail(parseInt(paymentId, 10));
+  const { data } = await getPaymentDetail(paymentId);
 
   return (
     <div className="max-w-[1200px] mx-auto">
