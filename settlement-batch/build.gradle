@@ -4,6 +4,33 @@ plugins {
     id 'io.spring.dependency-management' version '1.1.4'
 }
 
+// .env 또는 .env.local 파일을 읽어서 환경 변수로 설정해주는 로컬 개발용 헬퍼 함수
+def loadDotenv() {
+    def envFiles = [".env", ".env.local"]
+    envFiles.each { fileName ->
+        def envFile = file(fileName)
+        if (envFile.exists()) {
+            println ">>>> Found env file: ${fileName}"
+            envFile.readLines().each { line ->
+                def trimmed = line.trim()
+                if (trimmed && !trimmed.startsWith("#") && trimmed.contains("=")) {
+                    def parts = trimmed.split("=", 2)
+                    def key = parts[0].trim()
+                    def value = parts[1].trim().replaceAll(/^['"]|['"]$/, "")
+                    // DB_HOST 뒷부분에 /가 있으면 JDBC URL 생성 시 오류가 날 수 있으므로 제거
+                    if (key == "DB_HOST" && value.endsWith("/")) {
+                        value = value.substring(0, value.length() - 1)
+                    }
+                    System.setProperty(key, value)
+                    project.ext.set(key, value)
+                }
+            }
+        }
+    }
+}
+
+loadDotenv()
+
 group = 'com.compay'
 version = '0.0.1-SNAPSHOT'
 
@@ -39,6 +66,33 @@ dependencies {
     testRuntimeOnly 'com.h2database:h2'
 }
 
+// 애플리케이션 실행/테스트 시 .env 파일의 내용을 환경 변수로 주입
+def injectEnvVars(task) {
+    def envFiles = [".env", ".env.local"]
+    envFiles.each { fileName ->
+        def envFile = file(fileName)
+        if (envFile.exists()) {
+            envFile.readLines().each { line ->
+                def trimmed = line.trim()
+                if (trimmed && !trimmed.startsWith("#") && trimmed.contains("=")) {
+                    def parts = trimmed.split("=", 2)
+                    def key = parts[0].trim()
+                    def value = parts[1].trim().replaceAll(/^['"]|['"]$/, "")
+                    if (key == "DB_HOST" && value.endsWith("/")) {
+                        value = value.substring(0, value.length() - 1)
+                    }
+                    task.environment(key, value)
+                }
+            }
+        }
+    }
+}
+
+tasks.named('bootRun') {
+    injectEnvVars(it)
+}
+
 tasks.named('test') {
     useJUnitPlatform()
+    injectEnvVars(it)
 }

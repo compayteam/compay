@@ -20,6 +20,6 @@ spring:
 aws:
   s3:
     bucket: ${S3_BUCKET:compay-erp-bucket}
-    region: ${AWS_REGION:ap-northeast-2}
+    region: ${AWS_REGION:ap-southeast-2}
     access-key: ${AWS_ACCESS_KEY:dummy}
     secret-key: ${AWS_SECRET_KEY:dummy}
