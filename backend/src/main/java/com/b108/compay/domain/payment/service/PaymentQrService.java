@@ -5,25 +5,24 @@ import com.b108.compay.domain.payment.dto.PaymentQrResponseDto;
 import com.b108.compay.global.exception.CustomException;
 import com.b108.compay.global.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
-import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
 
 @Service
 @RequiredArgsConstructor
 public class PaymentQrService {
 
     private final PaymentAuthService paymentAuthService;
+    private final StringRedisTemplate redisTemplate;
 
     private static final int QR_EXPIRY_SECONDS = 60;
     private static final String QR_PREFIX = "QR_";
     private static final String PAYLOAD_SCHEME = "pay://";
-
-    // TODO: Redis로 교체 (현재 인메모리 임시 저장)
-    private final Map<String, PaymentQrData> qrStore = new ConcurrentHashMap<>();
+    private static final String QR_REDIS_PREFIX = "pay_qr:";
 
     // 결제 QR 생성
     public PaymentQrResponseDto generateQr(Long employeeId, PaymentQrRequestDto request) {
@@ -43,7 +42,7 @@ public class PaymentQrService {
         LocalDateTime expiresAt = now.plusSeconds(QR_EXPIRY_SECONDS);
 
         // QR 데이터 저장
-        qrStore.put(qrId, new PaymentQrData(employeeId, expiresAt));
+        redisTemplate.opsForValue().set(QR_REDIS_PREFIX + qrId, String.valueOf(employeeId), QR_EXPIRY_SECONDS, TimeUnit.SECONDS);
 
         return PaymentQrResponseDto.builder()
                 .qrId(qrId)
@@ -55,18 +54,11 @@ public class PaymentQrService {
 
     // QR ID로 직원 ID 조회
     public Long getEmployeeIdFromQr(String qrId) {
-        PaymentQrData data = qrStore.get(qrId);
-        if (data == null) {
-            throw new CustomException(ErrorCode.PAYMENT_AUTH_INVALID);
-        }
-        if (data.expiresAt().isBefore(LocalDateTime.now())) {
-            qrStore.remove(qrId);
+        String savedId = redisTemplate.opsForValue().get(QR_REDIS_PREFIX + qrId);
+        if (savedId == null) {
+            // Redis에서 값이 조회되지 않으면 만료되었거나 유효하지 않은 QR
             throw new CustomException(ErrorCode.PAYMENT_AUTH_EXPIRED);
         }
-        return data.employeeId();
-    }
-
-    // 결제 QR 데이터 내부 레코드
-    private record PaymentQrData(Long employeeId, LocalDateTime expiresAt) {
+        return Long.parseLong(savedId);
     }
 }
