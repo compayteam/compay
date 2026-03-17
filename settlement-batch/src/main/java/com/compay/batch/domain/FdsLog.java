@@ -28,10 +28,12 @@ public class FdsLog {
     private Employee employee;
 
     @Enumerated(EnumType.STRING)
+    @org.hibernate.annotations.JdbcType(org.hibernate.dialect.PostgreSQLEnumJdbcType.class)
     @Column(name = "detection_type", nullable = false)
     private FdsDetectionType detectionType;
 
     @Enumerated(EnumType.STRING)
+    @org.hibernate.annotations.JdbcType(org.hibernate.dialect.PostgreSQLEnumJdbcType.class)
     @Column(name = "severity", nullable = false)
     private FdsSeverity severity;
 

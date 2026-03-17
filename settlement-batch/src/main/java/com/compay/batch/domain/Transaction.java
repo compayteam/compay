@@ -30,6 +30,7 @@ public class Transaction {
     private Long amount;
 
     @Enumerated(EnumType.STRING)
+    @org.hibernate.annotations.JdbcType(org.hibernate.dialect.PostgreSQLEnumJdbcType.class)
     @Column(name = "status", nullable = false)
     private TransactionStatus status;
 
