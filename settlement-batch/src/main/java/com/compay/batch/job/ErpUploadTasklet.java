@@ -69,6 +69,7 @@ public class ErpUploadTasklet implements Tasklet {
     private void processAndUpload(List<Transaction> transactions, TransactionStatus filterStatus, String prefix, LocalDate targetDate) throws Exception {
         List<Transaction> filtered = transactions.stream()
                 .filter(t -> t.getStatus() == filterStatus)
+                .filter(t -> !Boolean.TRUE.equals(t.getIsPersonal())) // 개인 결제 건은 ERP 전송에서 제외
                 .toList();
 
         if (filtered.isEmpty()) {

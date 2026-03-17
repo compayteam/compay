@@ -33,17 +33,18 @@ public class AggregationTasklet implements Tasklet {
 
         String dateFilter = "'" + targetDate + "'";
 
-        // 1. 부서별 법인카드 사용 총액 (SETTLED, SETTLED_VIOLATION 상태 포함)
+        // 1. 부서별 법인카드 사용 총액 (SETTLED, SETTLED_VIOLATION 상태 포함, 개인 결제 제외)
         String deptCardSumSql = 
             "SELECT d.name, SUM(t.amount) as total " +
             "FROM transaction t " +
             "JOIN card c ON t.card_id = c.card_id " +
             "JOIN department d ON c.department_id = d.department_id " +
             "WHERE t.status IN ('SETTLED', 'SETTLED_VIOLATION') " +
+            "AND t.is_personal = false " +
             "AND CAST(t.approved_at AS DATE) = " + dateFilter + " " +
             "GROUP BY d.name";
 
-        // 2. 부서 소속 사원별 사용 총액
+        // 2. 부서 소속 사원별 사용 총액 (개인 결제 제외)
         String deptEmployeeSumSql = 
             "SELECT d.name, SUM(t.amount) as total " +
             "FROM transaction t " +
@@ -51,6 +52,7 @@ public class AggregationTasklet implements Tasklet {
             "JOIN employee e ON r.employee_id = e.employee_id " +
             "JOIN department d ON e.department_id = d.department_id " +
             "WHERE t.status IN ('SETTLED', 'SETTLED_VIOLATION') " +
+            "AND t.is_personal = false " +
             "AND CAST(t.approved_at AS DATE) = " + dateFilter + " " +
             "GROUP BY d.name";
 
