@@ -67,7 +67,7 @@ Spring Batch 작업을 로컬에서 강제로 기동하려면 `jobParameters`에
 
 ```bash
 # Gradle을 통한 실행
-./gradlew bootRun --args='targetDate=2024-03-26 time=12345'
+./gradlew bootRun --args='targetDate=2026-03-10 time=12345'
 ```
 
 > [!IMPORTANT]
