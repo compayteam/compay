@@ -27,7 +27,7 @@ public class CronJobRun {
 
     @Enumerated(EnumType.STRING)
     @JdbcType(PostgreSQLEnumJdbcType.class)
-    @Column(name = "status", nullable = false)
+    @Column(name = "status", nullable = false, columnDefinition = "job_run_status")
     private JobRunStatus status;
 
     @Column(name = "started_at", nullable = false)

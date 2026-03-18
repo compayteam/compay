@@ -1,6 +1,8 @@
 package com.compay.batch.domain;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcType;
+import org.hibernate.dialect.PostgreSQLEnumJdbcType;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -28,13 +30,13 @@ public class FdsLog {
     private Employee employee;
 
     @Enumerated(EnumType.STRING)
-    @org.hibernate.annotations.JdbcType(org.hibernate.dialect.PostgreSQLEnumJdbcType.class)
-    @Column(name = "detection_type", nullable = false)
+    @JdbcType(PostgreSQLEnumJdbcType.class)
+    @Column(name = "detection_type", nullable = false, columnDefinition = "fds_detection_type")
     private FdsDetectionType detectionType;
 
     @Enumerated(EnumType.STRING)
-    @org.hibernate.annotations.JdbcType(org.hibernate.dialect.PostgreSQLEnumJdbcType.class)
-    @Column(name = "severity", nullable = false)
+    @JdbcType(PostgreSQLEnumJdbcType.class)
+    @Column(name = "severity", nullable = false, columnDefinition = "fds_severity")
     private FdsSeverity severity;
 
     @Column(name = "description")
