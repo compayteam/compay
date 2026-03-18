@@ -20,19 +20,22 @@ export async function getPayments(filters: PaymentFilters = {}): Promise<Payment
   const isServer = typeof window === 'undefined';
   const baseUrl: string = isServer ? (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000') : '';
   
+  if (!isServer) {
+    // 클라이언트 사이드: Axios 기반 apiClient 사용 (RTR 인터셉터 자동 적용)
+    const { apiClient } = await import('@/shared/lib/apiClient');
+    const response = await apiClient.get<PaymentListResponse>('/api/v1/admin/payments', {
+      params: filters
+    });
+    return response.data;
+  }
+
+  // 서버 사이드(SSR): 기존 fetch 유지 (쿠키 포워딩 및 Next.js 캐싱 활용)
+  const { cookies } = await import('next/headers');
+  const cookieStore = await cookies();
   const headers: HeadersInit = {
     'Content-Type': 'application/json',
+    'Cookie': cookieStore.toString(),
   };
-
-  // 서버 사이드(SSR)인 경우, next/headers를 이용해 요청자의 쿠키를 포워딩 (특히 refresh_token)
-  if (isServer) {
-    const { cookies } = await import('next/headers');
-    const cookieStore = await cookies();
-    const cookieString = cookieStore.toString();
-    if (cookieString) {
-      headers['Cookie'] = cookieString;
-    }
-  }
 
   const response = await fetch(`${baseUrl}/api/v1/admin/payments?${params.toString()}`, {
     method: 'GET',

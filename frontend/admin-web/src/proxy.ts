@@ -37,20 +37,33 @@ export async function proxy(req: NextRequest) {
   // API 요청 여부 확인
   const isApiRequest = pathname.startsWith('/api/');
 
-  // Refresh Token (쿠키) 존재 여부 확인
-  const token = req.cookies.get('refresh_token')?.value;
+  // 1. Authorization 헤더 확인 (Access Token)
+  const authHeader = req.headers.get('Authorization');
+  if (authHeader?.startsWith('Bearer ')) {
+    const accessToken = authHeader.split(' ')[1];
+    const isAtValid = await verifyToken(accessToken);
+    if (isAtValid) {
+      return NextResponse.next();
+    }
+    // AT가 있는데 유효하지 않은 경우 -> API 요청이면 401 반환 (프론트가 RT로 갱신 시도하도록)
+    if (isApiRequest) {
+      return NextResponse.json({ error: 'Expired or Invalid Access Token' }, { status: 401 });
+    }
+  }
 
-  if (!token) {
+  // 2. Refresh Token (쿠키) 확인 (SSR 또는 초기 진입용)
+  const refreshToken = req.cookies.get('refresh_token')?.value;
+
+  if (!refreshToken) {
     return isApiRequest 
       ? NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
       : NextResponse.redirect(new URL('/login', req.url));
   }
 
-  // RT 서명 검증 (API 접근 전에 최소한의 유효성 검사)
-  const isValid = await verifyToken(token);
-  if (!isValid) {
+  const isRtValid = await verifyToken(refreshToken);
+  if (!isRtValid) {
     const response = isApiRequest
-      ? NextResponse.json({ error: 'Invalid Token' }, { status: 401 })
+      ? NextResponse.json({ error: 'Invalid Refresh Token' }, { status: 401 })
       : NextResponse.redirect(new URL('/login', req.url));
     
     response.cookies.delete('refresh_token');
