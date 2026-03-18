@@ -26,7 +26,10 @@ public enum ErrorCode {
     EMPLOYEE_NOT_FOUND(HttpStatus.NOT_FOUND, "직원 정보를 찾을 수 없습니다."),
 
     // 패스키 관련
-    PASSKEY_NOT_FOUND(HttpStatus.NOT_FOUND, "등록된 패스키가 없습니다.");
+    PASSKEY_NOT_FOUND(HttpStatus.NOT_FOUND, "등록된 패스키가 없습니다."),
+
+    // 공통
+    INVALID_PARAMETER(HttpStatus.BAD_REQUEST, "요청 값이 올바르지 않습니다.");
 
     private final HttpStatus httpStatus;
     private final String message;
