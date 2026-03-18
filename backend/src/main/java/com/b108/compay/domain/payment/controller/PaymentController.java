@@ -20,6 +20,8 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
+import java.util.List;
+import com.b108.compay.domain.payment.dto.PaymentDetailResponseDto;
 
 @Tag(name = "Payment API", description = "결제 관련 API")
 @RestController
@@ -48,7 +50,7 @@ public class PaymentController {
     }
 
     @Operation(summary = "결제 내역 조회", description = "로그인한 사용자의 결제 내역을 최신순으로 조회합니다. APPROVED 상태만 반환됩니다.")
-    @GetMapping("/transactions")
+    @GetMapping("/")
     public ApiResponse<PaymentHistoryListResponseDto> getTransactionHistory(
             // JWT 구현 후 → Authentication authentication
             @RequestParam("employeeId") Long employeeId, // JWT 구현 후 → 지우기
@@ -65,6 +67,19 @@ public class PaymentController {
                 paymentHistoryService.getTransactionHistory(employeeId, from, to, categoryId, page, size);
 
         return ApiResponse.success("결제 내역 조회에 성공했습니다.", response);
+    }
+
+    @Operation(summary = "결제 상세 조회", description = "결제 내역(단건 및 복합 결제)의 상세 정보를 조회합니다.")
+    @GetMapping("/{transactionIds}")
+    public ApiResponse<PaymentDetailResponseDto> getTransactionDetail(
+            @RequestParam("employeeId") Long employeeId, // TODO: JWT 구현 후 삭제
+            @PathVariable List<Long> transactionIds
+    ) {
+        // TODO: JWT 구현 후 수정
+        // Long employeeId = Long.parseLong(authentication.getName());
+
+        PaymentDetailResponseDto response = paymentHistoryService.getTransactionDetail(employeeId, transactionIds);
+        return ApiResponse.success("결제 상세 조회에 성공했습니다.", response);
     }
 
     @Operation(summary = "결제 승인", description = "사용자가 결제 요청을 최종 승인합니다. 잔액에 따라 분할 결제가 발생할 수 있습니다.")
