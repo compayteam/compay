@@ -1,0 +1,19 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../base
+
+images:
+  - name: <YOUR_DOCKER_REGISTRY>/settlement-batch
+    newName: <DOCKER_HUB_USERNAME>/settlement-batch
+    newTag: latest
+
+patches:
+  - target:
+      kind: CronJob
+      name: settlement-batch
+    patch: |-
+      - op: replace
+        path: /spec/jobTemplate/spec/template/spec/containers/0/imagePullPolicy
+        value: Always

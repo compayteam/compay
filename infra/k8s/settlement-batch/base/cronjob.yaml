@@ -1,0 +1,29 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: settlement-batch
+  namespace: default
+spec:
+  schedule: "0 2 * * *" # 매일 새벽 2시
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          nodeSelector:
+            node-role.kubernetes.io/worker: worker
+          containers:
+          - name: settlement-batch
+            image: <YOUR_DOCKER_REGISTRY>/settlement-batch:latest
+            imagePullPolicy: IfNotPresent
+            envFrom:
+            - secretRef:
+                name: settlement-batch-env
+            resources:
+              requests:
+                cpu: "500m"
+                memory: "1Gi"
+              limits:
+                cpu: "1000m"
+                memory: "2Gi"
+          restartPolicy: OnFailure
