@@ -4,17 +4,51 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'card_status') THEN CREATE TYPE card_status AS ENUM ('ACTIVE', 'SUSPENDED', 'TERMINATED'); END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'recipient_type') THEN CREATE TYPE recipient_type AS ENUM ('ADMIN', 'EMPLOYEE'); END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'notification_type') THEN CREATE TYPE notification_type AS ENUM ('PAYMENT_APPROVED', 'PAYMENT_REJECTED', 'FDS_ALERT', 'LIMIT_WARNING', 'SYSTEM'); END IF;
-    IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'transaction_status') THEN CREATE TYPE transaction_status AS ENUM ('PENDING', 'APPROVED', 'REJECTED', 'CANCELLED'); END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'transaction_status') THEN CREATE TYPE transaction_status AS ENUM ('PENDING', 'APPROVED', 'CONFIRMED', 'SETTLED', 'SETTLED_VIOLATION', 'REJECTED', 'CANCELLED'); END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'ocr_status') THEN CREATE TYPE ocr_status AS ENUM ('PENDING', 'PROCESSING', 'SUCCESS', 'FAILED'); END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'employee_status') THEN CREATE TYPE employee_status AS ENUM ('ACTIVE', 'INACTIVE'); END IF;
-    IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'fds_detection_type') THEN CREATE TYPE fds_detection_type AS ENUM ('BLOCKED_MCC', 'AMOUNT_ANOMALY', 'LOCATION_ANOMALY', 'THRESHOLD'); END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'fds_detection_type') THEN CREATE TYPE fds_detection_type AS ENUM ('BLOCKED_MCC', 'AMOUNT_ANOMALY', 'LOCATION_ANOMALY', 'THRESHOLD', 'POLICY_VIOLATION'); END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'fds_severity') THEN CREATE TYPE fds_severity AS ENUM ('LOW', 'MEDIUM', 'HIGH', 'CRITICAL'); END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'passkey_type') THEN CREATE TYPE passkey_type AS ENUM ('PIN', 'BIOMETRIC'); END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'request_status') THEN CREATE TYPE request_status AS ENUM ('PENDING', 'COMPLETED', 'PARTIAL_CANCELLED', 'CANCELLED'); END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'job_run_status') THEN CREATE TYPE job_run_status AS ENUM ('RUNNING', 'SUCCESS', 'FAILED'); END IF;
 END $$;
 
--- 2. 테이블 생성 (IF NOT EXISTS 적용)
+-- 2. ENUM 타입용 암시적 형변환 (JPA String 매핑 지원)
+-- PostgreSQL의 커스텀 ENUM은 VARCHAR/TEXT에서 자동으로 캐스팅되지 않으므로, 
+-- JPA의 EnumType.STRING을 사용하기 위해 'WITH INOUT AS IMPLICIT' 캐스트를 추가합니다.
+DO $$
+BEGIN
+    -- VARCHAR -> ENUM
+    IF NOT EXISTS (SELECT 1 FROM pg_cast WHERE castsource = 'varchar'::regtype AND casttarget = 'card_status'::regtype) THEN CREATE CAST (varchar AS card_status) WITH INOUT AS IMPLICIT; END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_cast WHERE castsource = 'varchar'::regtype AND casttarget = 'recipient_type'::regtype) THEN CREATE CAST (varchar AS recipient_type) WITH INOUT AS IMPLICIT; END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_cast WHERE castsource = 'varchar'::regtype AND casttarget = 'notification_type'::regtype) THEN CREATE CAST (varchar AS notification_type) WITH INOUT AS IMPLICIT; END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_cast WHERE castsource = 'varchar'::regtype AND casttarget = 'transaction_status'::regtype) THEN CREATE CAST (varchar AS transaction_status) WITH INOUT AS IMPLICIT; END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_cast WHERE castsource = 'varchar'::regtype AND casttarget = 'ocr_status'::regtype) THEN CREATE CAST (varchar AS ocr_status) WITH INOUT AS IMPLICIT; END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_cast WHERE castsource = 'varchar'::regtype AND casttarget = 'employee_status'::regtype) THEN CREATE CAST (varchar AS employee_status) WITH INOUT AS IMPLICIT; END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_cast WHERE castsource = 'varchar'::regtype AND casttarget = 'fds_detection_type'::regtype) THEN CREATE CAST (varchar AS fds_detection_type) WITH INOUT AS IMPLICIT; END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_cast WHERE castsource = 'varchar'::regtype AND casttarget = 'fds_severity'::regtype) THEN CREATE CAST (varchar AS fds_severity) WITH INOUT AS IMPLICIT; END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_cast WHERE castsource = 'varchar'::regtype AND casttarget = 'passkey_type'::regtype) THEN CREATE CAST (varchar AS passkey_type) WITH INOUT AS IMPLICIT; END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_cast WHERE castsource = 'varchar'::regtype AND casttarget = 'request_status'::regtype) THEN CREATE CAST (varchar AS request_status) WITH INOUT AS IMPLICIT; END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_cast WHERE castsource = 'varchar'::regtype AND casttarget = 'job_run_status'::regtype) THEN CREATE CAST (varchar AS job_run_status) WITH INOUT AS IMPLICIT; END IF;
+
+    -- TEXT -> ENUM (Hibernate가 인자를 TEXT로 보낼 때 필요)
+    IF NOT EXISTS (SELECT 1 FROM pg_cast WHERE castsource = 'text'::regtype AND casttarget = 'card_status'::regtype) THEN CREATE CAST (text AS card_status) WITH INOUT AS IMPLICIT; END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_cast WHERE castsource = 'text'::regtype AND casttarget = 'recipient_type'::regtype) THEN CREATE CAST (text AS recipient_type) WITH INOUT AS IMPLICIT; END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_cast WHERE castsource = 'text'::regtype AND casttarget = 'notification_type'::regtype) THEN CREATE CAST (text AS notification_type) WITH INOUT AS IMPLICIT; END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_cast WHERE castsource = 'text'::regtype AND casttarget = 'transaction_status'::regtype) THEN CREATE CAST (text AS transaction_status) WITH INOUT AS IMPLICIT; END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_cast WHERE castsource = 'text'::regtype AND casttarget = 'ocr_status'::regtype) THEN CREATE CAST (text AS ocr_status) WITH INOUT AS IMPLICIT; END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_cast WHERE castsource = 'text'::regtype AND casttarget = 'employee_status'::regtype) THEN CREATE CAST (text AS employee_status) WITH INOUT AS IMPLICIT; END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_cast WHERE castsource = 'text'::regtype AND casttarget = 'fds_detection_type'::regtype) THEN CREATE CAST (text AS fds_detection_type) WITH INOUT AS IMPLICIT; END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_cast WHERE castsource = 'text'::regtype AND casttarget = 'fds_severity'::regtype) THEN CREATE CAST (text AS fds_severity) WITH INOUT AS IMPLICIT; END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_cast WHERE castsource = 'text'::regtype AND casttarget = 'passkey_type'::regtype) THEN CREATE CAST (text AS passkey_type) WITH INOUT AS IMPLICIT; END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_cast WHERE castsource = 'text'::regtype AND casttarget = 'request_status'::regtype) THEN CREATE CAST (text AS request_status) WITH INOUT AS IMPLICIT; END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_cast WHERE castsource = 'text'::regtype AND casttarget = 'job_run_status'::regtype) THEN CREATE CAST (text AS job_run_status) WITH INOUT AS IMPLICIT; END IF;
+END $$;
+
+-- 2.1 ENUM 비교 연산자는 Java @JdbcType(PostgreSQLEnumJdbcType.class) + IMPLICIT CAST로 처리하므로 별도 OPERATOR 추가 불필요
+
+-- 3. 테이블 생성 (IF NOT EXISTS 적용)
 
 CREATE TABLE IF NOT EXISTS company (
     company_id BIGINT PRIMARY KEY,
