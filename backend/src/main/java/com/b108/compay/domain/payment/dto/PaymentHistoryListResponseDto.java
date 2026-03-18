@@ -25,18 +25,24 @@ public class PaymentHistoryListResponseDto {
     @Builder
     public static class TransactionItemDto {
 
-        @JsonProperty("transaction_id")
-        private Long transactionId;
+        @JsonProperty("request_id")
+        private Long requestId;
 
         @JsonProperty("merchant_name")
         private String merchantName;
+
+        @JsonProperty("category_name")
+        private String categoryName;
 
         private Long amount;
 
         private String status;
 
-        @JsonProperty("category_name")
-        private String categoryName;
+        @JsonProperty("corp_transaction_id")
+        private Long corpTransactionId;
+
+        @JsonProperty("personal_transaction_id")
+        private Long personalTransactionId;
 
         @JsonProperty("approved_at")
         private OffsetDateTime approvedAt;

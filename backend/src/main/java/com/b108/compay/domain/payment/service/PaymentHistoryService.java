@@ -1,8 +1,8 @@
 package com.b108.compay.domain.payment.service;
 
 import com.b108.compay.domain.payment.dto.PaymentHistoryListResponseDto;
-import com.b108.compay.domain.payment.repository.TransactionHistoryProjection;
-import com.b108.compay.domain.payment.repository.TransactionRepository;
+import com.b108.compay.domain.payment.repository.PaymentRequestProjection;
+import com.b108.compay.domain.payment.repository.PaymentRequestRepository;
 import com.b108.compay.global.exception.CustomException;
 import com.b108.compay.global.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
@@ -21,7 +21,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class PaymentHistoryService {
 
-    private final TransactionRepository transactionRepository;
+    private final PaymentRequestRepository paymentRequestRepository;
 
     @Transactional(readOnly = true)
     public PaymentHistoryListResponseDto getTransactionHistory(
@@ -32,16 +32,14 @@ public class PaymentHistoryService {
             int page,
             int size
     ) {
-        // from > to 날짜 역순 검증
         if (from != null && to != null && from.isAfter(to)) {
             throw new CustomException(ErrorCode.INVALID_PARAMETER);
         }
 
-        // LocalDate → OffsetDateTime 변환 (from: 00:00:00 UTC, to: 23:59:59 UTC)
         OffsetDateTime fromDt = (from != null) ? from.atStartOfDay().atOffset(ZoneOffset.UTC) : null;
         OffsetDateTime toDt   = (to   != null) ? to.atTime(23, 59, 59).atOffset(ZoneOffset.UTC) : null;
 
-        Page<TransactionHistoryProjection> result = transactionRepository.findByFilters(
+        Page<PaymentRequestProjection> result = paymentRequestRepository.findByFilters(
                 employeeId,
                 fromDt,
                 toDt,
@@ -62,16 +60,18 @@ public class PaymentHistoryService {
                 .build();
     }
 
-    private PaymentHistoryListResponseDto.TransactionItemDto toItemDto(TransactionHistoryProjection p) {
+    private PaymentHistoryListResponseDto.TransactionItemDto toItemDto(PaymentRequestProjection p) {
         OffsetDateTime approvedAt = p.getApprovedAt() != null
                 ? p.getApprovedAt().atOffset(ZoneOffset.UTC)
                 : null;
         return PaymentHistoryListResponseDto.TransactionItemDto.builder()
-                .transactionId(p.getTransactionId())
+                .requestId(p.getRequestId())
                 .merchantName(p.getMerchantName())
+                .categoryName(p.getCategoryName())
                 .amount(p.getAmount())
                 .status(p.getStatus())
-                .categoryName(p.getCategoryName())
+                .corpTransactionId(p.getCorpTransactionId())
+                .personalTransactionId(p.getPersonalTransactionId())
                 .approvedAt(approvedAt)
                 .build();
     }
