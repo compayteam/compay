@@ -7,15 +7,26 @@ import { PaymentDetailResponse } from '../model/types';
  */
 export async function getPaymentDetail(transactionId: string): Promise<PaymentDetailResponse> {
   // 서버 사이드 페칭 시 절대 경로 필요, 클라이언트는 상대 경로 사용
-  const baseUrl: string = typeof window === 'undefined' 
-    ? (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000') 
-    : '';
+  // 서버 사이드 페칭 시 절대 경로 필요, 클라이언트는 상대 경로 사용
+  const isServer = typeof window === 'undefined';
+  const baseUrl: string = isServer ? (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000') : '';
   
+  const headers: HeadersInit = {
+    'Content-Type': 'application/json',
+  };
+
+  if (isServer) {
+    const { cookies } = await import('next/headers');
+    const cookieStore = await cookies();
+    const cookieString = cookieStore.toString();
+    if (cookieString) {
+      headers['Cookie'] = cookieString;
+    }
+  }
+
   const response = await fetch(`${baseUrl}/api/v1/admin/payments/${transactionId}`, {
     method: 'GET',
-    headers: {
-      'Content-Type': 'application/json',
-    },
+    headers,
     cache: 'no-store',
   });
 
