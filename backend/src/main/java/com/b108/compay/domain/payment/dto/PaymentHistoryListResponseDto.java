@@ -1,0 +1,44 @@
+package com.b108.compay.domain.payment.dto;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
+import lombok.Builder;
+import lombok.Getter;
+
+import java.time.OffsetDateTime;
+import java.util.List;
+
+@Getter
+@Builder
+public class PaymentHistoryListResponseDto {
+
+    private List<TransactionItemDto> content;
+    private int page;
+    private int size;
+
+    @JsonProperty("total_elements")
+    private long totalElements;
+
+    @JsonProperty("total_pages")
+    private int totalPages;
+
+    @Getter
+    @Builder
+    public static class TransactionItemDto {
+
+        @JsonProperty("transaction_id")
+        private Long transactionId;
+
+        @JsonProperty("merchant_name")
+        private String merchantName;
+
+        private Long amount;
+
+        private String status;
+
+        @JsonProperty("category_name")
+        private String categoryName;
+
+        @JsonProperty("approved_at")
+        private OffsetDateTime approvedAt;
+    }
+}
