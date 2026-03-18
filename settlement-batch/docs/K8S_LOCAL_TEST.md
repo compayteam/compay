@@ -6,20 +6,23 @@
 - **Kubernetes 클러스터**: Docker Desktop(K8s 활성화), Minikube, 혹은 Kind 가 설치되어 있어야 합니다.
 - **kubectl**: 클러스터 제어 도구
 
-## 2. 로컬 이미지 빌드 및 등록
+# 이미지 빌드 및 공유 (Docker Hub)
 
-배치 소스를 수정했다면 이미지를 다시 빌드하여 로컬 클러스터에 로드해야 합니다.
+다른 팀원이나 운영 환경과 이미지를 공유하려면 Docker Hub를 사용합니다.
 
 ```bash
-# 이미지 빌드
-docker build -t settlement-batch:local .
+# 1. 이미지 빌드
+docker build -t <DOCKER_HUB_USERNAME>/settlement-batch:latest .
 
-# 클러스터에 이미지 로드 (Kind 사용 시)
-kind load docker-image settlement-batch:local
+# 2. Docker Hub 로그인
+docker login
 
-# 클러스터에 이미지 로드 (Minikube 사용 시)
-minikube image load settlement-batch:local
+# 3. 이미지 푸시
+docker push <DOCKER_HUB_USERNAME>/settlement-batch:latest
 ```
+
+## 3. 클러스터에 이미지 로드 (로컬 테스트 시)
+로컬 클러스터에 푸시 없이 직접 로드하여 테스트하고 싶을 때 사용합니다.
 
 ## 3. 필수 리소스 설정 (Secret & DB)
 

@@ -4,48 +4,69 @@
 
 ## 1. 버킷 생성 (AWS Console/CLI)
 
-- **버킷 이름**: `compay-erp-bucket` (전역 중복 시 서비스명 등을 접미사로 추가 권장)
+- **버킷 이름**: `compay-erp-bucket-905081188162-ap-southeast-2-an` (전역 중복 시 서비스명 등을 접미사로 추가 권장)
 - **리전**: `ap-northeast-2` (서울)
 - **객체 소유권**: `모든 퍼블릭 액세스 차단` (필수)
 - **기본 암호화**: `SSE-S3` (Amazon S3 관리형 키를 사용한 서버 측 암호화)
 
-## 2. IAM 사용자 및 정책 설정
+## 2. 권한(IAM) 설정 가이드
 
-배치 애플리케이션이 S3에 파일을 업로드하기 위해 필요한 최소한의 권한을 부여합니다.
+정산 시스템은 **파일 생성자(Batch)**와 **파일 소비자(Admin)** 두 가지 역할로 나뉩니다. 환경(로컬 vs 클라우드)에 따라 적절한 인증 방식을 선택하세요.
 
-### 2.1 로컬 개발용: IAM 사용자 및 액세스 키
-로컬 개발 환경에서는 애플리케이션이 AWS 계정에 직접 접근해야 하므로 액세스 키가 필요합니다.
+### 2.1 로컬 개발용 (IAM User)
+개인 PC에서 로컬 Docker나 IDE를 통해 개발할 때 필요한 설정입니다.
 
-1. **IAM 사용자 생성**: `compay-batch-local`
-2. **권한 설정**: 아래 [연결할 정책 JSON]을 사용하여 직접 정책 연결.
-3. **액세스 유형**: `로컬 코드(Local code)` 선택. 
-   - *참고: 여기서 무엇을 선택하든 발급되는 Key의 성능은 동일합니다. AWS가 설정 가이드를 다르게 보여줄 뿐입니다.*
-4. **결과**: `Access Key`와 `Secret Key`를 발급받아 환경 변수로 사용.
+- **`compay-batch-user`**: 배치 로직 개발용 (S3 업로드 권한 필요)
+- **`compay-admin-user`**: 어드민 기능 개발용 (S3 조회 권한 필요)
 
-### 2.2 EC2/운영 환경용 (권장): IAM 역할 (Instance Profile)
-EC2 내부에서 실행될 때는 액세스 키를 코드나 설정 파일에 심는 것보다 **IAM 역할(Role)**을 사용하는 것이 훨씬 안전합니다.
+> [!TIP]
+> 로컬에서는 편의상 하나의 User에 아래 [연결할 정책 JSON]을 모두 부여하여 사용해도 무방합니다.
 
-1. **IAM 역할 생성**: `compay-batch-role` 생성 (신뢰할 수 있는 엔터티: AWS 서비스 - EC2)
-2. **권한 설정**: 아래 [연결할 정책 JSON] 연결.
-3. **EC2 연결**: AWS 콘솔에서 배치가 실행될 EC2 인스턴스 선택 -> 작업 -> 보안 -> 지원되는 IAM 역할 수정 -> `compay-batch-role` 선택.
-   - *이 방식을 쓰면 애플리케이션에서 별도의 Access Key 설정 없이도 S3에 접근 가능합니다.*
+### 2.2 운영/EKS 환경용 (IAM Role) - 권장
+EC2 인스턴스나 Kubernetes Pod에 신분증(Role)을 직접 부여하는 방식입니다. **액세스 키 관리가 필요 없어 가장 안전합니다.**
 
-### 2.3 연결할 정책 JSON (`CompayS3UploadPolicy`)
+1.  **배치용 역할 (`compay-batch-role`)**: 배치가 실행되는 EC2 또는 Pod(IRSA)에 연결. (`PutObject` 권한)
+2.  **어드민용 역할 (`compay-admin-role`)**: Admin 서버가 실행되는 EC2에 연결. (`GetObject` 권한)
+
+---
+
+### 2.3 연결할 정책 JSON
+
+각 역할에 맞는 최소 권한을 부여하세요.
+
+#### A. 배치 생성자 전용 (Writer Policy)
+CompayBatchS3WriterPolicy
+배치 애플리케이션에 연결합니다.
 ```json
 {
     "Version": "2012-10-17",
     "Statement": [
         {
             "Effect": "Allow",
-            "Action": [
-                "s3:PutObject",
-                "s3:PutObjectAcl",
-                "s3:ListBucket"
-            ],
+            "Action": ["s3:PutObject", "s3:PutObjectAcl", "s3:ListBucket"],
             "Resource": [
-                "arn:aws:s3:::compay-erp-bucket",
-                "arn:aws:s3:::compay-erp-bucket/*"
-            ]
+                "arn:aws:s3:::compay-erp-bucket-905081188162-ap-southeast-2-an",
+				"arn:aws:s3:::compay-erp-bucket-905081188162-ap-southeast-2-an/*"
+                ]
+        }
+    ]
+}
+```
+
+#### B. 어드민 서버 전용 (Reader Policy)
+CompayAdminS3ReaderPolicy
+어드민 백엔드 서버에 연결합니다.
+```json
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Effect": "Allow",
+            "Action": ["s3:GetObject", "s3:ListBucket"],
+            "Resource": [
+                "arn:aws:s3:::compay-erp-bucket-905081188162-ap-southeast-2-an",
+				"arn:aws:s3:::compay-erp-bucket-905081188162-ap-southeast-2-an/*"
+                ]
         }
     ]
 }

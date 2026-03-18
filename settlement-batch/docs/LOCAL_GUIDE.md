@@ -12,8 +12,14 @@
 로컬에서 배치를 실행하려면 PostgreSQL 데이터베이스가 필요합니다. `settlement-batch` 디렉토리에 있는 `docker-compose-local.yml`을 사용하여 필요한 인프라를 실행하세요.
 
 ```bash
-# settlement-batch 디렉토리에서 실행
+# 기본 실행
 docker-compose -f docker-compose-local.yml up -d
+
+# (선택) 환경 변수 파일(.env)을 명시하여 실행
+docker-compose --env-file .env -f docker-compose-local.yml up -d
+
+# (선택) 특정 환경 변수를 직접 주입하여 실행
+POSTGRES_PASSWORD=custom_pw docker-compose -f docker-compose-local.yml up -d
 ```
 
 이 커맨드는 다음 서비스를 실행합니다:
@@ -22,10 +28,22 @@ docker-compose -f docker-compose-local.yml up -d
 
 ## 3. 환경 변수 설정
 
-로컬 실행을 위해 다음과 같은 환경 변수가 필요합니다. IDE의 Run Configuration 혹은 터미널에서 설정하세요.
+로컬 실행을 위해 다음과 같은 환경 변수가 필요합니다. IDE의 Run Configuration, 터미널(`export` 혹은 `set`), 또는 `.env` 파일을 활용해 설정하세요.
 
-| 변수명 | 기본값 | 설명 |
-| :--- | :--- | :--- |
+### 3.1 터미널에서 설정 (Linux/macOS)
+```bash
+export DB_HOST=localhost
+export DB_PORT=5432
+# ... 기타 변수 설정 후 애플리케이션 실행
+```
+
+### 3.2 터미널에서 설정 (Windows CMD)
+```cmd
+set DB_HOST=localhost
+set DB_PORT=5432
+```
+
+### 3.3 환경 변수 목록 (기본값)
 | `DB_HOST` | `localhost` | 데이터베이스 호스트 |
 | `DB_PORT` | `5432` | 데이터베이스 포트 |
 | `DB_NAME` | `compay` | 데이터베이스 이름 |
@@ -68,3 +86,26 @@ Spring Batch 작업을 로컬에서 강제로 기동하려면 `jobParameters`에
 1. **DB**: `transaction` 테이블의 `status`가 `SETTLED` 혹은 `SETTLED_VIOLATION`으로 변경되었는지 확인합니다.
 2. **S3**: LocalStack 혹은 실제 S3의 `erp-trans/` 경로에 CSV 파일이 생성되었는지 확인합니다.
 3. **Log**: `fds_log` 테이블에 정책 위반 사유가 기록되었는지 확인합니다.
+
+---
+
+## 7. RDS로 테스트하기 (테스트 DB)
+
+로컬 DB 대신 실제 RDS(테스트용)에 연결하여 배치를 실행하고 싶다면 `rds` 프로필을 사용하세요.
+
+### 7.1 환경 변수 설정
+다음 환경 변수들을 RDS 접속 정보에 맞게 설정해야 합니다.
+
+- `RDS_HOST`: RDS 엔드포인트
+- `RDS_USER`: DB 계정
+- `RDS_PASSWORD`: DB 비밀번호
+- `RDS_DB`: DB 이름 (`compay`)
+
+### 7.2 실행 명령어
+```bash
+# Gradle을 통한 RDS 프로필 실행
+./gradlew bootRun --args='--spring.profiles.active=rds'
+```
+
+> [!CAUTION]
+> RDS를 사용할 때는 실제 데이터를 건드릴 수 있으므로 반드시 테스트용 데이터베이스인지 확인 후 실행하세요.
