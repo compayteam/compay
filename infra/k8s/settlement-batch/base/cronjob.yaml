@@ -10,20 +10,18 @@ spec:
     spec:
       template:
         spec:
-          nodeSelector:
-            node-role.kubernetes.io/worker: worker
           containers:
           - name: settlement-batch
-            image: <YOUR_DOCKER_REGISTRY>/settlement-batch:latest
+            image: settlement-batch:latest
             imagePullPolicy: IfNotPresent
             envFrom:
             - secretRef:
                 name: settlement-batch-env
             resources:
               requests:
-                cpu: "500m"
-                memory: "1Gi"
+                cpu: "100m"
+                memory: "256Mi"
               limits:
-                cpu: "1000m"
-                memory: "2Gi"
+                cpu: "500m"
+                memory: "512Mi"
           restartPolicy: OnFailure

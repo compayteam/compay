@@ -5,8 +5,7 @@ resources:
   - ../../base
 
 images:
-  - name: <YOUR_DOCKER_REGISTRY>/settlement-batch
-    newName: settlement-batch
+  - name: settlement-batch
     newTag: local
 
 patches:

@@ -5,8 +5,8 @@ resources:
   - ../../base
 
 images:
-  - name: <YOUR_DOCKER_REGISTRY>/settlement-batch
-    newName: <DOCKER_HUB_USERNAME>/settlement-batch
+  - name: settlement-batch
+    newName: arinkkk/settlement-batch
     newTag: latest
 
 patches:
@@ -17,3 +17,16 @@ patches:
       - op: replace
         path: /spec/jobTemplate/spec/template/spec/containers/0/imagePullPolicy
         value: Always
+      - op: add
+        path: /spec/jobTemplate/spec/template/spec/nodeSelector
+        value:
+          node-role.kubernetes.io/worker: worker
+      - op: replace
+        path: /spec/jobTemplate/spec/template/spec/containers/0/resources
+        value:
+          requests:
+            cpu: "500m"
+            memory: "1Gi"
+          limits:
+            cpu: "1000m"
+            memory: "2Gi"
