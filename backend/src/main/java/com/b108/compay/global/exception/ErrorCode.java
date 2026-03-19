@@ -28,6 +28,11 @@ public enum ErrorCode {
     // 패스키 관련
     PASSKEY_NOT_FOUND(HttpStatus.NOT_FOUND, "등록된 패스키가 없습니다."),
 
+    // 결제 내역 관련
+    TRANSACTION_NOT_FOUND(HttpStatus.NOT_FOUND, "결제 내역을 찾을 수 없습니다."),
+    FORBIDDEN(HttpStatus.FORBIDDEN, "접근 권한이 없습니다."),
+    INVALID_TRANSACTION_GROUP(HttpStatus.BAD_REQUEST, "요청한 결제 내역들이 동일한 결제 요청에 속하지 않습니다."),
+
     // 공통
     INVALID_PARAMETER(HttpStatus.BAD_REQUEST, "요청 값이 올바르지 않습니다.");
 
