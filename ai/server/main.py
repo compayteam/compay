@@ -6,6 +6,7 @@ from predictor import FraudPredictor
 from schemas import PredictRequest, PredictResponse, FdsEvaluationRequest
 from kafka_streamer import KafkaStreamer
 from feature_extractor import extract_features_from_request
+from ocr import router as ocr_router
 
 import logging
 from contextlib import asynccontextmanager
@@ -34,6 +35,8 @@ app = FastAPI(
     version="1.1.0",
     lifespan=lifespan
 )
+app.include_router(ocr_router)
+
 @app.get("/health")
 def health() -> dict:
     return {

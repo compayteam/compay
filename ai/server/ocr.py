@@ -1,5 +1,6 @@
 import os
 import re
+import io
 import json
 import base64
 from datetime import datetime
@@ -8,14 +9,14 @@ from config import settings
 
 import httpx
 from dotenv import load_dotenv
-from fastapi import FastAPI, UploadFile, File, HTTPException
+from fastapi import APIRouter, UploadFile, File, HTTPException
 from pydantic import BaseModel, Field
 from schemas import OCRResponse, OCRLogData, OCRAIData
 
 
 load_dotenv()
 
-app = FastAPI()
+router = APIRouter()
 
 
 GMS_API_KEY = settings.gms_api_key
@@ -23,16 +24,14 @@ GMS_API_URL = settings.gms_api_url
 GMS_MODEL = settings.gms_model
 
 MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024  # 10MB
-REQUEST_TIMEOUT_SECONDS = 30.0
-ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/jpg", "image/png", "image/webp"}
+REQUEST_TIMEOUT_SECONDS = 60.0
+ALLOWED_IMAGE_TYPES = {"image/jpg", "image/png", "image/webp"}
 
 
 
-# 앱 시작 시 한 번만 검증
-@app.on_event("startup")
-async def startup_event():
-    if not GMS_API_KEY or not GMS_API_URL:
-        raise RuntimeError("GMS_API_KEY and GMS_API_URL must be set.")
+# 모듈 임포트 시 GMS 설정 누락 검증 (앱 시작 전에 실패 처리)
+if not GMS_API_KEY or not GMS_API_URL:
+    raise RuntimeError("GMS_API_KEY and GMS_API_URL must be set in your .env file.")
 
 
 def strip_code_fence(text: str) -> str:
@@ -48,21 +47,29 @@ def strip_code_fence(text: str) -> str:
 def parse_json_safely(text: str) -> dict[str, Any]:
     cleaned = strip_code_fence(text)
 
+    # Try direct JSON parse first
     try:
         parsed = json.loads(cleaned)
-    except json.JSONDecodeError as e:
-        raise HTTPException(
-            status_code=500,
-            detail="Failed to parse OCR model response as JSON."
-        ) from e
+        if isinstance(parsed, dict):
+            return parsed
+    except json.JSONDecodeError:
+        pass
 
-    if not isinstance(parsed, dict):
-        raise HTTPException(
-            status_code=500,
-            detail="OCR model response JSON must be an object."
-        )
+    # Fallback: find first {...} JSON block in the text
+    import re as _re
+    match = _re.search(r'\{.*\}', cleaned, _re.DOTALL)
+    if match:
+        try:
+            parsed = json.loads(match.group())
+            if isinstance(parsed, dict):
+                return parsed
+        except json.JSONDecodeError:
+            pass
 
-    return parsed
+    raise HTTPException(
+        status_code=500,
+        detail="Failed to parse OCR model response as JSON."
+    )
 
 
 def normalize_amount(value: Any) -> Optional[int]:
@@ -193,7 +200,7 @@ def normalize_log_data(raw: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-@app.post("/ocr", response_model=OCRResponse)
+@router.post("/ocr", response_model=OCRResponse, tags=["OCR"])
 async def extract_text_from_image(file: UploadFile = File(...)):
     """
     이미지 파일을 업로드 받아 Vision 모델로 OCR/필드 추출을 수행하는 엔드포인트
@@ -202,7 +209,7 @@ async def extract_text_from_image(file: UploadFile = File(...)):
     if not file.content_type or file.content_type not in ALLOWED_IMAGE_TYPES:
         raise HTTPException(
             status_code=400,
-            detail="Only jpeg, jpg, png, webp image files are allowed."
+            detail="Only jpg, png, webp image files are allowed."
         )
 
     image_bytes = await file.read()
@@ -217,6 +224,39 @@ async def extract_text_from_image(file: UploadFile = File(...)):
         )
 
     base64_image = base64.b64encode(image_bytes).decode("utf-8")
+    content_type_str = file.content_type  # original MIME type
+    
+    # --- Adaptive compression: reduce until base64 is under ~100KB limit ---
+    try:
+        from PIL import Image
+        img = Image.open(io.BytesIO(image_bytes))
+        img = img.convert("RGB")
+        for max_side, quality in [(1024, 70), (800, 60), (640, 50), (512, 40)]:
+            w, h = img.size
+            if max(w, h) > max_side:
+                scale = max_side / max(w, h)
+                resized = img.resize((int(w * scale), int(h * scale)), Image.LANCZOS)
+            else:
+                resized = img
+            buf = io.BytesIO()
+            resized.save(buf, format="JPEG", quality=quality)
+            compressed_bytes = buf.getvalue()
+            # GMS proxy limit: keep base64 under ~120KB
+            if len(compressed_bytes) < 90_000:
+                image_bytes = compressed_bytes
+                content_type_str = "image/jpg"
+                base64_image = base64.b64encode(image_bytes).decode("utf-8")
+                break
+        else:
+            # Use most aggressive compression if still too large
+            image_bytes = compressed_bytes
+            content_type_str = "image/jpg"
+            base64_image = base64.b64encode(image_bytes).decode("utf-8")
+    except ImportError:
+        pass  # Pillow not installed, send as-is
+    except Exception as img_err:
+        import logging as _log
+        _log.getLogger("ocr").warning(f"Image compression failed ({type(img_err).__name__}): {img_err}. Sending original.")
 
     headers = {
         "Content-Type": "application/json",
@@ -237,7 +277,7 @@ async def extract_text_from_image(file: UploadFile = File(...)):
                     {
                         "type": "image_url",
                         "image_url": {
-                            "url": f"data:{file.content_type};base64,{base64_image}"
+                            "url": f"data:{content_type_str};base64,{base64_image}"
                         },
                     },
                 ],
@@ -257,6 +297,8 @@ async def extract_text_from_image(file: UploadFile = File(...)):
         result_data = response.json()
 
         extracted_text = result_data["choices"][0]["message"]["content"]
+        import logging as _logging
+        _logging.getLogger("ocr").info(f"Raw model response: {extracted_text[:500]}")
         raw_log_data = parse_json_safely(extracted_text)
         normalized_log_data = normalize_log_data(raw_log_data)
 
@@ -278,9 +320,10 @@ async def extract_text_from_image(file: UploadFile = File(...)):
         )
 
     except httpx.HTTPStatusError as e:
+        error_body = e.response.text
         raise HTTPException(
             status_code=e.response.status_code,
-            detail="OCR API request failed."
+            detail=f"OCR API request failed. Server said: {error_body}"
         ) from e
 
     except httpx.RequestError as e:
