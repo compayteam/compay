@@ -86,7 +86,10 @@ function AppContent() {
 
   const handleSecondFactorSuccess = React.useCallback(() => {
     setIsSecondFactorVisible(false);
-    animateToScreen('qr');
+    // 패널이 내려가는 애니메이션(약 180ms) 이후 QR 전환 시작
+    setTimeout(() => {
+      animateToScreen('qr');
+    }, 190);
   }, [animateToScreen]);
 
   const orbitPivotY = screenHeight * 0.44;
