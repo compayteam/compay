@@ -34,6 +34,7 @@ function AppContent() {
   const safeAreaInsets = useSafeAreaInsets();
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   const [currentScreen, setCurrentScreen] = React.useState<AppScreen>('home');
+  const [targetScreen, setTargetScreen] = React.useState<AppScreen>('home');
   const [hasUnreadNotification, setHasUnreadNotification] =
     React.useState(true);
   const [isTransitioning, setIsTransitioning] = React.useState(false);
@@ -49,6 +50,7 @@ function AppContent() {
         return;
       }
 
+      setTargetScreen(target);
       setIsTransitioning(true);
       Animated.timing(transitionValue, {
         toValue: target === 'qr' ? 1 : 0,
@@ -62,6 +64,10 @@ function AppContent() {
     },
     [currentScreen, isTransitioning, transitionValue],
   );
+
+  const isQrVisualActive = isTransitioning
+    ? targetScreen === 'qr'
+    : currentScreen === 'qr';
 
   const orbitPivotY = screenHeight * 0.44;
 
@@ -224,8 +230,9 @@ function AppContent() {
       </View>
 
       <BottomNavigationBar
-        activeTab={currentScreen === 'home' ? 'home' : 'none'}
-        qrActive={currentScreen === 'qr'}
+        activeTab={isQrVisualActive ? 'none' : 'home'}
+        qrActive={isQrVisualActive}
+        qrTransitionValue={transitionValue}
         onPressHome={() => animateToScreen('home')}
         onPressScan={() =>
           animateToScreen(currentScreen === 'home' ? 'qr' : 'home')

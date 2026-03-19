@@ -1,7 +1,6 @@
 import React from 'react';
 import {
   Animated,
-  Easing,
   StyleSheet,
   TouchableOpacity,
   useWindowDimensions,
@@ -22,6 +21,7 @@ type TabKey = 'home' | 'mypage' | 'none';
 type BottomNavigationBarProps = {
   activeTab?: TabKey;
   qrActive?: boolean;
+  qrTransitionValue?: Animated.Value;
   onPressHome?: () => void;
   onPressScan?: () => void;
   onPressMypage?: () => void;
@@ -83,13 +83,11 @@ function NavItem({
 export default function BottomNavigationBar({
   activeTab = 'home',
   qrActive = false,
+  qrTransitionValue,
   onPressHome,
   onPressScan,
   onPressMypage,
 }: BottomNavigationBarProps) {
-  const iconTransition = React.useRef(
-    new Animated.Value(qrActive ? 1 : 0),
-  ).current;
   const safeAreaInsets = useSafeAreaInsets();
   const { width: screenWidth } = useWindowDimensions();
   const bottomPadding = Math.max(safeAreaInsets.bottom, 10);
@@ -99,14 +97,10 @@ export default function BottomNavigationBar({
   const isMypageActive = activeTab === 'mypage';
   const isQrActive = qrActive;
 
-  React.useEffect(() => {
-    Animated.timing(iconTransition, {
-      toValue: isQrActive ? 1 : 0,
-      duration: 280,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: true,
-    }).start();
-  }, [iconTransition, isQrActive]);
+  const iconTransition = React.useMemo(
+    () => qrTransitionValue ?? new Animated.Value(isQrActive ? 1 : 0),
+    [isQrActive, qrTransitionValue],
+  );
 
   const scanIconAnimatedStyle = {
     opacity: iconTransition.interpolate({

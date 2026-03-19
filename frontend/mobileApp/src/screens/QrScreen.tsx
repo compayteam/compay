@@ -12,8 +12,7 @@ type QrScreenProps = {
 
 const qrImageUri =
   'http://localhost:3845/assets/6d34e798914caa2d4cd6d565079da1dafaf1cb33.png';
-const walletImageUri =
-  'http://localhost:3845/assets/05fff864165d2e3867520508bf12c177f8e9ad95.png';
+const walletImage = require('../assets/icons/wallet.png');
 
 function QrPaymentCard() {
   return (
@@ -28,7 +27,7 @@ function QrPaymentCard() {
 
       <TouchableOpacity activeOpacity={0.9} style={styles.paymentInfoRow}>
         <Image
-          source={{ uri: walletImageUri }}
+          source={walletImage}
           style={styles.walletImage}
           resizeMode="contain"
         />
