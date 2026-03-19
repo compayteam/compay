@@ -13,6 +13,7 @@ import {
 } from 'react-native-safe-area-context';
 import { Provider } from 'react-redux';
 import BottomNavigationBar from './src/components/BottomNavigationBar';
+import QrSecondFactorPanel from './src/components/QrSecondFactorPanel';
 import TopHeroHeader from './src/components/TopHeroHeader';
 import { HomeCardsContent } from './src/screens/HomeScreen';
 import { QrCardsContent } from './src/screens/QrScreen';
@@ -38,6 +39,8 @@ function AppContent() {
   const [hasUnreadNotification, setHasUnreadNotification] =
     React.useState(true);
   const [isTransitioning, setIsTransitioning] = React.useState(false);
+  const [isSecondFactorVisible, setIsSecondFactorVisible] =
+    React.useState(false);
   const transitionValue = React.useRef(new Animated.Value(0)).current;
 
   const toggleNotification = React.useCallback(() => {
@@ -68,6 +71,23 @@ function AppContent() {
   const isQrVisualActive = isTransitioning
     ? targetScreen === 'qr'
     : currentScreen === 'qr';
+
+  const openSecondFactor = React.useCallback(() => {
+    if (isTransitioning || currentScreen === 'qr') {
+      return;
+    }
+
+    setIsSecondFactorVisible(true);
+  }, [currentScreen, isTransitioning]);
+
+  const closeSecondFactor = React.useCallback(() => {
+    setIsSecondFactorVisible(false);
+  }, []);
+
+  const handleSecondFactorSuccess = React.useCallback(() => {
+    setIsSecondFactorVisible(false);
+    animateToScreen('qr');
+  }, [animateToScreen]);
 
   const orbitPivotY = screenHeight * 0.44;
 
@@ -233,10 +253,32 @@ function AppContent() {
         activeTab={isQrVisualActive ? 'none' : 'home'}
         qrActive={isQrVisualActive}
         qrTransitionValue={transitionValue}
-        onPressHome={() => animateToScreen('home')}
-        onPressScan={() =>
-          animateToScreen(currentScreen === 'home' ? 'qr' : 'home')
-        }
+        onPressHome={() => {
+          if (isSecondFactorVisible) {
+            closeSecondFactor();
+            return;
+          }
+
+          animateToScreen('home');
+        }}
+        onPressScan={() => {
+          if (isSecondFactorVisible) {
+            return;
+          }
+
+          if (currentScreen === 'home') {
+            openSecondFactor();
+            return;
+          }
+
+          animateToScreen('home');
+        }}
+      />
+
+      <QrSecondFactorPanel
+        visible={isSecondFactorVisible}
+        onClose={closeSecondFactor}
+        onSuccess={handleSecondFactorSuccess}
       />
     </View>
   );
