@@ -27,6 +27,9 @@ pipeline {
                         
                         echo "Frontend Build & Push..."
                         dir('frontend/admin-web') {
+                            withCredentials([file(credentialsId: 'COMPAY_ENV_FILE', variable: 'ENV_FILE')]) {
+                                sh "cp ${ENV_FILE} ./.env"
+                            }
                             sh "docker build --platform linux/amd64 -t ${FE_IMAGE} ."
                             sh "docker push ${FE_IMAGE}"
                         }
@@ -40,6 +43,10 @@ pipeline {
                 script {
                     echo "Latest Image Pull..."
                     sh 'docker compose pull'
+
+                    withCredentials([file(credentialsId: 'COMPAY_ENV_FILE', variable: 'ENV_FILE')]) {
+                        sh "cp ${ENV_FILE} ./.env"
+                    }
                     
                     echo "Container Replace..."
                     sh 'docker compose up -d --quiet-pull'

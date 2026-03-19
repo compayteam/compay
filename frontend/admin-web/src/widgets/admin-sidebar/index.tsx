@@ -1,11 +1,37 @@
 import React from 'react';
 import Link from 'next/link';
+import { cookies } from 'next/headers';
+import { verifyJwt } from '@/shared/lib/jwt';
+import redis from '@/shared/lib/redis';
+import { ProfileDropdown } from './ui/ProfileDropdown';
 
 /**
  * 어드민 사이드바 위젯
  * @returns {JSX.Element} 어드민 사이드바
  */
-export const AdminSidebar = (): React.ReactNode => {
+export const AdminSidebar = async (): Promise<React.ReactNode> => {
+  let name = '관리자님';
+  let email = 'Admin Account';
+
+  try {
+    const cookieStore = await cookies();
+    const token = cookieStore.get('refresh_token')?.value;
+    
+    if (token) {
+      const payload = await verifyJwt(token).catch(() => null);
+      if (payload && payload.jti) {
+        const sessionStr = await redis.get(`rt_session:${payload.jti}`);
+        if (sessionStr) {
+          const sessionData = JSON.parse(sessionStr);
+          name = sessionData.name || name;
+          email = sessionData.email || email;
+        }
+      }
+    }
+  } catch (error) {
+    console.error('Sidebar auth fetch error:', error);
+  }
+
   return (
     <aside className="w-64 bg-white border-r border-gray-100 flex flex-col h-screen fixed left-0 top-0">
       <div className="p-6">
@@ -31,15 +57,8 @@ export const AdminSidebar = (): React.ReactNode => {
           </Link>
         </nav>
       </div>
-      <div className="mt-auto p-6 border-t border-gray-50">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center text-lg">👤</div>
-          <div>
-            <p className="text-sm font-semibold text-gray-900">관리자님</p>
-            <p className="text-xs text-gray-400 font-medium">Admin Account</p>
-          </div>
-        </div>
-      </div>
+      
+      <ProfileDropdown name={name} email={email} />
     </aside>
   );
 };
