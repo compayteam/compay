@@ -15,7 +15,7 @@ logger = logging.getLogger(__name__)
 
 
 BASE_DIR = Path(__file__).resolve().parent
-MODEL_BUNDLE_PATH = BASE_DIR / "artifacts" / "fraud_model_bundle.pkl"
+MODEL_BUNDLE_PATH = BASE_DIR / "artifacts" / "fraud_model_bundle08.pkl"
 
 predictor = FraudPredictor(MODEL_BUNDLE_PATH)
 streamer = KafkaStreamer(predictor)

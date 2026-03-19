@@ -34,7 +34,7 @@ async def send_test_messages():
                 "category_id": 1,
                 "is_personal": False
             },
-            "receipt": {
+            "receipt_date": {
                 "receipt_id": 2001,
                 "ocr_status": "DONE",
                 "store_name": "스타벅스테헤란로",
@@ -65,7 +65,7 @@ async def send_test_messages():
                 "category_id": 1,
                 "is_personal": True
             },
-            "receipt": {
+            "receipt_date": {
                 "receipt_id": 2002,
                 "ocr_status": "DONE",
                 "store_name": "스타벅스 테헤란로점",

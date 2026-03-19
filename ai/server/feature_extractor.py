@@ -35,8 +35,8 @@ async def extract_features_from_request(req: FdsEvaluationRequest, feature_store
     else:
         merchant_similarity = 1.0  # Assumption: no penalty if names are both missing
     
-    if rcpt.access_date:
-        gap = (tx_datetime - rcpt.access_date).total_seconds()
+    if rcpt.receipt_date:
+        gap = (tx_datetime - rcpt.receipt_date).total_seconds()
         receipt_time_gap_minutes = abs(gap) / 60.0
     else:
         receipt_time_gap_minutes = 0.0
@@ -47,13 +47,24 @@ async def extract_features_from_request(req: FdsEvaluationRequest, feature_store
     )
 
     # --- 3. Build Model Payload ---
+    emp_avg = history.get("employee_avg_spending_30d", 0.0)
+    emp_std = history.get("employee_std_spending_30d", 0.0)
+    
+    amount_to_customer_avg_ratio = tx_amount / emp_avg if emp_avg > 0.0 else 1.0
+    amount_diff_from_customer_avg = tx_amount - emp_avg
+    zscore_amount_customer_30d = amount_diff_from_customer_avg / emp_std if emp_std > 0.0 else 0.0
+
     payload = {
         "TX_AMOUNT": tx_amount,
         "time_of_day": time_of_day,
+        "day_of_week": day_of_week,
         "amount_diff_ratio": amount_diff_ratio,
         "amount_diff": amount_diff,
         "merchant_similarity": merchant_similarity,
         "receipt_time_gap_minutes": receipt_time_gap_minutes,
+        "amount_to_customer_avg_ratio": amount_to_customer_avg_ratio,
+        "amount_diff_from_customer_avg": amount_diff_from_customer_avg,
+        "zscore_amount_customer_30d": zscore_amount_customer_30d,
         **history
     }
 

@@ -46,8 +46,14 @@ class FeatureStore:
 
         # --- Compute Features ---
         
-        # 1) employee_avg_spending_30d
+        # 1) employee_avg_spending_30d & std
         emp_avg_30d = sum(amounts_30d) / len(amounts_30d) if amounts_30d else 0.0
+        import math
+        if len(amounts_30d) > 1:
+            variance = sum((x - emp_avg_30d) ** 2 for x in amounts_30d) / (len(amounts_30d) - 1)
+            emp_std_30d = math.sqrt(variance)
+        else:
+            emp_std_30d = 0.0
         
         # 2) time_since_last_transaction
         if timestamps_30d:
@@ -57,16 +63,27 @@ class FeatureStore:
         else:
             time_since_last_tx = 0.0
         
-        # 3) merchant_visit_frequency_30d
+        # 3) merchant_visit_frequency_30d & ratio
         merchant_visits = await self.redis.zrange(merchant_visit_key, 0, -1)
         merchant_visit_freq_30d = len(merchant_visits)
+        merchant_visit_ratio_30d = merchant_visit_freq_30d / len(amounts_30d) if amounts_30d else 0.0
         
         # 4) new_merchant_flag
         new_merchant_flag = 1 if merchant_visit_freq_30d == 0 else 0
+        
+        # 5) counts
+        cutoff_7d = current_timestamp - 7 * 24 * 3600
+        cutoff_1d = current_timestamp - 24 * 3600
+        count_7d = sum(1 for ts in timestamps_30d if ts >= cutoff_7d)
+        count_1d = sum(1 for ts in timestamps_30d if ts >= cutoff_1d)
 
         return {
             "employee_avg_spending_30d": emp_avg_30d,
+            "employee_std_spending_30d": emp_std_30d,
+            "customer_tx_count_1d": count_1d,
+            "customer_tx_count_7d": count_7d,
             "merchant_visit_frequency_30d": merchant_visit_freq_30d,
+            "merchant_visit_ratio_30d": merchant_visit_ratio_30d,
             "new_merchant_flag": new_merchant_flag,
             "time_since_last_transaction": time_since_last_tx,
         }
