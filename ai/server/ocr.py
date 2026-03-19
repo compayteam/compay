@@ -1,0 +1,348 @@
+import os
+import re
+import io
+import json
+import base64
+from datetime import datetime
+from typing import Any, Optional
+from config import settings
+
+import httpx
+from dotenv import load_dotenv
+from fastapi import APIRouter, UploadFile, File, HTTPException
+from pydantic import BaseModel, Field
+from schemas import OCRResponse, OCRLogData, OCRAIData
+
+
+load_dotenv()
+
+router = APIRouter()
+
+
+GMS_API_KEY = settings.gms_api_key
+GMS_API_URL = settings.gms_api_url
+GMS_MODEL = settings.gms_model
+
+MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024  # 10MB
+REQUEST_TIMEOUT_SECONDS = 60.0
+ALLOWED_IMAGE_TYPES = {"image/jpg", "image/png", "image/webp"}
+
+
+
+# 모듈 임포트 시 GMS 설정 누락 검증 (앱 시작 전에 실패 처리)
+if not GMS_API_KEY or not GMS_API_URL:
+    raise RuntimeError("GMS_API_KEY and GMS_API_URL must be set in your .env file.")
+
+
+def strip_code_fence(text: str) -> str:
+    cleaned = text.strip()
+
+    if cleaned.startswith("```"):
+        cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned)
+        cleaned = re.sub(r"\s*```$", "", cleaned)
+
+    return cleaned.strip()
+
+
+def parse_json_safely(text: str) -> dict[str, Any]:
+    cleaned = strip_code_fence(text)
+
+    # Try direct JSON parse first
+    try:
+        parsed = json.loads(cleaned)
+        if isinstance(parsed, dict):
+            return parsed
+    except json.JSONDecodeError:
+        pass
+
+    # Fallback: find first {...} JSON block in the text
+    import re as _re
+    match = _re.search(r'\{.*\}', cleaned, _re.DOTALL)
+    if match:
+        try:
+            parsed = json.loads(match.group())
+            if isinstance(parsed, dict):
+                return parsed
+        except json.JSONDecodeError:
+            pass
+
+    raise HTTPException(
+        status_code=500,
+        detail="Failed to parse OCR model response as JSON."
+    )
+
+
+def normalize_amount(value: Any) -> Optional[int]:
+    if value is None:
+        return None
+
+    if isinstance(value, (int, float)):
+        return int(value)
+
+    if isinstance(value, str):
+        cleaned = re.sub(r"[^\d\-]", "", value)
+        if cleaned in {"", "-"}:
+            return None
+        try:
+            return int(cleaned)
+        except ValueError:
+            return None
+
+    return None
+
+
+def normalize_card_last4(value: Any) -> Optional[str]:
+    if value is None:
+        return None
+
+    digits = re.sub(r"\D", "", str(value))
+    if len(digits) >= 4:
+        return digits[-4:]
+    return digits or None
+
+
+def normalize_string(value: Any) -> Optional[str]:
+    if value is None:
+        return None
+
+    text = str(value).strip()
+    return text or None
+
+
+def normalize_datetime(value: Any) -> Optional[str]:
+    if value is None:
+        return None
+
+    if isinstance(value, datetime):
+        return value.strftime("%Y-%m-%d %H:%M:%S")
+
+    text = str(value).strip()
+    if not text:
+        return None
+
+    normalized = text.replace("T", " ")
+    normalized = normalized.replace("/", "-")
+    normalized = re.sub(r"\.\d+$", "", normalized)
+
+    formats = [
+        "%Y-%m-%d %H:%M:%S",
+        "%Y-%m-%d %H:%M",
+        "%Y.%m.%d %H:%M:%S",
+        "%Y.%m.%d %H:%M",
+        "%Y-%m-%d",
+        "%Y.%m.%d",
+    ]
+
+    for fmt in formats:
+        try:
+            dt = datetime.strptime(normalized, fmt)
+            if fmt in ("%Y-%m-%d", "%Y.%m.%d"):
+                return dt.strftime("%Y-%m-%d 00:00:00")
+            return dt.strftime("%Y-%m-%d %H:%M:%S")
+        except ValueError:
+            continue
+
+    return text
+
+
+def normalize_items(items: Any) -> list[dict[str, Any]]:
+    if not isinstance(items, list):
+        return []
+
+    normalized_items: list[dict[str, Any]] = []
+
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+
+        normalized_items.append(
+            {
+                "item_name": normalize_string(item.get("item_name")),
+                "unit_price": normalize_amount(item.get("unit_price")),
+                "quantity": normalize_amount(item.get("quantity")),
+                "price": normalize_amount(item.get("price")),
+            }
+        )
+
+    return normalized_items
+
+
+def build_prompt() -> str:
+    return (
+        "이미지에 있는 모든 텍스트를 먼저 최대한 충실하게 추출하고, "
+        "추출된 내용을 바탕으로 아래 스키마에 맞는 JSON 객체만 반환해줘. "
+        "설명 문장, 마크다운, 코드블록 없이 JSON만 반환해.\n\n"
+        "[컬럼 목록]\n"
+        "- merchant_name: 가맹점명\n"
+        "- receipt_total_amount: 영수증 총액\n"
+        "- payment_amount: 승인/결제 금액\n"
+        "- access_date: 승인 일시 (YYYY-MM-DD HH:MM:SS)\n"
+        "- access_num: 승인 번호\n"
+        "- card_last4: 결제 카드 뒤 4자리\n"
+        "- location: 가맹점 주소\n"
+        "- items: 품목 리스트 (각각 item_name, unit_price, quantity, price 포함)\n"
+        "- raw_text: 이미지에서 추출한 전체 텍스트\n\n"
+        "값을 찾을 수 없으면 null을 넣어."
+    )
+
+
+def normalize_log_data(raw: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "merchant_name": normalize_string(raw.get("merchant_name")),
+        "receipt_total_amount": normalize_amount(raw.get("receipt_total_amount")),
+        "payment_amount": normalize_amount(raw.get("payment_amount")),
+        "access_date": normalize_datetime(raw.get("access_date")),
+        "access_num": normalize_string(raw.get("access_num")),
+        "card_last4": normalize_card_last4(raw.get("card_last4")),
+        "location": normalize_string(raw.get("location")),
+        "items": normalize_items(raw.get("items")),
+        "raw_text": normalize_string(raw.get("raw_text")),
+    }
+
+
+@router.post("/ocr", response_model=OCRResponse, tags=["OCR"])
+async def extract_text_from_image(file: UploadFile = File(...)):
+    """
+    이미지 파일을 업로드 받아 Vision 모델로 OCR/필드 추출을 수행하는 엔드포인트
+    """
+
+    if not file.content_type or file.content_type not in ALLOWED_IMAGE_TYPES:
+        raise HTTPException(
+            status_code=400,
+            detail="Only jpg, png, webp image files are allowed."
+        )
+
+    image_bytes = await file.read()
+
+    if not image_bytes:
+        raise HTTPException(status_code=400, detail="Uploaded file is empty.")
+
+    if len(image_bytes) > MAX_FILE_SIZE_BYTES:
+        raise HTTPException(
+            status_code=400,
+            detail=f"File size exceeds limit ({MAX_FILE_SIZE_BYTES // (1024 * 1024)}MB)."
+        )
+
+    base64_image = base64.b64encode(image_bytes).decode("utf-8")
+    content_type_str = file.content_type  # original MIME type
+    
+    # --- Adaptive compression: reduce until base64 is under ~100KB limit ---
+    try:
+        from PIL import Image
+        img = Image.open(io.BytesIO(image_bytes))
+        img = img.convert("RGB")
+        for max_side, quality in [(1024, 70), (800, 60), (640, 50), (512, 40)]:
+            w, h = img.size
+            if max(w, h) > max_side:
+                scale = max_side / max(w, h)
+                resized = img.resize((int(w * scale), int(h * scale)), Image.LANCZOS)
+            else:
+                resized = img
+            buf = io.BytesIO()
+            resized.save(buf, format="JPEG", quality=quality)
+            compressed_bytes = buf.getvalue()
+            # GMS proxy limit: keep base64 under ~120KB
+            if len(compressed_bytes) < 90_000:
+                image_bytes = compressed_bytes
+                content_type_str = "image/jpg"
+                base64_image = base64.b64encode(image_bytes).decode("utf-8")
+                break
+        else:
+            # Use most aggressive compression if still too large
+            image_bytes = compressed_bytes
+            content_type_str = "image/jpg"
+            base64_image = base64.b64encode(image_bytes).decode("utf-8")
+    except ImportError:
+        pass  # Pillow not installed, send as-is
+    except Exception as img_err:
+        import logging as _log
+        _log.getLogger("ocr").warning(f"Image compression failed ({type(img_err).__name__}): {img_err}. Sending original.")
+
+    headers = {
+        "Content-Type": "application/json",
+        "Authorization": f"Bearer {GMS_API_KEY}",
+    }
+
+    payload = {
+        "model": GMS_MODEL,
+        "response_format": {"type": "json_object"},
+        "messages": [
+            {
+                "role": "user",
+                "content": [
+                    {
+                        "type": "text",
+                        "text": build_prompt(),
+                    },
+                    {
+                        "type": "image_url",
+                        "image_url": {
+                            "url": f"data:{content_type_str};base64,{base64_image}"
+                        },
+                    },
+                ],
+            }
+        ],
+        "max_tokens": 1500,
+        "temperature": 0.1,
+    }
+
+    timeout = httpx.Timeout(REQUEST_TIMEOUT_SECONDS)
+
+    try:
+        async with httpx.AsyncClient(timeout=timeout) as client:
+            response = await client.post(GMS_API_URL, headers=headers, json=payload)
+
+        response.raise_for_status()
+        result_data = response.json()
+
+        extracted_text = result_data["choices"][0]["message"]["content"]
+        import logging as _logging
+        _logging.getLogger("ocr").info(f"Raw model response: {extracted_text[:500]}")
+        raw_log_data = parse_json_safely(extracted_text)
+        normalized_log_data = normalize_log_data(raw_log_data)
+
+        log_data = OCRLogData(**normalized_log_data)
+        ai_data = OCRAIData(
+            merchant_name=log_data.merchant_name,
+            receipt_total_amount=log_data.receipt_total_amount,
+            payment_amount=log_data.payment_amount,
+            access_date=log_data.access_date,
+            access_num=log_data.access_num,
+            card_last4=log_data.card_last4,
+            location=log_data.location,
+        )
+
+        return OCRResponse(
+            status="success",
+            log_data=log_data,
+            ai_data=ai_data,
+        )
+
+    except httpx.HTTPStatusError as e:
+        error_body = e.response.text
+        raise HTTPException(
+            status_code=e.response.status_code,
+            detail=f"OCR API request failed. Server said: {error_body}"
+        ) from e
+
+    except httpx.RequestError as e:
+        raise HTTPException(
+            status_code=503,
+            detail="OCR API connection error."
+        ) from e
+
+    except KeyError as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Unexpected OCR API response structure. Missing key: {str(e)}"
+        ) from e
+
+    except HTTPException:
+        raise
+
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"An unexpected error occurred: {str(e)}"
+        ) from e
