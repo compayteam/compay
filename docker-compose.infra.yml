@@ -35,4 +35,5 @@ services:
 
 networks:
   compay-net:
+    name: compay-net
     driver: bridge
