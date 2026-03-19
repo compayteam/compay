@@ -40,6 +40,10 @@ pipeline {
                 script {
                     echo "Latest Image Pull..."
                     sh 'docker compose pull'
+
+                    withCredentials([file(credentialsId: 'COMPAY_ENV_FILE', variable: 'ENV_FILE')]) {
+                        sh "cp ${ENV_FILE} ./.env"
+                    }
                     
                     echo "Container Replace..."
                     sh 'docker compose up -d --quiet-pull'
