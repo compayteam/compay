@@ -25,3 +25,5 @@ spec:
                 cpu: "500m"
                 memory: "512Mi"
           restartPolicy: OnFailure
+          imagePullSecrets:
+          - name: regcred
