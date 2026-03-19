@@ -1,6 +1,6 @@
 import React from 'react';
 
-type BadgeVariant = 'IT' | 'HR' | 'APPROVED' | 'PENDING' | 'REJECTED' | 'CANCELLED' | 'DEFAULT';
+type BadgeVariant = 'IT' | 'HR' | 'APPROVED' | 'PENDING' | 'REJECTED' | 'CANCELLED' | 'ACTIVE' | 'INACTIVE' | 'DEFAULT';
 
 interface BadgeProps {
   children: React.ReactNode;
@@ -22,6 +22,8 @@ export const Badge = ({ children, variant = 'DEFAULT', className = '' }: BadgePr
     PENDING: 'bg-yellow-50 text-yellow-600 border-yellow-100',
     REJECTED: 'bg-red-50 text-red-600 border-red-100',
     CANCELLED: 'bg-gray-100 text-gray-500 border-gray-200',
+    ACTIVE: 'bg-green-50 text-green-700 border-green-200',
+    INACTIVE: 'bg-gray-100 text-gray-500 border-gray-200',
     DEFAULT: 'bg-gray-50 text-gray-600 border-gray-100',
   };
 
