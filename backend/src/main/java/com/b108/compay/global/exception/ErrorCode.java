@@ -15,6 +15,8 @@ public enum ErrorCode {
     FIRST_LOGIN_REQUIRED(HttpStatus.FORBIDDEN, "최초 로그인 상태가 아닙니다."),
     INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED, "로그인 정보가 올바르지 않습니다."),
     ACCOUNT_BLOCKED(HttpStatus.FORBIDDEN, "계정이 차단되었습니다. 관리자에게 문의해 주세요."),
+    PASSWORD_MISMATCH(HttpStatus.BAD_REQUEST, "새로운 비밀번호 확인값이 일치하지 않습니다."),
+    INVALID_PASSWORD_FORMAT(HttpStatus.BAD_REQUEST, "비밀번호 형식이 올바르지 않습니다."),
 
     // 결제 인증 관련
     PASSKEY_NOT_REGISTERED(HttpStatus.BAD_REQUEST, "PIN 등록이 필요합니다."),
