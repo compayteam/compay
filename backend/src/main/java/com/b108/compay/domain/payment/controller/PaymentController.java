@@ -25,7 +25,7 @@ import com.b108.compay.domain.payment.dto.PaymentDetailResponseDto;
 
 @Tag(name = "Payment API", description = "결제 관련 API")
 @RestController
-@RequestMapping("/api/v1/payments")
+@RequestMapping("/api/v2/payments")
 @RequiredArgsConstructor
 @Validated
 public class PaymentController {
@@ -58,13 +58,12 @@ public class PaymentController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
             @RequestParam(required = false) Long categoryId,
             @RequestParam(defaultValue = "0") @Min(0) int page,
-            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size
-    ) {
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
         // TODO: JWT 구현 후 수정
         // Long employeeId = Long.parseLong(authentication.getName());
 
-        PaymentHistoryListResponseDto response =
-                paymentHistoryService.getTransactionHistory(employeeId, from, to, categoryId, page, size);
+        PaymentHistoryListResponseDto response = paymentHistoryService.getTransactionHistory(employeeId, from, to,
+                categoryId, page, size);
 
         return ApiResponse.success("결제 내역 조회에 성공했습니다.", response);
     }
@@ -73,8 +72,7 @@ public class PaymentController {
     @GetMapping("/{transactionIds}")
     public ApiResponse<PaymentDetailResponseDto> getTransactionDetail(
             @RequestParam("employeeId") Long employeeId, // TODO: JWT 구현 후 삭제
-            @PathVariable List<Long> transactionIds
-    ) {
+            @PathVariable List<Long> transactionIds) {
         // TODO: JWT 구현 후 수정
         // Long employeeId = Long.parseLong(authentication.getName());
 

@@ -59,6 +59,10 @@ public class AuthService {
         Employee employee = employeeRepository.findByLoginId(request.getLoginId())
                 .orElseThrow(() -> new CustomException(ErrorCode.INVALID_CREDENTIALS));
 
+        if (!employee.getIsFirstLogin()) {
+            throw new CustomException(ErrorCode.FIRST_LOGIN_REQUIRED);
+        }
+
         if (!passwordEncoder.matches(request.getTempPassword(), employee.getPasswordHash())) {
             throw new CustomException(ErrorCode.INVALID_CREDENTIALS);
         }
