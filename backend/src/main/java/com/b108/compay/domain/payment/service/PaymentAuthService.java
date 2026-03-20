@@ -8,7 +8,7 @@ import com.b108.compay.domain.payment.dto.PaymentAuthResponseDto;
 import com.b108.compay.global.exception.CustomException;
 import com.b108.compay.global.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,7 +22,7 @@ import java.util.concurrent.TimeUnit;
 public class PaymentAuthService {
 
     private final PasskeyRepository passkeyRepository;
-    private final BCryptPasswordEncoder passwordEncoder;
+    private final PasswordEncoder passwordEncoder;
     private final StringRedisTemplate redisTemplate;
 
     private static final String PIN_PATTERN = "^[0-9]{6}$";

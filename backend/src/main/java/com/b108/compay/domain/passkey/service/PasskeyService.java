@@ -15,7 +15,7 @@ import com.b108.compay.domain.passkey.repository.PasskeyRepository;
 import com.b108.compay.global.exception.CustomException;
 import com.b108.compay.global.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,7 +25,7 @@ public class PasskeyService {
 
     private final EmployeeRepository employeeRepository;
     private final PasskeyRepository passkeyRepository;
-    private final BCryptPasswordEncoder passwordEncoder;
+    private final PasswordEncoder passwordEncoder;
 
     // 숫자만 + 6자리
     private static final String PIN_PATTERN = "^[0-9]{6}$";
