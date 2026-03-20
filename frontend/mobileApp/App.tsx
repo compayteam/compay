@@ -17,7 +17,10 @@ import QrSecondFactorPanel from './src/components/QrSecondFactorPanel';
 import TopHeroHeader from './src/components/TopHeroHeader';
 import { HomeCardsContent } from './src/screens/HomeScreen';
 import { QrCardsContent } from './src/screens/QrScreen';
+import LoginScreen from './src/screens/LoginScreen';
+import PasswordChangeScreen from './src/screens/PasswordChangeScreen';
 import { store } from './src/store';
+import { useAppSelector } from './src/store/hooks';
 
 type AppScreen = 'home' | 'qr';
 
@@ -25,10 +28,24 @@ export default function App() {
   return (
     <Provider store={store}>
       <SafeAreaProvider>
-        <AppContent />
+        <RootNavigator />
       </SafeAreaProvider>
     </Provider>
   );
+}
+
+function RootNavigator() {
+  const { isAuthenticated, isFirstLogin } = useAppSelector(state => state.auth);
+
+  if (!isAuthenticated) {
+    return <LoginScreen />;
+  }
+
+  if (isFirstLogin) {
+    return <PasswordChangeScreen />;
+  }
+
+  return <AppContent />;
 }
 
 function AppContent() {
