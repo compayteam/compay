@@ -1,8 +1,8 @@
 import React from 'react';
 import { getMembers } from '@/features/member-management/api/get-members';
-import { MemberTable } from '@/features/member-management/ui/MemberTable';
 import { MemberFilters } from '@/features/member-management/ui/MemberFilters';
 import { MemberPagination } from '@/features/member-management/ui/MemberPagination';
+import { MemberDashboard } from '@/features/member-management/ui/MemberDashboard';
 
 interface PageProps {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
@@ -47,41 +47,18 @@ export default async function MembersPage({ searchParams }: PageProps): Promise<
       {/* 고도화된 검색 필터 영역 */}
       <MemberFilters />
 
-      <div className="bg-white rounded-4xl border border-gray-100 shadow-[0_20px_50px_-20px_rgba(0,0,0,0.1)] overflow-hidden flex flex-col min-h-[600px]">
-        {/* 테이블 헤더 섹션 */}
-        <div className="p-10 border-b border-gray-50 flex items-center justify-between bg-gray-50/10">
-          <div className="flex items-center gap-5">
-             <div className="w-14 h-14 bg-linear-to-br from-blue-600 to-indigo-700 rounded-2xl flex items-center justify-center text-white shadow-xl shadow-blue-100 font-bold transition-transform hover:rotate-3">
-               <span className="text-3xl">📇</span>
-             </div>
-             <div>
-                <h3 className="font-black text-gray-900 text-xl tracking-tight">전체 소속 사원</h3>
-                <p className="text-[10px] text-blue-500 font-black uppercase tracking-[0.3em] flex items-center gap-1.5 mt-1">
-                  <span className="w-2.5 h-2.5 bg-green-500 rounded-full animate-pulse shadow-sm shadow-green-200"></span>
-                  Active Synchronization
-                </p>
-             </div>
-          </div>
-          
-          <div className="flex items-center gap-4 px-6 py-3.5 bg-white rounded-2xl border border-gray-100 shadow-sm transition-all hover:border-blue-100">
-            <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Employee Registry Count</span>
-            <div className="w-px h-5 bg-gray-100 mx-1"></div>
-            <span className="text-3xl font-black text-gray-900 tabular-nums">{data.total_elements}</span>
-          </div>
-        </div>
-        
-        {/* 사원 목록 테이블 영역 */}
-        <div className="flex-1">
-          <MemberTable members={members} />
-        </div>
-        
-        {/* 하단 페이지네이션 섹션 */}
-        <MemberPagination 
-          currentPage={page}
-          totalElements={data.total_elements}
-          pageSize={size}
-        />
-      </div>
+      {/* 인터랙티브 대시보드 영역 (테이블, 등록, 수정 포함) */}
+      <MemberDashboard 
+        initialMembers={members} 
+        totalElements={data.total_elements} 
+      />
+      
+      {/* 하단 페이지네이션 섹션 */}
+      <MemberPagination 
+        currentPage={page}
+        totalElements={data.total_elements}
+        pageSize={size}
+      />
       
       {/* 푸터 안내 문구 */}
       <div className="mt-8 text-center px-6 py-4 bg-gray-50 rounded-3xl border border-dashed border-gray-200">
