@@ -1,7 +1,8 @@
-package com.b108.compay.domain.payment.entity;
+package com.b108.compay.domain.card.entity;
 
 import jakarta.persistence.*;
 import lombok.AccessLevel;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.CreationTimestamp;
@@ -16,10 +17,11 @@ import java.time.LocalDateTime;
 public class Card {
 
     @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "card_id")
     private Long id;
 
-    @Column(name = "department_id", nullable = false)
+    @Column(name = "department_id")
     private Long departmentId;
 
     @Column(name = "employee_id")
@@ -49,4 +51,16 @@ public class Card {
     @UpdateTimestamp
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
+
+    @Builder
+    public Card(Long departmentId, Long employeeId, String cardName,
+            String cardNumberEnc, String expiryDateEnc, String cvcEnc) {
+        this.departmentId = departmentId;
+        this.employeeId = employeeId;
+        this.cardName = cardName;
+        this.cardNumberEnc = cardNumberEnc;
+        this.expiryDateEnc = expiryDateEnc;
+        this.cvcEnc = cvcEnc;
+        this.status = CardStatus.ACTIVE;
+    }
 }
