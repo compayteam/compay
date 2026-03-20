@@ -13,6 +13,8 @@ public enum ErrorCode {
 
     // 인증 관련
     FIRST_LOGIN_REQUIRED(HttpStatus.FORBIDDEN, "최초 로그인 상태가 아닙니다."),
+    INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED, "로그인 정보가 올바르지 않습니다."),
+    ACCOUNT_BLOCKED(HttpStatus.FORBIDDEN, "계정이 차단되었습니다. 관리자에게 문의해 주세요."),
 
     // 결제 인증 관련
     PASSKEY_NOT_REGISTERED(HttpStatus.BAD_REQUEST, "PIN 등록이 필요합니다."),
