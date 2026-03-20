@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -11,6 +11,7 @@ import {
   TouchableWithoutFeedback,
   Keyboard,
   Image,
+  Animated,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDispatch } from 'react-redux';
@@ -26,6 +27,27 @@ export default function PasswordChangeScreen() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+
+  const [showToast, setShowToast] = useState(true);
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    Animated.sequence([
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 300,
+        useNativeDriver: true,
+      }),
+      Animated.delay(3000),
+      Animated.timing(fadeAnim, {
+        toValue: 0,
+        duration: 300,
+        useNativeDriver: true,
+      }),
+    ]).start(() => {
+      setShowToast(false);
+    });
+  }, [fadeAnim]);
 
   const handleChangePassword = () => {
     if (!newPassword || !confirmPassword) {
@@ -58,10 +80,6 @@ export default function PasswordChangeScreen() {
           {/* Top Logo Section */}
           <View style={styles.logoContainer}>
             <Image source={logoImage} style={styles.logo} resizeMode="contain" />
-            <Text style={styles.heroText}>비밀번호 변경</Text>
-            <Text style={styles.subtitleText}>
-              첫 로그인입니다.{'\n'}안전한 사용을 위해 새 비밀번호를 설정해주세요.
-            </Text>
           </View>
 
           {/* Form Content */}
@@ -111,6 +129,15 @@ export default function PasswordChangeScreen() {
               )}
             </TouchableOpacity>
           </View>
+
+          {/* Toast Message */}
+          {showToast && (
+            <Animated.View style={[styles.toastContainer, { opacity: fadeAnim }]}>
+              <Text style={styles.toastText}>
+                안전한 사용을 위해 새 비밀번호를 설정해주세요.
+              </Text>
+            </Animated.View>
+          )}
         </View>
       </KeyboardAvoidingView>
     </TouchableWithoutFeedback>
@@ -136,18 +163,24 @@ const styles = StyleSheet.create({
     height: 240,
     marginBottom: 0,
   },
-  heroText: {
-    color: '#101828',
-    fontSize: 24,
-    fontWeight: '700',
-    textAlign: 'center',
-    marginBottom: 8,
+  toastContainer: {
+    position: 'absolute',
+    bottom: 40,
+    left: 20,
+    right: 20,
+    backgroundColor: 'rgba(52, 64, 84, 0.65)',
+    paddingVertical: 14,
+    paddingHorizontal: 20,
+    borderRadius: 12,
+    alignItems: 'center',
+    zIndex: 1000,
   },
-  subtitleText: {
+  toastText: {
+    color: '#FFFFFF',
     fontSize: 14,
-    color: '#667085',
     textAlign: 'center',
     lineHeight: 20,
+    fontWeight: '500',
   },
   formContainer: {
     width: '100%',
