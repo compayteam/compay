@@ -1,5 +1,7 @@
 package com.b108.compay.domain.auth.controller;
 
+import com.b108.compay.domain.auth.dto.ChangePasswordRequestDto;
+import com.b108.compay.domain.auth.dto.ChangePasswordResponseDto;
 import com.b108.compay.domain.auth.dto.LoginRequestDto;
 import com.b108.compay.domain.auth.dto.LoginResponseDto;
 import com.b108.compay.domain.auth.service.AuthService;
@@ -13,6 +15,9 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
+
+import java.time.OffsetDateTime;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
@@ -95,5 +100,55 @@ class AuthControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("최초 로그인 비밀번호 변경 API 성공")
+    void changeFirstPassword_Success() throws Exception {
+        // given
+        ChangePasswordRequestDto request = ChangePasswordRequestDto.builder()
+                .loginId("user123")
+                .tempPassword("TempPass!")
+                .newPassword("NewPass123!")
+                .newPasswordConfirm("NewPass123!")
+                .build();
+
+        ChangePasswordResponseDto response = ChangePasswordResponseDto.builder()
+                .employeeId(1L)
+                .isFirstLogin(false)
+                .changedAt(OffsetDateTime.now())
+                .build();
+
+        given(authService.changeFirstPassword(any(ChangePasswordRequestDto.class))).willReturn(response);
+
+        // when & then
+        mockMvc.perform(MockMvcRequestBuilders.put("/api/v2/auth/first-password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.message").value("비밀번호가 재설정되었습니다."))
+                .andExpect(jsonPath("$.data.employeeId").value(1L))
+                .andExpect(jsonPath("$.data.isFirstLogin").value(false));
+    }
+
+    @Test
+    @DisplayName("최초 로그인 비밀번호 변경 API 실패 - 비밀번호 형식 오류")
+    void changeFirstPassword_InvalidFormat() throws Exception {
+        // given
+        ChangePasswordRequestDto request = ChangePasswordRequestDto.builder()
+                .loginId("user123")
+                .tempPassword("TempPass!")
+                .newPassword("short")
+                .newPasswordConfirm("short")
+                .build();
+
+        given(authService.changeFirstPassword(any(ChangePasswordRequestDto.class)))
+                .willThrow(new CustomException(ErrorCode.INVALID_PASSWORD_FORMAT));
+
+        // when & then
+        mockMvc.perform(MockMvcRequestBuilders.put("/api/v2/auth/first-password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest());
     }
 }
