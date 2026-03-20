@@ -1,5 +1,8 @@
 package com.b108.compay.domain.payment.service;
 
+import com.b108.compay.domain.card.entity.Card;
+import com.b108.compay.domain.card.entity.CardStatus;
+import com.b108.compay.domain.card.repository.CardRepository;
 import com.b108.compay.domain.payment.dto.*;
 import com.b108.compay.domain.payment.entity.*;
 import com.b108.compay.domain.payment.repository.*;

@@ -9,29 +9,30 @@ import java.util.List;
 
 @Repository
 public interface TransactionRepository extends JpaRepository<Transaction, Long> {
-    List<Transaction> findByRequestId(Long requestId);
+  List<Transaction> findByRequestId(Long requestId);
 
-    @Query(value = """
-            SELECT 
-              r.request_id AS requestId,
-              m.merchant_id AS merchantId, 
-              m.name AS merchantName,
-              m.mcc_id AS mccId,
-              e.employee_id AS employeeId,
-              e.name AS employeeName,
-              e.department_id AS employeeDepartmentId,
-              t.transaction_id AS transactionId,
-              t.amount AS amount,
-              t.status AS status,
-              t.approved_at AS approvedAt,
-              rc.receipt_id AS receiptId,
-              rc.ocr_raw_data AS ocrRawData
-            FROM transaction t
-            JOIN request r ON t.request_id = r.request_id
-            JOIN merchant m ON r.merchant_id = m.merchant_id
-            JOIN employee e ON r.employee_id = e.employee_id
-            LEFT JOIN receipt rc ON r.request_id = rc.request_id
-            WHERE t.transaction_id IN :transactionIds
-            """, nativeQuery = true)
-    List<PaymentDetailProjection> findPaymentDetailByIds(@org.springframework.data.repository.query.Param("transactionIds") List<Long> transactionIds);
+  @Query(value = """
+      SELECT
+        r.request_id AS requestId,
+        m.merchant_id AS merchantId,
+        m.name AS merchantName,
+        m.mcc_id AS mccId,
+        e.employee_id AS employeeId,
+        e.name AS employeeName,
+        e.department_id AS employeeDepartmentId,
+        t.transaction_id AS transactionId,
+        t.amount AS amount,
+        t.status AS status,
+        t.approved_at AS approvedAt,
+        rc.receipt_id AS receiptId,
+        rc.ocr_raw_data AS ocrRawData
+      FROM transaction t
+      JOIN request r ON t.request_id = r.request_id
+      JOIN merchant m ON r.merchant_id = m.merchant_id
+      JOIN employee e ON r.employee_id = e.employee_id
+      LEFT JOIN receipt rc ON r.request_id = rc.request_id
+      WHERE t.transaction_id IN :transactionIds
+      """, nativeQuery = true)
+  List<PaymentDetailProjection> findPaymentDetailByIds(
+      @org.springframework.data.repository.query.Param("transactionIds") List<Long> transactionIds);
 }

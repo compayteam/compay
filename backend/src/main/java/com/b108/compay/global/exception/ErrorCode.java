@@ -33,6 +33,10 @@ public enum ErrorCode {
     FORBIDDEN(HttpStatus.FORBIDDEN, "접근 권한이 없습니다."),
     INVALID_TRANSACTION_GROUP(HttpStatus.BAD_REQUEST, "요청한 결제 내역들이 동일한 결제 요청에 속하지 않습니다."),
 
+    // 카드 관련
+    CONSENT_REQUIRED(HttpStatus.BAD_REQUEST, "개인카드 사용 동의가 필요합니다."),
+    INVALID_CARD_INFO(HttpStatus.BAD_REQUEST, "카드 정보가 올바르지 않습니다."),
+
     // 공통
     INVALID_PARAMETER(HttpStatus.BAD_REQUEST, "요청 값이 올바르지 않습니다.");
 
