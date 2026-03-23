@@ -4,11 +4,11 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'card_status') THEN CREATE TYPE card_status AS ENUM ('ACTIVE', 'SUSPENDED', 'TERMINATED'); END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'recipient_type') THEN CREATE TYPE recipient_type AS ENUM ('ADMIN', 'EMPLOYEE'); END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'notification_type') THEN CREATE TYPE notification_type AS ENUM ('PAYMENT_APPROVED', 'PAYMENT_REJECTED', 'FDS_ALERT', 'LIMIT_WARNING', 'SYSTEM'); END IF;
-    IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'transaction_status') THEN CREATE TYPE transaction_status AS ENUM ('PENDING', 'APPROVED', 'REJECTED', 'CANCELLED'); END IF;
-    IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'ocr_status') THEN CREATE TYPE ocr_status AS ENUM ('PENDING', 'PROCESSING', 'SUCCESS', 'FAILED'); END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'transaction_status') THEN CREATE TYPE transaction_status AS ENUM ('PENDING', 'APPROVED', 'REJECTED', 'CANCELED', 'COMPLETED'); END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'ocr_status') THEN CREATE TYPE ocr_status AS ENUM ('PENDING', 'SUCCESS', 'FAILED'); END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'employee_status') THEN CREATE TYPE employee_status AS ENUM ('ACTIVE', 'INACTIVE'); END IF;
-    IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'fds_detection_type') THEN CREATE TYPE fds_detection_type AS ENUM ('BLOCKED_MCC', 'AMOUNT_ANOMALY', 'LOCATION_ANOMALY', 'THRESHOLD'); END IF;
-    IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'fds_severity') THEN CREATE TYPE fds_severity AS ENUM ('LOW', 'MEDIUM', 'HIGH', 'CRITICAL'); END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'fds_detection_type') THEN CREATE TYPE fds_detection_type AS ENUM ('BLOCKED_MCC', 'AMOUNT_ANOMALY', 'THRESHOLD'); END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'fds_severity') THEN CREATE TYPE fds_severity AS ENUM ('LOW', 'MEDIUM', 'HIGH'); END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'passkey_type') THEN CREATE TYPE passkey_type AS ENUM ('PIN', 'BIOMETRIC'); END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'request_status') THEN CREATE TYPE request_status AS ENUM ('PENDING', 'COMPLETED', 'PARTIAL_CANCELLED', 'CANCELLED'); END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'job_run_status') THEN CREATE TYPE job_run_status AS ENUM ('RUNNING', 'SUCCESS', 'FAILED'); END IF;
