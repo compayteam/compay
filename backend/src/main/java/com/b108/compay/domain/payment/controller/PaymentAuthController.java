@@ -30,7 +30,7 @@ public class PaymentAuthController {
 
         PaymentAuthResponseDto response = switch (request.getType().toUpperCase()) {
             case "PIN" -> paymentAuthService.verifyPin(employeeId, request);
-            case "BIOMETRIC" -> throw new CustomException(ErrorCode.UNSUPPORTED_AUTH_TYPE);
+            case "BIOMETRIC" -> paymentAuthService.verifyBiometric(employeeId, request);
             default -> throw new CustomException(ErrorCode.UNSUPPORTED_AUTH_TYPE);
         };
 
