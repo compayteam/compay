@@ -212,9 +212,9 @@ public class PaymentService {
             requestBody.put("receipt", receiptData);
 
             HttpEntity<Map<String, Object>> request = new HttpEntity<>(requestBody, headers);
-            // AI 서버 주소 (환경 변수 또는 프로퍼티 참조 권장)
-            String aiUrl = "http://localhost:8000/predict"; 
-            
+            // TODO: AI 서버 주소 (환경 변수 또는 프로퍼티 참조 권장)
+            String aiUrl = "http://localhost:8000/predict";
+
             ResponseEntity<Map> response = restTemplate.postForEntity(aiUrl, request, Map.class);
             if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
                 Object predObj = response.getBody().get("prediction");
