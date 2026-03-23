@@ -39,3 +39,12 @@ spring:
 springdoc:
   swagger-ui:
     path: /swagger-ui.html
+
+# AWS S3 설정
+aws:
+  access-key: ${AWS_ACCESS_KEY_ID}
+  secret-key: ${AWS_SECRET_ACCESS_KEY}
+  region: ${AWS_REGION:ap-southeast-2}
+  s3:
+    bucket: ${S3_BUCKET_NAME}
+    presigned-url-expiration: 300  # 초 단위 (5분)
