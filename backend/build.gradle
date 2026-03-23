@@ -39,6 +39,10 @@ dependencies {
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 	implementation 'org.springframework.kafka:spring-kafka'
 	implementation 'com.github.f4b6a3:tsid-creator:5.2.6'
+
+	// AWS SDK v2
+	implementation platform('software.amazon.awssdk:bom:2.21.1')
+	implementation 'software.amazon.awssdk:s3'
 }
 
 tasks.named('test') {
