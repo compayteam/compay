@@ -55,6 +55,10 @@ export const AdminSidebar = async (): Promise<React.ReactNode> => {
             <span className="w-5 h-5 bg-gray-100 rounded flex items-center justify-center transition-colors group-hover:bg-blue-100">📄</span>
             영수증 관리
           </Link>
+          <Link href="/fds-logs" className="flex items-center gap-3 px-4 py-3 rounded-xl text-gray-500 hover:bg-gray-50 font-medium transition-all group">
+            <span className="w-5 h-5 bg-gray-100 rounded flex items-center justify-center transition-colors group-hover:bg-blue-100">🚨</span>
+            이상 결제 로그
+          </Link>
         </nav>
       </div>
       
