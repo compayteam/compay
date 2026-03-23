@@ -4,16 +4,23 @@ import { jwtVerify } from 'jose';
 /**
  * 인증이 필요하지 않은 경로 목록
  */
-const PUBLIC_PATHS = ['/login', '/api/v1/admin/login', '/api/health'];
+const PUBLIC_PATHS = ['/login', '/api/v1/admin/login', '/api/health', '/api/v1/admin/auth/test-login'];
+
+/**
+ * Edge Runtime이 초기화될 때 한 번만 계산 (매 요청마다 encode하지 않음)
+ * TextEncoder.encode()가 요청마다 반복 실행되면 불필요한 CPU 낭비가 발생함
+ */
+const SECRET_KEY = process.env.JWT_SECRET
+  ? new TextEncoder().encode(process.env.JWT_SECRET)
+  : null;
 
 /**
  * JWT 토큰 검증
  */
 const verifyToken = async (token: string): Promise<boolean> => {
+  if (!SECRET_KEY) return false;
   try {
-    const secret = process.env.JWT_SECRET;
-    if (!secret) return false;
-    await jwtVerify(token, new TextEncoder().encode(secret));
+    await jwtVerify(token, SECRET_KEY);
     return true;
   } catch {
     return false;
