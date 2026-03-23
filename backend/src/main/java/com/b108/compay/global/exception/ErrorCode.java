@@ -25,6 +25,7 @@ public enum ErrorCode {
     PAYMENT_AUTH_REQUIRED(HttpStatus.UNAUTHORIZED, "결제 인증 토큰이 필요합니다."),
     PAYMENT_AUTH_EXPIRED(HttpStatus.UNAUTHORIZED, "결제 인증 토큰이 만료되었습니다."),
     PAYMENT_AUTH_INVALID(HttpStatus.UNAUTHORIZED, "유효하지 않은 결제 인증 토큰입니다."),
+    PAYMENT_BLOCKED(HttpStatus.FORBIDDEN, "결제가 차단된 사용자입니다."),
 
     // 직원 관련
     EMPLOYEE_NOT_FOUND(HttpStatus.NOT_FOUND, "직원 정보를 찾을 수 없습니다."),
