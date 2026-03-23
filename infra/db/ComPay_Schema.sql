@@ -78,8 +78,8 @@ CREATE TABLE IF NOT EXISTS merchant (
 );
 
 CREATE TABLE IF NOT EXISTS card (
-    card_id BIGINT PRIMARY KEY,
-    department_id BIGINT NOT NULL,
+    card_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    department_id BIGINT,
     employee_id BIGINT,
     card_name VARCHAR(50),
     card_number_enc VARCHAR(255) NOT NULL,
@@ -114,7 +114,7 @@ CREATE TABLE IF NOT EXISTS transaction (
 );
 
 CREATE TABLE IF NOT EXISTS receipt (
-    receipt_id BIGINT PRIMARY KEY,
+    receipt_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     request_id BIGINT NOT NULL,
     image_url VARCHAR(500) NOT NULL,
     ocr_status ocr_status NOT NULL DEFAULT 'PENDING',
