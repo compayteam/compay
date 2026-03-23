@@ -14,7 +14,15 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.client.RestTemplate;
 
 @Service
 @RequiredArgsConstructor
@@ -47,8 +55,8 @@ public class PaymentService {
                 categoryId,
                 dto.getAmount());
 
-        // 결제 금액이 10만원 이상이거나 특정 업종일 경우 FDS 의심 (임시 Rule-based)
-        boolean isFdsFlagged = dto.getAmount() >= 100000;
+        // FDS Check (AI 서버 연동)
+        boolean isFdsFlagged = checkFdsWithAiModel(dto, employeeId, categoryId);
         if (isFdsFlagged) {
             request.flagFds();
         }
@@ -171,5 +179,53 @@ public class PaymentService {
 
         transactionRepository.saveAll(transactions);
         request.complete();
+    }
+
+    private boolean checkFdsWithAiModel(PosPaymentRequestDto dto, Long employeeId, Long categoryId) {
+        try {
+            RestTemplate restTemplate = new RestTemplate();
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+
+            Map<String, Object> transactionData = new HashMap<>();
+            transactionData.put("transaction_id", 0);
+            transactionData.put("employee_id", employeeId);
+            transactionData.put("card_id", 0);
+            transactionData.put("merchant_id", dto.getMerchantId());
+            transactionData.put("merchant_name", "");
+            transactionData.put("amount", dto.getAmount());
+            transactionData.put("approved_at", LocalDateTime.now().toString());
+            transactionData.put("status", "PENDING");
+            transactionData.put("category_id", categoryId);
+            transactionData.put("is_personal", false);
+
+            Map<String, Object> receiptData = new HashMap<>();
+            receiptData.put("receipt_id", 0);
+            receiptData.put("ocr_status", "PENDING");
+            receiptData.put("payment_amount", dto.getAmount());
+            receiptData.put("created_at", LocalDateTime.now().toString());
+
+            Map<String, Object> requestBody = new HashMap<>();
+            requestBody.put("event_id", UUID.randomUUID().toString());
+            requestBody.put("occurred_at", LocalDateTime.now().toString());
+            requestBody.put("transaction", transactionData);
+            requestBody.put("receipt", receiptData);
+
+            HttpEntity<Map<String, Object>> request = new HttpEntity<>(requestBody, headers);
+            // AI 서버 주소 (환경 변수 또는 프로퍼티 참조 권장)
+            String aiUrl = "http://localhost:8000/predict"; 
+            
+            ResponseEntity<Map> response = restTemplate.postForEntity(aiUrl, request, Map.class);
+            if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+                Object predObj = response.getBody().get("prediction");
+                if (predObj instanceof Number) {
+                    return ((Number) predObj).intValue() == 1;
+                }
+            }
+        } catch (Exception e) {
+            // AI 서버 오류 시 기존 Rule-based(10만원 이상) 로 fallback
+            return dto.getAmount() >= 100000;
+        }
+        return false;
     }
 }
