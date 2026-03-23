@@ -15,7 +15,9 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
 
 import java.io.File;
-import java.io.FileWriter;
+import java.io.FileOutputStream;
+import java.io.OutputStreamWriter;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -79,7 +81,9 @@ public class ErpUploadTasklet implements Tasklet {
         String fileName = String.format("erp_%s_%s.csv", prefix, targetDate);
         File tempFile = new File(System.getProperty("java.io.tmpdir"), fileName);
 
-        try (FileWriter writer = new FileWriter(tempFile)) {
+        try (OutputStreamWriter writer = new OutputStreamWriter(new FileOutputStream(tempFile), StandardCharsets.UTF_8)) {
+            // 쓰기 전에 UTF-8 BOM(Byte Order Mark)을 추가하여 엑셀에서 한글이 깨지지 않게 합니다.
+            writer.write('\ufeff');
             writer.append("TransactionID,RequestID,EmployeeName,Department,Amount,ApprovedAt,Status\n");
             for (Transaction t : filtered) {
                 writer.append(String.format("%d,%d,%s,%s,%d,%s,%s\n",

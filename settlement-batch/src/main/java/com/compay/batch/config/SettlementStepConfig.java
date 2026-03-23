@@ -59,7 +59,7 @@ public class SettlementStepConfig {
                 .name("transactionReader")
                 .repository(transactionRepository)
                 .methodName("findByStatusAndApprovedAtBetween")
-                .arguments(TransactionStatus.CONFIRMED, startOfDay, endOfDay)
+                .arguments(TransactionStatus.APPROVED, startOfDay, endOfDay)
                 .pageSize(100)
                 .sorts(Map.of("id", Sort.Direction.ASC))
                 .build();

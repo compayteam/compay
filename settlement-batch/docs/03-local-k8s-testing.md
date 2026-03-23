@@ -51,9 +51,27 @@ docker build -t settlement-batch:local .
 kubectl create job --from=cronjob/settlement-batch manual-test-job
 
 # 4.2 특정 날짜 파라미터로 실행 (targetDate 지정)
-kubectl create job manual-test-run --from=cronjob/settlement-batch --dry-run=client -o yaml | \
-  kubectl patch -f - --local --patch '{"spec":{"template":{"spec":{"containers":[{"name":"settlement-batch","args":["targetDate=2026-03-10","time=99999"]}]}}}}' -o yaml | \
+# 주의: 한 번 성공한 파라미터(targetDate, time) 조합은 다시 실행할 수 없습니다. 
+# 재실행 시에는 time 값을 변경해야 합니다.
+
+### Bash / Linux / macOS
+```bash
+kubectl create job manual-test-run --from=cronjob/settlement-batch --dry-run=client -o yaml |
+  kubectl patch -f - --local --patch "{\"spec\":{\"template\":{\"spec\":{\"containers\":[{\"name\":\"settlement-batch\",\"args\":[\"targetDate=2026-03-10\",\"time=$(date +%s)\"]}]}}}}" -o yaml | 
   kubectl apply -f -
+```
+
+### PowerShell (Windows)
+```powershell
+$config = "c:\Users\SSAFY\GitHub\S14P21B108\infra\k8s\settlement-batch\master-ec2\ec2-ks.yaml"
+$unixTime = [int](Get-Date -UFormat %s)
+
+# JSON 내부의 쌍따옴표를 백틱(`)으로 이스케이프함
+$patchJson = "{\`"spec\`":{\`"template\`":{\`"spec\`":{\`"containers\`":[{\`"name\`":\`"settlement-batch\`",\`"args\`":[\`"targetDate=2026-03-10\`",\`"time=$unixTime\`"]}]}}}}"
+
+kubectl --kubeconfig=$config create job manual-test-run --from=cronjob/settlement-batch --dry-run=client -o yaml | `
+kubectl --kubeconfig=$config patch -f - --local --patch $patchJson -o yaml | `
+kubectl --kubeconfig=$config apply -f -
 ```
 
 ## 5. 결과 및 로그 확인

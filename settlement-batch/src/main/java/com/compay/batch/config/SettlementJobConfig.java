@@ -13,6 +13,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.transaction.PlatformTransactionManager;
 
+import org.springframework.batch.core.launch.support.RunIdIncrementer;
+
 @Configuration
 @RequiredArgsConstructor
 public class SettlementJobConfig {
@@ -27,6 +29,7 @@ public class SettlementJobConfig {
     @Bean
     public Job settlementJob() {
         return new JobBuilder("settlementJob", jobRepository)
+                .incrementer(new RunIdIncrementer())
                 .listener(settlementJobListener)
                 .start(settlementStep)
                 .next(aggregationStep()) // Step 2: 집계 및 검증

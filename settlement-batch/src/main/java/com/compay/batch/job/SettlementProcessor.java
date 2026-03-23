@@ -24,7 +24,6 @@ public class SettlementProcessor implements ItemProcessor<Transaction, Transacti
 
         // 1. 정책 위반 체크
         Long employeeDeptId = transaction.getRequest().getEmployee().getDepartment().getId();
-        Long cardDeptId = transaction.getCard().getDepartment().getId();
         Long amount = transaction.getAmount();
         Long requestedTotalAmount = transaction.getRequest().getTotalAmount();
         Boolean isPersonal = transaction.getIsPersonal();
@@ -38,9 +37,15 @@ public class SettlementProcessor implements ItemProcessor<Transaction, Transacti
             log.info(">>>> Transaction {} is marked as Personal. Skipping policy violation checks.", transaction.getId());
         } else {
             // 1-2. 부서 불일치 감지 (법인 카드 사용 시에만 체크)
-            if (!employeeDeptId.equals(cardDeptId)) {
+            if (transaction.getCard() != null && transaction.getCard().getDepartment() != null) {
+                Long cardDeptId = transaction.getCard().getDepartment().getId();
+                if (!employeeDeptId.equals(cardDeptId)) {
+                    isViolation = true;
+                    violationDesc.append(String.format("부서 불일치 감지 (사원부서: %d, 카드부서: %d) ", employeeDeptId, cardDeptId));
+                }
+            } else {
                 isViolation = true;
-                violationDesc.append(String.format("부서 불일치 감지 (사원부서: %d, 카드부서: %d) ", employeeDeptId, cardDeptId));
+                violationDesc.append("법인카드 정보 누락 ");
             }
 
             // 1-3. 누적 합계 한도 초과 감지
