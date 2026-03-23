@@ -29,7 +29,7 @@ public class PaymentService {
 
     // POS 결제 요청 처리 (QR 스캔 시)
     @Transactional
-    public Long requestPaymentByPos(PosPaymentRequestDto dto) {
+    public PosPaymentResponseDto requestPaymentByPos(PosPaymentRequestDto dto) {
         // QR ID에서 사원 정보 추출
         Long employeeId = paymentQrService.getEmployeeIdFromQr(dto.getQrId());
 
@@ -47,7 +47,14 @@ public class PaymentService {
                 categoryId,
                 dto.getAmount());
 
-        return paymentRequestRepository.save(request).getId();
+        // 결제 금액이 10만원 이상이거나 특정 업종일 경우 FDS 의심 (임시 Rule-based)
+        boolean isFdsFlagged = dto.getAmount() >= 100000;
+        if (isFdsFlagged) {
+            request.flagFds();
+        }
+
+        paymentRequestRepository.save(request);
+        return new PosPaymentResponseDto(request.getId(), isFdsFlagged);
     }
 
     // 카테고리별 잔액 조회
@@ -71,16 +78,33 @@ public class PaymentService {
                 .build();
     }
 
-    // 최종 결제 승인 및 복합 결제 실행
+    // 최종 결제 승인 (사용자용 FDS 승인 및 일반 승인 공용)
     @Transactional
     public void approvePayment(Long employeeId, PaymentApproveRequestDto dto) {
         PaymentRequest request = paymentRequestRepository.findById(dto.getRequestId())
-                .orElseThrow(() -> new CustomException(ErrorCode.EMPLOYEE_NOT_FOUND)); // 적절한 에러 필요
+                .orElseThrow(() -> new CustomException(ErrorCode.TRANSACTION_NOT_FOUND));
 
         if (!request.getEmployeeId().equals(employeeId)) {
             throw new CustomException(ErrorCode.PAYMENT_AUTH_INVALID);
         }
 
+        executePaymentLogic(request, employeeId);
+    }
+
+    // 가맹점 결제 승인 (FDS가 아닌 정상 결제)
+    @Transactional
+    public void approvePaymentByPos(Long requestId) {
+        PaymentRequest request = paymentRequestRepository.findById(requestId)
+                .orElseThrow(() -> new CustomException(ErrorCode.TRANSACTION_NOT_FOUND));
+
+        if (request.getIsFdsFlagged()) {
+            throw new CustomException(ErrorCode.FORBIDDEN); // 가맹점에서 승인 불가, 사용자 인증 필요
+        }
+
+        executePaymentLogic(request, request.getEmployeeId());
+    }
+
+    private void executePaymentLogic(PaymentRequest request, Long employeeId) {
         // 해당 카테고리 잔액 확인
         SpendingLimit limit = spendingLimitRepository
                 .findByIdEmployeeIdAndIdCategoryId(employeeId, request.getCategoryId())

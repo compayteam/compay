@@ -56,4 +56,8 @@ public class PaymentRequest {
     public void complete() {
         this.status = RequestStatus.COMPLETED;
     }
+
+    public void flagFds() {
+        this.isFdsFlagged = true;
+    }
 }
