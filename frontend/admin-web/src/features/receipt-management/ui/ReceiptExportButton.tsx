@@ -32,10 +32,9 @@ export const ReceiptExportButton = (): React.ReactNode => {
         ? (statusParam as ReceiptStatus)
         : undefined;
 
-    const params: ExportReceiptsParams = { from, to, status, format };
-
     setIsLoading(true);
     try {
+      const params: ExportReceiptsParams = { from, to, status, format };
       const blob = await exportReceipts(params);
 
       // 다운로드 링크 생성 후 클릭하여 파일 저장

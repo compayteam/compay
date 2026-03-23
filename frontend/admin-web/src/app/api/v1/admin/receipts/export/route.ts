@@ -56,12 +56,16 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
       queryParams.push(status);
     }
     
-    // 날짜 필터 적용
-    sql += ` AND rc.created_at >= $${paramIndex++}::timestamp`;
-    queryParams.push(from);
-    
-    sql += ` AND rc.created_at <= ($${paramIndex++}::timestamp + interval '1 day' - interval '1 second')`;
-    queryParams.push(to);
+    // 날짜 필터 적용 (from/to가 있을 때만)
+    if (from) {
+      sql += ` AND rc.created_at >= $${paramIndex++}::timestamp`;
+      queryParams.push(from);
+    }
+
+    if (to) {
+      sql += ` AND rc.created_at <= ($${paramIndex++}::timestamp + interval '1 day' - interval '1 second')`;
+      queryParams.push(to);
+    }
 
     // 그룹화 적용
     sql += ` GROUP BY rc.receipt_id, e.employee_id, e.name, d.name, m.name, rc.image_url, rc.created_at`;
@@ -96,8 +100,10 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
 
     const downloadFormat = format === 'csv' ? 'csv' : 'xlsx';
     
-    // 버퍼 생성
-    const buffer = xlsx.write(workbook, { bookType: downloadFormat, type: 'buffer' });
+    // 버퍼 생성 (CSV는 BOM 포함으로 한글 깨짐 방지)
+    const buffer = downloadFormat === 'csv'
+      ? Buffer.from(`\ufeff${xlsx.write(workbook, { bookType: 'csv', type: 'string' })}`, 'utf8')
+      : xlsx.write(workbook, { bookType: downloadFormat, type: 'buffer' });
 
     // 5. 다운로드 헤더 및 응답 반환
     const contentType = format === 'csv' 
