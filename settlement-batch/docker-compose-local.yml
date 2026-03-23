@@ -1,0 +1,25 @@
+version: '3.8'
+
+services:
+  compay-db:
+    image: postgres:15
+    container_name: compay-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: compay
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./postgres_data:/var/lib/postgresql/data
+
+  # S3 Mocking을 위한 LocalStack (선택 사항)
+  localstack:
+    image: localstack/localstack
+    container_name: compay-localstack
+    ports:
+      - "4566:4566"
+    environment:
+      - SERVICES=s3
+      - DEFAULT_REGION=ap-northeast-2
+      - DEBUG=1

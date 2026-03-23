@@ -10,7 +10,7 @@ import com.b108.compay.domain.payment.dto.PaymentAuthResponseDto;
 import com.b108.compay.global.exception.CustomException;
 import com.b108.compay.global.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,7 +25,7 @@ public class PaymentAuthService {
 
     private final PasskeyRepository passkeyRepository;
     private final EmployeeRepository employeeRepository;
-    private final BCryptPasswordEncoder passwordEncoder;
+    private final PasswordEncoder passwordEncoder;
     private final StringRedisTemplate redisTemplate;
 
     private static final String PIN_PATTERN = "^[0-9]{6}$";
@@ -61,7 +61,8 @@ public class PaymentAuthService {
         String token = "pay_auth_token_" + UUID.randomUUID().toString().replace("-", "").substring(0, 16);
         LocalDateTime now = LocalDateTime.now();
         // 토큰 저장 (나중에 QR 생성 시 검증용)
-        redisTemplate.opsForValue().set(AUTH_PREFIX + token, String.valueOf(employeeId), TOKEN_EXPIRY_SECONDS, TimeUnit.SECONDS);
+        redisTemplate.opsForValue().set(AUTH_PREFIX + token, String.valueOf(employeeId), TOKEN_EXPIRY_SECONDS,
+                TimeUnit.SECONDS);
 
         return PaymentAuthResponseDto.builder()
                 .paymentAuthToken(token)
@@ -104,7 +105,8 @@ public class PaymentAuthService {
 
         String token = "pay_auth_token_" + UUID.randomUUID().toString().replace("-", "").substring(0, 16);
         LocalDateTime now = LocalDateTime.now();
-        redisTemplate.opsForValue().set(AUTH_PREFIX + token, String.valueOf(employeeId), TOKEN_EXPIRY_SECONDS, TimeUnit.SECONDS);
+        redisTemplate.opsForValue().set(AUTH_PREFIX + token, String.valueOf(employeeId), TOKEN_EXPIRY_SECONDS,
+                TimeUnit.SECONDS);
 
         return PaymentAuthResponseDto.builder()
                 .paymentAuthToken(token)
