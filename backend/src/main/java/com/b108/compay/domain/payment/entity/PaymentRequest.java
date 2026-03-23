@@ -1,0 +1,59 @@
+package com.b108.compay.domain.payment.entity;
+
+import jakarta.persistence.*;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
+import java.math.BigDecimal;
+
+@Entity
+@Table(name = "request")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class PaymentRequest {
+
+    @Id
+    @Column(name = "request_id")
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(name = "employee_id", nullable = false)
+    private Long employeeId;
+
+    @Column(name = "merchant_id", nullable = false)
+    private Long merchantId;
+
+    @Column(name = "category_id", nullable = false)
+    private Long categoryId;
+
+    @Column(name = "total_amount", nullable = false)
+    private Long totalAmount;
+
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.NAMED_ENUM)
+    @Column(name = "status", nullable = false)
+    private RequestStatus status = RequestStatus.PENDING;
+
+    @Column(name = "location_latitude", precision = 10, scale = 7)
+    private BigDecimal latitude;
+
+    @Column(name = "location_longitude", precision = 10, scale = 7)
+    private BigDecimal longitude;
+
+    @Column(name = "is_fds_flagged", nullable = false)
+    private Boolean isFdsFlagged = false;
+
+    public PaymentRequest(Long employeeId, Long merchantId, Long categoryId, Long totalAmount) {
+        this.employeeId = employeeId;
+        this.merchantId = merchantId;
+        this.categoryId = categoryId;
+        this.totalAmount = totalAmount;
+    }
+
+    public void complete() {
+        this.status = RequestStatus.COMPLETED;
+    }
+}

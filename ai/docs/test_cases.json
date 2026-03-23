@@ -1,0 +1,132 @@
+[
+  {
+    "description": "Case 1: 완전 정상 결제 (금액 일치, 상호명 일치, 시간 일치)",
+    "payload": {
+      "event_id": "evt_test_001",
+      "occurred_at": "2026-03-18T10:00:00",
+      "transaction": {
+        "transaction_id": 1, "employee_id": 100, "card_id": 10, "merchant_id": 200, "merchant_name": "스타벅스 강남점", "amount": 5000.0, "approved_at": "2026-03-18T10:00:00", "status": "APPROVED", "category_id": 1, "is_personal": false
+      },
+      "receipt": {
+        "receipt_id": 1001, "ocr_status": "DONE", "store_name": "스타벅스 강남점", "payment_amount": 5000.0, "access_date": "2026-03-18T10:00:00", "created_at": "2026-03-18T10:00:00"
+      }
+    }
+  },
+  {
+    "description": "Case 2: 약간의 시간 및 금액 차이 (영수증에서 100원 할인, 시간 1분 오차) - 모델이 정상/낮은 위험도로 판단해야 함",
+    "payload": {
+      "event_id": "evt_test_002",
+      "occurred_at": "2026-03-18T10:10:00",
+      "transaction": {
+        "transaction_id": 2, "employee_id": 100, "card_id": 10, "merchant_id": 200, "merchant_name": "스타벅스 강남점", "amount": 4900.0, "approved_at": "2026-03-18T10:10:00", "status": "APPROVED", "category_id": 1, "is_personal": false
+      },
+      "receipt": {
+        "receipt_id": 1002, "ocr_status": "DONE", "store_name": "스타벅스 강남", "payment_amount": 5000.0, "access_date": "2026-03-18T10:09:00", "created_at": "2026-03-18T10:11:00"
+      }
+    }
+  },
+  {
+    "description": "Case 3: 결제금액과 영수증 금액의 엄청난 차이 (Amount Diff 이상치) - 회사 카드로 5만원 긁고 5천원 영수증 제출",
+    "payload": {
+      "event_id": "evt_test_003",
+      "occurred_at": "2026-03-18T11:00:00",
+      "transaction": {
+        "transaction_id": 3, "employee_id": 100, "card_id": 10, "merchant_id": 201, "merchant_name": "김밥천국 역삼점", "amount": 50000.0, "approved_at": "2026-03-18T11:00:00", "status": "APPROVED", "category_id": 2, "is_personal": false
+      },
+      "receipt": {
+        "receipt_id": 1003, "ocr_status": "DONE", "store_name": "김밥천국 역삼점", "payment_amount": 5000.0, "access_date": "2026-03-18T11:00:00", "created_at": "2026-03-18T11:00:00"
+      }
+    }
+  },
+  {
+    "description": "Case 4: 상점명 완전 불일치 (Merchant Similarity 0%) - 영수증 돌려막기 의심",
+    "payload": {
+      "event_id": "evt_test_004",
+      "occurred_at": "2026-03-18T12:00:00",
+      "transaction": {
+        "transaction_id": 4, "employee_id": 100, "card_id": 10, "merchant_id": 202, "merchant_name": "이마트 역삼점", "amount": 35000.0, "approved_at": "2026-03-18T12:00:00", "status": "APPROVED", "category_id": 3, "is_personal": false
+      },
+      "receipt": {
+        "receipt_id": 1004, "ocr_status": "DONE", "store_name": "CU 삼성점", "payment_amount": 35000.0, "access_date": "2026-03-18T12:00:00", "created_at": "2026-03-18T12:00:00"
+      }
+    }
+  },
+  {
+    "description": "Case 5: 비정상적인 영수증 발행 시간 (Receipt Time Gap) - 3일 전 영수증",
+    "payload": {
+      "event_id": "evt_test_005",
+      "occurred_at": "2026-03-18T13:00:00",
+      "transaction": {
+        "transaction_id": 5, "employee_id": 101, "card_id": 11, "merchant_id": 203, "merchant_name": "파리바게뜨", "amount": 12000.0, "approved_at": "2026-03-18T13:00:00", "status": "APPROVED", "category_id": 1, "is_personal": false
+      },
+      "receipt": {
+        "receipt_id": 1005, "ocr_status": "DONE", "store_name": "파리바게뜨", "payment_amount": 12000.0, "access_date": "2026-03-15T08:00:00", "created_at": "2026-03-18T13:01:00"
+      }
+    }
+  },
+  {
+    "description": "Case 6: 새벽 결제 (Time of Day 이상) - 업무시간 외 새벽 3시 결제",
+    "payload": {
+      "event_id": "evt_test_006",
+      "occurred_at": "2026-03-18T03:00:00",
+      "transaction": {
+        "transaction_id": 6, "employee_id": 101, "card_id": 11, "merchant_id": 204, "merchant_name": "역전할머니맥주", "amount": 85000.0, "approved_at": "2026-03-18T03:00:00", "status": "APPROVED", "category_id": 4, "is_personal": false
+      },
+      "receipt": {
+        "receipt_id": 1006, "ocr_status": "DONE", "store_name": "역전할맥", "payment_amount": 85000.0, "access_date": "2026-03-18T03:00:00", "created_at": "2026-03-18T09:00:00"
+      }
+    }
+  },
+  {
+    "description": "Case 7: 고액 결제 이상치 (High Amount) - 평소 쓰지 않는 150만원 일시불 + 영수증 금액 불일치",
+    "payload": {
+      "event_id": "evt_test_007",
+      "occurred_at": "2026-03-18T14:00:00",
+      "transaction": {
+        "transaction_id": 7, "employee_id": 102, "card_id": 12, "merchant_id": 205, "merchant_name": "애플스토어 강남", "amount": 1500000.0, "approved_at": "2026-03-18T14:00:00", "status": "APPROVED", "category_id": 5, "is_personal": false
+      },
+      "receipt": {
+        "receipt_id": 1007, "ocr_status": "DONE", "store_name": "애플스토어 강남", "payment_amount": 1200000.0, "access_date": "2026-03-18T14:00:00", "created_at": "2026-03-18T15:00:00"
+      }
+    }
+  },
+  {
+    "description": "Case 8: OCR 실패로 인한 부분 누락 상황 (영수증 상호명 없음, 금액 0) - 시스템은 유사도 1.0(추정) 및 금액차이를 크게 봄",
+    "payload": {
+      "event_id": "evt_test_008",
+      "occurred_at": "2026-03-18T15:00:00",
+      "transaction": {
+        "transaction_id": 8, "employee_id": 103, "card_id": 13, "merchant_id": 206, "merchant_name": "현대백화점", "amount": 200000.0, "approved_at": "2026-03-18T15:00:00", "status": "APPROVED", "category_id": 6, "is_personal": false
+      },
+      "receipt": {
+        "receipt_id": 1008, "ocr_status": "DONE", "store_name": null, "payment_amount": 0.0, "access_date": "2026-03-18T15:00:00", "created_at": "2026-03-18T16:00:00"
+      }
+    }
+  },
+  {
+    "description": "Case 9: 개인 결제 (is_personal = true) 이지만 금액 차이가 발생하는 경우",
+    "payload": {
+      "event_id": "evt_test_009",
+      "occurred_at": "2026-03-18T16:00:00",
+      "transaction": {
+        "transaction_id": 9, "employee_id": 104, "card_id": 14, "merchant_id": 207, "merchant_name": "다이소", "amount": 1500.0, "approved_at": "2026-03-18T16:00:00", "status": "APPROVED", "category_id": 1, "is_personal": true
+      },
+      "receipt": {
+        "receipt_id": 1009, "ocr_status": "DONE", "store_name": "다이소 강남역점", "payment_amount": 1000.0, "access_date": "2026-03-18T16:00:00", "created_at": "2026-03-18T16:00:00"
+      }
+    }
+  },
+  {
+    "description": "Case 10: [최고 위험] 종합 세트 - 금액 틀림 + 상호명 완전 다름 + 새벽시간 결제 + 3일전 영수증 제출 (명백한 사기)",
+    "payload": {
+      "event_id": "evt_test_010",
+      "occurred_at": "2026-03-18T04:00:00",
+      "transaction": {
+        "transaction_id": 10, "employee_id": 105, "card_id": 15, "merchant_id": 208, "merchant_name": "강남유흥주점", "amount": 500000.0, "approved_at": "2026-03-18T04:00:00", "status": "APPROVED", "category_id": 4, "is_personal": false
+      },
+      "receipt": {
+        "receipt_id": 1010, "ocr_status": "DONE", "store_name": "이마트24 편의점", "payment_amount": 10000.0, "access_date": "2026-03-15T12:00:00", "created_at": "2026-03-18T12:00:00"
+      }
+    }
+  }
+]

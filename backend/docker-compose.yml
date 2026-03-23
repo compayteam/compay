@@ -14,12 +14,15 @@ services:
   #     - postgres-data:/var/lib/postgresql/data
   #   restart: always
 
-  # Redis 컨테이너
+  # Redis 컨테이너 (보안 설정 적용)
   redis:
     image: redis:7-alpine
     container_name: compay-redis
+    # 비밀번호 설정 및 커스텀 포트로 실행
+    command: redis-server --requirepass ${REDIS_PASSWORD:-compay_secret_redis!} --port 16379
     ports:
-      - "6379:6379"
+      # 외부에서 직접 접근할 수 없도록 로컬호스트(127.0.0.1)에만 바인딩
+      - "127.0.0.1:16379:16379"
     volumes:
       - redis-data:/data
     restart: always

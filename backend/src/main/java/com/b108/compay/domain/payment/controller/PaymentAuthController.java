@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.*;
 
 @Tag(name = "Payment Auth API", description = "결제 2차 인증 API")
 @RestController
-@RequestMapping("/api/v1/payments/auth")
+@RequestMapping("/api/v2/payments/auth")
 @RequiredArgsConstructor
 public class PaymentAuthController {
 
