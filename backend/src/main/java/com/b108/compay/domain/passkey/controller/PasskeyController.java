@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.*;
 
 @Tag(name = "Passkey API", description = "2차 인증 (PIN/생체) 관련 API")
 @RestController
-@RequestMapping("/api/v1/auth/passkeys")
+@RequestMapping("/api/v2/auth/passkeys")
 @RequiredArgsConstructor
 public class PasskeyController {
 

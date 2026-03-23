@@ -48,6 +48,9 @@ class PaymentControllerTest {
     @MockBean
     private PaymentHistoryService paymentHistoryService;
 
+    @MockBean
+    private com.b108.compay.domain.payment.service.PaymentService paymentService;
+
     // ─── 기존 QR 테스트 ─────────────────────────────────────────
 
     @Test
@@ -101,7 +104,7 @@ class PaymentControllerTest {
 
         PaymentHistoryListResponseDto.TransactionItemDto item =
                 PaymentHistoryListResponseDto.TransactionItemDto.builder()
-                        .transactionId(9001L)
+                        .requestId(9001L)
                         .merchantName("스타벅스")
                         .amount(12000L)
                         .status("APPROVED")
@@ -121,11 +124,11 @@ class PaymentControllerTest {
                 eq(employeeId), isNull(), isNull(), isNull(), eq(0), eq(20)))
                 .willReturn(response);
 
-        mockMvc.perform(get("/api/v1/payments/transactions")
+        mockMvc.perform(get("/api/v1/payments/")
                         .param("employeeId", employeeId.toString()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.message").value("결제 내역 조회에 성공했습니다."))
-                .andExpect(jsonPath("$.data.content[0].transaction_id").value(9001))
+                .andExpect(jsonPath("$.data.content[0].request_id").value(9001))
                 .andExpect(jsonPath("$.data.content[0].merchant_name").value("스타벅스"))
                 .andExpect(jsonPath("$.data.content[0].amount").value(12000))
                 .andExpect(jsonPath("$.data.content[0].status").value("APPROVED"))
@@ -155,7 +158,7 @@ class PaymentControllerTest {
                 eq(20)))
                 .willReturn(response);
 
-        mockMvc.perform(get("/api/v1/payments/transactions")
+        mockMvc.perform(get("/api/v1/payments/")
                         .param("employeeId", employeeId.toString())
                         .param("from", "2026-03-01")
                         .param("to", "2026-03-31")
@@ -167,7 +170,7 @@ class PaymentControllerTest {
     @Test
     @DisplayName("잘못된 날짜 형식 입력 시 400 반환")
     void getTransactionHistory_InvalidDateFormat_Returns400() throws Exception {
-        mockMvc.perform(get("/api/v1/payments/transactions")
+        mockMvc.perform(get("/api/v1/payments/")
                         .param("employeeId", "1")
                         .param("from", "2026/03/01")) // 잘못된 형식
                 .andExpect(status().isBadRequest());
@@ -183,7 +186,7 @@ class PaymentControllerTest {
                 isNull(), eq(0), eq(20)))
                 .willThrow(new CustomException(ErrorCode.INVALID_PARAMETER));
 
-        mockMvc.perform(get("/api/v1/payments/transactions")
+        mockMvc.perform(get("/api/v1/payments/")
                         .param("employeeId", "1")
                         .param("from", "2026-03-31")
                         .param("to", "2026-03-01"))

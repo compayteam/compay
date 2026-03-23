@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Tag(name = "Balance API", description = "한도 및 잔액 관련 API")
 @RestController
-@RequestMapping("/api/v1/cards/categories")
+@RequestMapping("/api/v2/cards/categories")
 @RequiredArgsConstructor
 public class BalanceController {
 

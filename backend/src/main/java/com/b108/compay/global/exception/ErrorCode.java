@@ -13,6 +13,10 @@ public enum ErrorCode {
 
     // 인증 관련
     FIRST_LOGIN_REQUIRED(HttpStatus.FORBIDDEN, "최초 로그인 상태가 아닙니다."),
+    INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED, "로그인 정보가 올바르지 않습니다."),
+    ACCOUNT_BLOCKED(HttpStatus.FORBIDDEN, "계정이 차단되었습니다. 관리자에게 문의해 주세요."),
+    PASSWORD_MISMATCH(HttpStatus.BAD_REQUEST, "새로운 비밀번호 확인값이 일치하지 않습니다."),
+    INVALID_PASSWORD_FORMAT(HttpStatus.BAD_REQUEST, "비밀번호 형식이 올바르지 않습니다."),
 
     // 결제 인증 관련
     PASSKEY_NOT_REGISTERED(HttpStatus.BAD_REQUEST, "PIN 등록이 필요합니다."),
@@ -32,6 +36,10 @@ public enum ErrorCode {
     TRANSACTION_NOT_FOUND(HttpStatus.NOT_FOUND, "결제 내역을 찾을 수 없습니다."),
     FORBIDDEN(HttpStatus.FORBIDDEN, "접근 권한이 없습니다."),
     INVALID_TRANSACTION_GROUP(HttpStatus.BAD_REQUEST, "요청한 결제 내역들이 동일한 결제 요청에 속하지 않습니다."),
+
+    // 카드 관련
+    CONSENT_REQUIRED(HttpStatus.BAD_REQUEST, "개인카드 사용 동의가 필요합니다."),
+    INVALID_CARD_INFO(HttpStatus.BAD_REQUEST, "카드 정보가 올바르지 않습니다."),
 
     // 공통
     INVALID_PARAMETER(HttpStatus.BAD_REQUEST, "요청 값이 올바르지 않습니다.");

@@ -14,7 +14,7 @@ import java.util.Map;
 
 @Tag(name = "POS API", description = "가맹점 POS 관련 API")
 @RestController
-@RequestMapping("/api/v1/pos")
+@RequestMapping("/api/v2/pos")
 @RequiredArgsConstructor
 public class PosController {
 
