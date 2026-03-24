@@ -22,7 +22,8 @@ public interface PaymentRequestRepository extends JpaRepository<PaymentRequest, 
                   r.status,
                   MAX(CASE WHEN t.is_personal = false THEN t.transaction_id END) AS corp_transaction_id,
                   MAX(CASE WHEN t.is_personal = true  THEN t.transaction_id END) AS personal_transaction_id,
-                  MAX(t.approved_at) AS max_approved_at
+                  MAX(t.approved_at) AS max_approved_at,
+                  r.is_fds_flagged
               FROM request AS r
                        LEFT JOIN transaction AS t ON r.request_id = t.request_id
               WHERE r.employee_id = :employeeId
@@ -38,7 +39,8 @@ public interface PaymentRequestRepository extends JpaRepository<PaymentRequest, 
               ra.status AS status,
               ra.corp_transaction_id as corpTransactionId,
               ra.personal_transaction_id as personalTransactionId,
-              ra.max_approved_at AS approvedAt
+              ra.max_approved_at AS approvedAt,
+              ra.is_fds_flagged
           FROM RequestAgg ra
                    JOIN merchant AS m ON ra.merchant_id = m.merchant_id
                    JOIN merchant_category AS mc ON m.mcc_id = mc.mcc_id

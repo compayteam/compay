@@ -11,4 +11,5 @@ public interface PaymentRequestProjection {
     Instant getApprovedAt();
     Long getCorpTransactionId();
     Long getPersonalTransactionId();
+    Boolean getIsFdsFlagged();
 }

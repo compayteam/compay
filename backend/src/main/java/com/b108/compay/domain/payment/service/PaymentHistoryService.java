@@ -142,6 +142,7 @@ public class PaymentHistoryService {
                 .corpTransactionId(p.getCorpTransactionId())
                 .personalTransactionId(p.getPersonalTransactionId())
                 .approvedAt(approvedAt)
+                .isFdsFlagged(p.getIsFdsFlagged())
                 .build();
     }
 }

@@ -46,5 +46,8 @@ public class PaymentHistoryListResponseDto {
 
         @JsonProperty("approved_at")
         private OffsetDateTime approvedAt;
+
+        @JsonProperty("is_fds_flagged")
+        private Boolean isFdsFlagged;
     }
 }
