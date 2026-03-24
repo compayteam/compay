@@ -1,8 +1,9 @@
 // src/services/receiptApi.ts
 
+import env from '../config/env';
+
 // 백엔드 서버 기본 URL
-// [TODO: 환경변수 또는 config 파일로 분리 권장]
-const BASE_URL = 'http://192.168.0.2:8081'; // 백엔드 서버 내부망 IP
+const BASE_URL = env.API_BASE_URL;
 
 export type PresignedUrlResponse = {
   presigned_url: string;
@@ -45,7 +46,7 @@ export async function getPresignedUrlForUpload(
   });
 
   // [TODO: JWT 시 헤더 추가 ex) const headers = await getAuthHeaders();]
-  const response = await fetch(`${BASE_URL}/api/v2/receipts/presigned-url?${query.toString()}`);
+  const response = await fetch(`${BASE_URL}/receipts/presigned-url?${query.toString()}`);
 
   if (!response.ok) {
     throw new Error(`업로드용 Presigned URL 발급 실패: ${response.status}`);
@@ -64,7 +65,7 @@ export async function saveReceiptToDb(
   imageUrl: string,
 ): Promise<number> {
   // [TODO: JWT 시 헤더 추가]
-  const response = await fetch(`${BASE_URL}/api/v2/receipts`, {
+  const response = await fetch(`${BASE_URL}/receipts`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -92,7 +93,7 @@ export async function getPresignedUrlForDownload(
   requestId: number,
 ): Promise<DownloadUrlResponse> {
   // [TODO: JWT 시 헤더 추가]
-  const response = await fetch(`${BASE_URL}/api/v2/receipts/${requestId}/presigned-url`);
+  const response = await fetch(`${BASE_URL}/receipts/${requestId}/presigned-url`);
 
   if (!response.ok) {
     throw new Error(`다운로드용 Presigned URL 발급 실패: ${response.status}`);
