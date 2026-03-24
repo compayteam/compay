@@ -1,5 +1,7 @@
 package com.b108.compay.domain.payment.service;
 
+import com.b108.compay.domain.employee.entity.Employee;
+import com.b108.compay.domain.employee.repository.EmployeeRepository;
 import com.b108.compay.domain.payment.dto.PaymentQrRequestDto;
 import com.b108.compay.domain.payment.dto.PaymentQrResponseDto;
 import com.b108.compay.global.exception.CustomException;
@@ -17,6 +19,7 @@ import java.util.concurrent.TimeUnit;
 public class PaymentQrService {
 
     private final PaymentAuthService paymentAuthService;
+    private final EmployeeRepository employeeRepository;
     private final StringRedisTemplate redisTemplate;
 
     private static final int QR_EXPIRY_SECONDS = 60;
@@ -34,6 +37,12 @@ public class PaymentQrService {
         boolean isValid = paymentAuthService.validateToken(request.getPaymentAuthToken(), employeeId);
         if (!isValid) {
             throw new CustomException(ErrorCode.PAYMENT_AUTH_INVALID);
+        }
+
+        Employee employee = employeeRepository.findById(employeeId)
+                .orElseThrow(() -> new CustomException(ErrorCode.EMPLOYEE_NOT_FOUND));
+        if (employee.getIsBlocked()) {
+            throw new CustomException(ErrorCode.PAYMENT_BLOCKED);
         }
 
         // QR ID 생성

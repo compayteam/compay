@@ -1,0 +1,11 @@
+spring:
+  datasource:
+    # RDS 연결 정보 (실제 환경에 맞게 환경변수로 주입받거나 수정)
+    url: jdbc:postgresql://${RDS_HOST}:${RDS_PORT:5432}/${RDS_DB:compay}
+    username: ${RDS_USER}
+    password: ${RDS_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: none # RDS 운영/테스트 환경에서는 none 혹은 validate 권장
+    show-sql: true

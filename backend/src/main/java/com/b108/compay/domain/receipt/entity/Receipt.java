@@ -1,4 +1,4 @@
-package com.b108.compay.domain.payment.entity;
+package com.b108.compay.domain.receipt.entity;
 
 import jakarta.persistence.*;
 import lombok.AccessLevel;
@@ -6,6 +6,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDateTime;
 
@@ -38,7 +40,8 @@ public class Receipt {
     @Column(name = "receipt_date")
     private LocalDateTime receiptDate;
 
-    @Column(name = "ocr_raw_data", columnDefinition = "TEXT")
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "ocr_raw_data", columnDefinition = "jsonb")
     private String ocrRawData;
 
     @CreationTimestamp
@@ -48,4 +51,12 @@ public class Receipt {
     @UpdateTimestamp
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
+
+    public static Receipt create(Long requestId, String imageUrl) {
+        Receipt receipt = new Receipt();
+        receipt.requestId = requestId;
+        receipt.imageUrl = imageUrl;
+        receipt.ocrStatus = "PENDING";
+        return receipt;
+    }
 }
