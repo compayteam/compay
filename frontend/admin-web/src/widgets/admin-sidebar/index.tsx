@@ -11,7 +11,7 @@ import { ProfileDropdown } from './ui/ProfileDropdown';
  */
 export const AdminSidebar = async (): Promise<React.ReactNode> => {
   let name = '관리자님';
-  let email = 'Admin Account';
+  let email = '관리자 계정';
 
   try {
     const cookieStore = await cookies();

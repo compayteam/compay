@@ -29,11 +29,11 @@ export const PaymentTable = ({ payments }: PaymentTableProps): React.ReactNode =
     <Table className="shadow-sm">
       <TableHeader>
         <TableRow>
-          <TableHead>Transaction ID</TableHead>
+          <TableHead>거래 ID</TableHead>
           <TableHead>내역</TableHead>
           <TableHead>금액 (원)</TableHead>
           <TableHead>부서</TableHead>
-          <TableHead>Employee ID</TableHead>
+          <TableHead>사원 ID</TableHead>
           <TableHead>상태</TableHead>
           <TableHead>승인일시</TableHead>
         </TableRow>

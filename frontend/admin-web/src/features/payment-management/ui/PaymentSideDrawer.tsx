@@ -83,7 +83,7 @@ export const PaymentSideDrawer = (): React.ReactNode => {
               <div className="space-y-8 animate-in fade-in slide-in-from-right-4 duration-500">
                 {/* 섹션 1: 핵심 요약 */}
                 <section>
-                  <p className="text-xs font-bold text-blue-600 mb-2 uppercase tracking-wider">Transaction #{data.transaction_id}</p>
+                  <p className="text-xs font-bold text-blue-600 mb-2 uppercase tracking-wider">거래 #{data.transaction_id}</p>
                   <h3 className="text-4xl font-black text-gray-900 mb-6">
                     {data.payment.amount.toLocaleString()} 
                     <span className="text-xl font-medium text-gray-400 ml-2">{data.payment.currency}</span>
@@ -110,7 +110,7 @@ export const PaymentSideDrawer = (): React.ReactNode => {
                     <span className="text-sm font-medium text-gray-400">가맹점</span>
                     <div className="text-right">
                       <p className="text-gray-900 font-bold">{data.merchant.merchant_name}</p>
-                      <p className="text-xs text-gray-400 mt-0.5">MCC ID: {data.merchant.mcc_id}</p>
+                      <p className="text-xs text-gray-400 mt-0.5">MCC 코드: {data.merchant.mcc_id}</p>
                     </div>
                   </div>
                 </section>

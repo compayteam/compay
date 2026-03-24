@@ -117,7 +117,7 @@ export const MemberDashboard = ({ initialMembers, totalElements }: MemberDashboa
                 <h3 className="font-black text-gray-900 text-xl tracking-tight">전체 소속 사원 리스트</h3>
                 <p className="text-[10px] text-indigo-500 font-black uppercase tracking-[0.2em] flex items-center gap-2 mt-1.5 font-mono">
                   <span className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse"></span>
-                  Registry Integrity Verified
+                  데이터 무결성 확인됨
                 </p>
              </div>
           </div>
@@ -128,7 +128,7 @@ export const MemberDashboard = ({ initialMembers, totalElements }: MemberDashboa
                 onClick={handleDownloadTemplate}
                 className="px-5 py-3.5 bg-white border border-gray-200 text-gray-500 rounded-2xl font-black text-[10px] tracking-widest hover:border-gray-400 hover:text-gray-900 transition-all flex items-center gap-2"
             >
-                📥 TEMPLATE
+              📥 템플릿
             </button>
 
             {/* CSV 대량 업로드 버튼 */}
@@ -137,12 +137,12 @@ export const MemberDashboard = ({ initialMembers, totalElements }: MemberDashboa
                 disabled={isUploading}
                 className="px-6 py-3.5 bg-white border border-indigo-100 text-indigo-600 rounded-2xl font-black text-[10px] tracking-widest hover:bg-indigo-50 transition-all shadow-sm flex items-center gap-2 disabled:opacity-50"
             >
-                {isUploading ? 'UPLOADING...' : '🔼 BULK UPLOAD (CSV)'}
+              {isUploading ? '업로드 중...' : '🔼 대량 업로드 (CSV)'}
             </button>
 
             {/* 총 인원 통계 카드 */}
             <div className="hidden sm:flex items-center gap-4 px-6 py-3.5 bg-white rounded-2xl border border-gray-100 shadow-sm group hover:border-indigo-200 transition-all">
-                <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest group-hover:text-indigo-400 transition-colors">Total Accounts</span>
+              <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest group-hover:text-indigo-400 transition-colors">전체 계정 수</span>
                 <div className="w-px h-5 bg-gray-100 mx-1"></div>
                 <span className="text-3xl font-black text-gray-900 tabular-nums">{totalElements}</span>
             </div>
@@ -155,7 +155,7 @@ export const MemberDashboard = ({ initialMembers, totalElements }: MemberDashboa
                 className="px-8 py-4 bg-gray-900 text-white rounded-2xl font-black text-xs tracking-widest hover:bg-blue-600 transition-all shadow-2xl shadow-gray-200 hover:shadow-blue-100 hover:scale-[1.02] active:scale-95 flex items-center gap-2 group"
             >
                 <span className="text-xl font-light scale-150 mr-1 group-hover:rotate-90 transition-transform">+</span> 
-                NEW STAFF REGISTER
+              신규 사원 등록
             </button>
           </div>
         </div>

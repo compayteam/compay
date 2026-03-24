@@ -11,7 +11,7 @@ export default function DashboardPage(): React.ReactNode {
       <div className="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center text-4xl mb-4 grayscale">
         📊
       </div>
-      <h1 className="text-2xl font-bold text-gray-900 mb-2">Dashboard</h1>
+      <h1 className="text-2xl font-bold text-gray-900 mb-2">대시보드</h1>
       <p className="text-gray-500">대시보드 기능은 준비 중입니다. 결제 내역 메뉴를 이용해 주세요.</p>
     </div>
   );
