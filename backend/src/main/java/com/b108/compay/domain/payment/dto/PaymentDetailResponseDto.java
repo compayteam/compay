@@ -47,6 +47,9 @@ public class PaymentDetailResponseDto {
 
         @JsonProperty("approved_at")
         private OffsetDateTime approvedAt;
+
+        @JsonProperty("is_personal")
+        private Boolean isPersonal;
     }
 
     @Getter

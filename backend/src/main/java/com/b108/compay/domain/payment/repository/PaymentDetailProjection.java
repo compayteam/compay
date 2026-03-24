@@ -19,4 +19,6 @@ public interface PaymentDetailProjection {
     
     Long getReceiptId();
     String getOcrRawData();
+
+    Boolean getIsPersonal();
 }
