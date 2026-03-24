@@ -14,8 +14,10 @@ import {
   Animated,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { passwordChanged } from '../store/slices/authSlice';
+import { RootState } from '../store';
+import axiosInstance from '../api/axiosInstance';
 
 const logoImage = require('../assets/icons/logo.png');
 
@@ -26,6 +28,7 @@ interface PasswordChangeScreenProps {
 export default function PasswordChangeScreen({ onSuccess }: PasswordChangeScreenProps = {}) {
   const insets = useSafeAreaInsets();
   const dispatch = useDispatch();
+  const { loginId, tempPassword } = useSelector((state: RootState) => state.auth);
 
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -53,7 +56,7 @@ export default function PasswordChangeScreen({ onSuccess }: PasswordChangeScreen
     });
   }, [fadeAnim]);
 
-  const handleChangePassword = () => {
+  const handleChangePassword = async () => {
     if (!newPassword || !confirmPassword) {
       setErrorMsg('모든 필드를 입력해주세요.');
       return;
@@ -67,14 +70,27 @@ export default function PasswordChangeScreen({ onSuccess }: PasswordChangeScreen
     setIsLoading(true);
     setErrorMsg('');
 
-    setTimeout(() => {
+    try {
+      const response = await axiosInstance.put('/auth/first-password', {
+        loginId,
+        tempPassword,
+        newPassword,
+        newPasswordConfirm: confirmPassword,
+      });
+      console.log('Password Change Success:', response.data);
+      
       setIsLoading(false);
       if (onSuccess) {
         onSuccess();
       } else {
         dispatch(passwordChanged());
       }
-    }, 1000);
+    } catch (error: any) {
+      console.error(error);
+      setIsLoading(false);
+      const serverMsg = error.response?.data?.message || '비밀번호 변경에 실패했습니다.';
+      setErrorMsg(serverMsg);
+    }
   };
 
   return (
