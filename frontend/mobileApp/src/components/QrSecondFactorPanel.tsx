@@ -9,17 +9,19 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { useSelector } from 'react-redux';
+import { RootState } from '../store';
+import axiosInstance from '../api/axiosInstance';
 
 type AuthMethod = 'pin' | 'fingerprint';
 
 type QrSecondFactorPanelProps = {
   visible: boolean;
   onClose: () => void;
-  onSuccess: () => void;
+  onSuccess: (token: string) => void;
 };
 
 const PIN_LENGTH = 6;
-const DEMO_PIN = '123456';
 
 function PinDot({ filled, shakeAnim }: { filled: boolean; shakeAnim?: Animated.Value }) {
   const shakeStyle = shakeAnim
@@ -82,32 +84,49 @@ export default function QrSecondFactorPanel({
     }
   }, [panelAnim, visible]);
 
+  const employeeId = useSelector((state: RootState) => state.auth.employeeId);
+
   const verifyPin = React.useCallback(
-    (nextPin: string) => {
-      if (nextPin === DEMO_PIN) {
-        onSuccess();
-        return;
+    async (nextPin: string) => {
+      try {
+        // Send PIN verification request to the backend for payment auth
+        const response = await axiosInstance.post(
+          `/payments/auth/verify?employeeId=${employeeId}`,
+          {
+            type: 'PIN',
+            purpose: 'QR',
+            value: nextPin,
+          }
+        );
+
+        if (response.data?.data?.paymentAuthToken) {
+          onSuccess(response.data.data.paymentAuthToken);
+          return;
+        } else {
+          throw new Error('Verification failed');
+        }
+      } catch (error: any) {
+        // PIN 틀렸을 때 shake 애니메이션 실행
+        Animated.sequence([
+          Animated.timing(pinShakeAnim, {
+            toValue: 1,
+            duration: 600,
+            easing: Easing.out(Easing.cubic),
+            useNativeDriver: true,
+          }),
+          Animated.timing(pinShakeAnim, {
+            toValue: 0,
+            duration: 0,
+            useNativeDriver: true,
+          }),
+        ]).start();
+
+        const errorMsg = error.response?.data?.message || 'PIN 번호가 올바르지 않습니다. 다시 입력해 주세요.';
+        setError(errorMsg);
+        setPin('');
       }
-
-      // PIN 틀렸을 때 shake 애니메이션 실행
-      Animated.sequence([
-        Animated.timing(pinShakeAnim, {
-          toValue: 1,
-          duration: 600,
-          easing: Easing.out(Easing.cubic),
-          useNativeDriver: true,
-        }),
-        Animated.timing(pinShakeAnim, {
-          toValue: 0,
-          duration: 0,
-          useNativeDriver: true,
-        }),
-      ]).start();
-
-      setError('PIN 번호가 올바르지 않습니다. 다시 입력해 주세요.');
-      setPin('');
     },
-    [onSuccess, pinShakeAnim],
+    [onSuccess, pinShakeAnim, employeeId],
   );
 
   const handlePinPress = React.useCallback(
@@ -142,7 +161,7 @@ export default function QrSecondFactorPanel({
 
     setTimeout(() => {
       setIsBioLoading(false);
-      onSuccess();
+      onSuccess(''); // Pass empty string or handle bio token accordingly later
     }, 650);
   }, [onSuccess]);
 
@@ -240,7 +259,6 @@ export default function QrSecondFactorPanel({
               <NumberKey label="삭제" onPress={handlePinDelete} />
             </View>
 
-            <Text style={styles.demoPinText}>데모 PIN: 123456</Text>
           </View>
         ) : (
           <View style={styles.bioSection}>
