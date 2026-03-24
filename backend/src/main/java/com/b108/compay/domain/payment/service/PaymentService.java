@@ -14,7 +14,15 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.client.RestTemplate;
 
 @Service
 @RequiredArgsConstructor
@@ -29,7 +37,7 @@ public class PaymentService {
 
     // POS 결제 요청 처리 (QR 스캔 시)
     @Transactional
-    public Long requestPaymentByPos(PosPaymentRequestDto dto) {
+    public PosPaymentResponseDto requestPaymentByPos(PosPaymentRequestDto dto) {
         // QR ID에서 사원 정보 추출
         Long employeeId = paymentQrService.getEmployeeIdFromQr(dto.getQrId());
 
@@ -47,7 +55,14 @@ public class PaymentService {
                 categoryId,
                 dto.getAmount());
 
-        return paymentRequestRepository.save(request).getId();
+        // FDS Check (AI 서버 연동)
+        boolean isFdsFlagged = checkFdsWithAiModel(dto, employeeId, categoryId);
+        if (isFdsFlagged) {
+            request.flagFds();
+        }
+
+        paymentRequestRepository.save(request);
+        return new PosPaymentResponseDto(request.getId(), isFdsFlagged);
     }
 
     // 카테고리별 잔액 조회
@@ -71,16 +86,33 @@ public class PaymentService {
                 .build();
     }
 
-    // 최종 결제 승인 및 복합 결제 실행
+    // 최종 결제 승인 (사용자용 FDS 승인 및 일반 승인 공용)
     @Transactional
     public void approvePayment(Long employeeId, PaymentApproveRequestDto dto) {
         PaymentRequest request = paymentRequestRepository.findById(dto.getRequestId())
-                .orElseThrow(() -> new CustomException(ErrorCode.EMPLOYEE_NOT_FOUND)); // 적절한 에러 필요
+                .orElseThrow(() -> new CustomException(ErrorCode.TRANSACTION_NOT_FOUND));
 
         if (!request.getEmployeeId().equals(employeeId)) {
             throw new CustomException(ErrorCode.PAYMENT_AUTH_INVALID);
         }
 
+        executePaymentLogic(request, employeeId);
+    }
+
+    // 가맹점 결제 승인 (FDS가 아닌 정상 결제)
+    @Transactional
+    public void approvePaymentByPos(Long requestId) {
+        PaymentRequest request = paymentRequestRepository.findById(requestId)
+                .orElseThrow(() -> new CustomException(ErrorCode.TRANSACTION_NOT_FOUND));
+
+        if (request.getIsFdsFlagged()) {
+            throw new CustomException(ErrorCode.FORBIDDEN); // 가맹점에서 승인 불가, 사용자 인증 필요
+        }
+
+        executePaymentLogic(request, request.getEmployeeId());
+    }
+
+    private void executePaymentLogic(PaymentRequest request, Long employeeId) {
         // 해당 카테고리 잔액 확인
         SpendingLimit limit = spendingLimitRepository
                 .findByIdEmployeeIdAndIdCategoryId(employeeId, request.getCategoryId())
@@ -147,5 +179,53 @@ public class PaymentService {
 
         transactionRepository.saveAll(transactions);
         request.complete();
+    }
+
+    private boolean checkFdsWithAiModel(PosPaymentRequestDto dto, Long employeeId, Long categoryId) {
+        try {
+            RestTemplate restTemplate = new RestTemplate();
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+
+            Map<String, Object> transactionData = new HashMap<>();
+            transactionData.put("transaction_id", 0);
+            transactionData.put("employee_id", employeeId);
+            transactionData.put("card_id", 0);
+            transactionData.put("merchant_id", dto.getMerchantId());
+            transactionData.put("merchant_name", "");
+            transactionData.put("amount", dto.getAmount());
+            transactionData.put("approved_at", LocalDateTime.now().toString());
+            transactionData.put("status", "PENDING");
+            transactionData.put("category_id", categoryId);
+            transactionData.put("is_personal", false);
+
+            Map<String, Object> receiptData = new HashMap<>();
+            receiptData.put("receipt_id", 0);
+            receiptData.put("ocr_status", "PENDING");
+            receiptData.put("payment_amount", dto.getAmount());
+            receiptData.put("created_at", LocalDateTime.now().toString());
+
+            Map<String, Object> requestBody = new HashMap<>();
+            requestBody.put("event_id", UUID.randomUUID().toString());
+            requestBody.put("occurred_at", LocalDateTime.now().toString());
+            requestBody.put("transaction", transactionData);
+            requestBody.put("receipt", receiptData);
+
+            HttpEntity<Map<String, Object>> request = new HttpEntity<>(requestBody, headers);
+            // TODO: AI 서버 주소 (환경 변수 또는 프로퍼티 참조 권장)
+            String aiUrl = "http://localhost:8000/predict";
+
+            ResponseEntity<Map> response = restTemplate.postForEntity(aiUrl, request, Map.class);
+            if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+                Object predObj = response.getBody().get("prediction");
+                if (predObj instanceof Number) {
+                    return ((Number) predObj).intValue() == 1;
+                }
+            }
+        } catch (Exception e) {
+            // AI 서버 오류 시 기존 Rule-based(10만원 이상) 로 fallback
+            return dto.getAmount() >= 100000;
+        }
+        return false;
     }
 }
