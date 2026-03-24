@@ -9,29 +9,29 @@ const poolConfig: PoolConfig = {
   user: process.env.DB_USER,
   password: process.env.DB_PASSWORD,
   database: process.env.DB_NAME,
-  ssl: process.env.DB_HOST?.includes('rds.amazonaws.com') 
-    ? { rejectUnauthorized: false } 
+  ssl: process.env.DB_HOST?.includes('rds.amazonaws.com')
+    ? { rejectUnauthorized: false }
     : (process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : false),
   max: 20,
   idleTimeoutMillis: 30000,
   connectionTimeoutMillis: 10000,
 };
 
-let pool: Pool;
+// Next.js 모듈 재평가 시 커넥션 풀이 중복 생성되는 것을 방지하기 위한 싱글톤 패턴
+const globalForDb = global as unknown as { pool: Pool };
 
 /**
  * 데이터베이스 커넥션 풀을 반환합니다.
  */
 export const getPool = (): Pool => {
-  if (!pool) {
-    pool = new Pool(poolConfig);
-    
-    pool.on('error', (err) => {
+  if (!globalForDb.pool) {
+    globalForDb.pool = new Pool(poolConfig);
+
+    globalForDb.pool.on('error', (err) => {
       console.error('Unexpected error on idle client', err);
-      process.exit(-1);
     });
   }
-  return pool;
+  return globalForDb.pool;
 };
 
 /**
@@ -43,10 +43,10 @@ export const query = async <T extends QueryResultRow>(text: string, params?: any
   const start = Date.now();
   const res = await getPool().query<T>(text, params);
   const duration = Date.now() - start;
-  
+
   if (process.env.NODE_ENV !== 'production') {
     console.log('executed query', { text, duration, rows: res.rowCount });
   }
-  
+
   return res;
 };
