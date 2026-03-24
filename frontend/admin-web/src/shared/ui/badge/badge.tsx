@@ -23,7 +23,9 @@ type BadgeVariant =
   | 'CRITICAL'
   | 'REVIEWED'
   | 'FALSE_POSITIVE'
-  | 'DEFAULT';
+  | 'DEFAULT'
+  | 'FAILED'
+  | 'SUCCESS';
 
 interface BadgeProps {
   children: React.ReactNode;
@@ -50,6 +52,8 @@ export const Badge = ({ children, variant = 'DEFAULT', className = '' }: BadgePr
     ACTIVE: 'bg-green-50 text-green-700 border-green-200',
     INACTIVE: 'bg-gray-100 text-gray-500 border-gray-200',
     COMPOSITE: 'bg-purple-50 text-purple-600 border-purple-100',
+    FAILED: 'bg-red-50 text-red-600 border-red-100',
+    SUCCESS: 'bg-green-50 text-green-600 border-green-100',
     // FDS 심각도
     LOW: 'bg-blue-50 text-blue-500 border-blue-100',
     MEDIUM: 'bg-yellow-50 text-yellow-600 border-yellow-100',

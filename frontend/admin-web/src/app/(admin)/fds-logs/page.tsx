@@ -6,7 +6,6 @@ import { PaginationClient } from '@/features/fds-log-management/ui/PaginationCli
 import {
   FdsSeverity,
   FdsDetectionType,
-  FdsReviewStatus,
 } from '@/features/fds-log-management/model/types';
 
 interface PageProps {
@@ -23,8 +22,7 @@ const VALID_DETECTION_TYPES: FdsDetectionType[] = [
   'BLOCKED_MCC',
 ];
 
-/** 유효한 FDS 검토 상태 목록 */
-const VALID_REVIEW_STATUSES: FdsReviewStatus[] = ['PENDING', 'REVIEWED'];
+
 
 /**
  * 이상 결제 로그 목록 페이지 (SSR)
@@ -54,11 +52,7 @@ export default async function FdsLogsPage({ searchParams }: PageProps): Promise<
       ? (params.detectionType as FdsDetectionType)
       : undefined;
 
-  const reviewStatus =
-    typeof params.reviewStatus === 'string' &&
-    (VALID_REVIEW_STATUSES as string[]).includes(params.reviewStatus)
-      ? (params.reviewStatus as FdsReviewStatus)
-      : undefined;
+
 
   // 데이터 페칭 (서버 사이드)
   const { data } = await getFdsLogs({
@@ -69,7 +63,6 @@ export default async function FdsLogsPage({ searchParams }: PageProps): Promise<
     employeeId,
     severity,
     detectionType,
-    reviewStatus,
   });
 
   return (
