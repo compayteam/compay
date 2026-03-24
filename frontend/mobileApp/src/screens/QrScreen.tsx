@@ -92,7 +92,7 @@ function QrPaymentCard({
             <View key={index} style={styles.categoryItem}>
               <Text style={styles.categoryName}>{cat.category}</Text>
               <Text style={styles.categoryBalance}>
-                {cat.remaining ? cat.remaining.toLocaleString() : '0'}원
+                {cat.dailyRemaining ? cat.dailyRemaining.toLocaleString() : '0'}원
               </Text>
             </View>
           ))}
@@ -151,7 +151,7 @@ export function QrCardsContent({
         const categories = res.data?.data?.categories || [];
         let sum = 0;
         for (const cat of categories) {
-          sum += cat.remaining || 0;
+          sum += cat.dailyRemaining || 0;
         }
         setCategories(categories);
         setTotalBalance(sum);

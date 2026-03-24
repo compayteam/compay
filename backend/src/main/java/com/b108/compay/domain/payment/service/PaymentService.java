@@ -78,9 +78,12 @@ public class PaymentService {
                 .peek(SpendingLimit::checkAndReset) // 조회 시점에 한도 리셋 여부 확인 및 반영
                 .map(limit -> BalanceResponseDto.CategoryBalanceDto.builder()
                         .category(categoryMap.getOrDefault(limit.getId().getCategoryId(), "알 수 없음"))
-                        .limit(limit.getMonthlyLimit())
-                        .used(limit.getMonthlyUsed())
-                        .remaining(limit.getRemainingMonthly())
+                        .dailyLimit(limit.getDailyLimit())
+                        .dailyUsed(limit.getDailyUsed())
+                        .dailyRemaining(Math.max(0, limit.getDailyLimit() - limit.getDailyUsed()))
+                        .monthlyLimit(limit.getMonthlyLimit())
+                        .monthlyUsed(limit.getMonthlyUsed())
+                        .monthlyRemaining(limit.getRemainingMonthly())
                         .build())
                 .toList();
 
