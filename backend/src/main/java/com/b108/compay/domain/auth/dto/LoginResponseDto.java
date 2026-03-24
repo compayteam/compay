@@ -23,5 +23,6 @@ public class LoginResponseDto {
         private String role;
         private Boolean isFirstLogin;
         private Boolean isBlocked;
+        private Boolean hasRegisteredCard;
     }
 }

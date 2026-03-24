@@ -54,6 +54,7 @@ export default function LoginScreen() {
           loginId: result.employee.loginId,
           accessToken: result.accessToken,
           isFirstLogin: result.employee.isFirstLogin,
+          hasRegisteredCard: result.employee.hasRegisteredCard, // 카드 보유 여부 추가
           tempPassword: password, // 최초 로그인 비밀번호 변경 API에 사용할 용도로 임시 저장
         })
       );

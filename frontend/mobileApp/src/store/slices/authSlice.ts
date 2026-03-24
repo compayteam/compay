@@ -3,6 +3,7 @@ import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 interface AuthState {
   isAuthenticated: boolean;
   isFirstLogin: boolean;
+  hasRegisteredCard: boolean;
   accessToken: string | null;
   employeeId: string | null;
   loginId: string | null;
@@ -12,6 +13,7 @@ interface AuthState {
 const initialState: AuthState = {
   isAuthenticated: false,
   isFirstLogin: false,
+  hasRegisteredCard: false,
   accessToken: null,
   employeeId: null,
   loginId: null,
@@ -28,6 +30,7 @@ const authSlice = createSlice({
         accessToken: string;
         employeeId: string;
         isFirstLogin: boolean;
+        hasRegisteredCard: boolean;
         loginId: string;
         tempPassword?: string;
       }>
@@ -36,12 +39,14 @@ const authSlice = createSlice({
       state.accessToken = action.payload.accessToken;
       state.employeeId = action.payload.employeeId;
       state.isFirstLogin = action.payload.isFirstLogin;
+      state.hasRegisteredCard = action.payload.hasRegisteredCard;
       state.loginId = action.payload.loginId;
       state.tempPassword = action.payload.tempPassword || null;
     },
     logout(state) {
       state.isAuthenticated = false;
       state.isFirstLogin = false;
+      state.hasRegisteredCard = false;
       state.accessToken = null;
       state.employeeId = null;
     },
@@ -49,9 +54,12 @@ const authSlice = createSlice({
       state.isFirstLogin = false;
       state.tempPassword = null; // 사용 완료 후 즉시 파기
     },
+    cardRegistered(state) {
+      state.hasRegisteredCard = true;
+    },
   },
 });
 
-export const { loginSuccess, logout, passwordChanged } = authSlice.actions;
+export const { loginSuccess, logout, passwordChanged, cardRegistered } = authSlice.actions;
 
 export default authSlice.reducer;
