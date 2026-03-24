@@ -25,7 +25,8 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
         t.status AS status,
         t.approved_at AS approvedAt,
         rc.receipt_id AS receiptId,
-        rc.ocr_raw_data AS ocrRawData
+        rc.ocr_raw_data AS ocrRawData,
+        t.is_personal AS isPersonal
       FROM transaction t
       JOIN request r ON t.request_id = r.request_id
       JOIN merchant m ON r.merchant_id = m.merchant_id
