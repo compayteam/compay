@@ -65,6 +65,7 @@ function AppContent() {
   const [isTransitioning, setIsTransitioning] = React.useState(false);
   const [isSecondFactorVisible, setIsSecondFactorVisible] =
     React.useState(false);
+  const [paymentAuthToken, setPaymentAuthToken] = React.useState('');
   const transitionValue = React.useRef(new Animated.Value(0)).current;
 
   const toggleNotification = React.useCallback(() => {
@@ -108,7 +109,8 @@ function AppContent() {
     setIsSecondFactorVisible(false);
   }, []);
 
-  const handleSecondFactorSuccess = React.useCallback(() => {
+  const handleSecondFactorSuccess = React.useCallback((token: string) => {
+    setPaymentAuthToken(token);
     setIsSecondFactorVisible(false);
     // 패널이 내려가는 애니메이션(약 180ms) 이후 QR 전환 시작
     setTimeout(() => {
@@ -272,7 +274,7 @@ function AppContent() {
           pointerEvents="none"
           style={[styles.contentLayer, qrAnimatedStyle]}
         >
-          <QrCardsContent />
+          <QrCardsContent paymentAuthToken={paymentAuthToken} />
         </Animated.View>
       </View>
 

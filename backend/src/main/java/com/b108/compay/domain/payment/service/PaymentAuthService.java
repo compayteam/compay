@@ -44,7 +44,7 @@ public class PaymentAuthService {
         }
 
         // 1. PIN 등록 여부 확인
-        Passkey passkey = passkeyRepository.findByEmployeeIdAndType(employeeId, PasskeyType.PIN)
+        Passkey passkey = passkeyRepository.findByEmployeeIdAndTypeAndIsActiveTrue(employeeId, PasskeyType.PIN)
                 .orElseThrow(() -> new CustomException(ErrorCode.PASSKEY_NOT_REGISTERED));
 
         // 2. PIN 형식 검증
