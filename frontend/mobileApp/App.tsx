@@ -16,13 +16,15 @@ import BottomNavigationBar from './src/components/BottomNavigationBar';
 import QrSecondFactorPanel from './src/components/QrSecondFactorPanel';
 import TopHeroHeader from './src/components/TopHeroHeader';
 import { HomeCardsContent } from './src/screens/HomeScreen';
+import PaymentHistoryScreen from './src/screens/PaymentHistoryScreen';
 import { QrCardsContent } from './src/screens/QrScreen';
 import LoginScreen from './src/screens/LoginScreen';
 import FirstLoginFlowScreen from './src/screens/FirstLoginFlowScreen';
 import { store } from './src/store';
 import { useAppSelector } from './src/store/hooks';
 
-type AppScreen = 'home' | 'qr';
+// [TODO: JWT 구현 후] paymentHistory 등 각 화면에 employeeId 대신 토큰 사용
+type AppScreen = 'home' | 'qr' | 'paymentHistory';
 
 export default function App() {
   return (
@@ -59,6 +61,9 @@ function AppContent() {
   const [isSecondFactorVisible, setIsSecondFactorVisible] =
     React.useState(false);
   const transitionValue = React.useRef(new Animated.Value(0)).current;
+  // 결제 내역 화면 전환용 독립 Animated.Value (0=숨김, 1=표시)
+  // paymentHistory 화면은 home↔qr 전환 시스템과 별개로 동작합니다.
+  const payHistoryValue = React.useRef(new Animated.Value(0)).current;
 
   const toggleNotification = React.useCallback(() => {
     setHasUnreadNotification(prev => !prev);
@@ -72,6 +77,22 @@ function AppContent() {
 
       setTargetScreen(target);
       setIsTransitioning(true);
+
+      // paymentHistory 전환은 독립된 Animated.Value 사용
+      if (target === 'paymentHistory' || currentScreen === 'paymentHistory') {
+        Animated.timing(payHistoryValue, {
+          toValue: target === 'paymentHistory' ? 1 : 0,
+          duration: 380,
+          easing: Easing.bezier(0.22, 0.72, 0.18, 1),
+          useNativeDriver: true,
+        }).start(() => {
+          setCurrentScreen(target);
+          setIsTransitioning(false);
+        });
+        return;
+      }
+
+      // home ↔ qr 전환 (기존 로직 유지)
       Animated.timing(transitionValue, {
         toValue: target === 'qr' ? 1 : 0,
         duration: 620,
@@ -82,7 +103,7 @@ function AppContent() {
         setIsTransitioning(false);
       });
     },
-    [currentScreen, isTransitioning, transitionValue],
+    [currentScreen, isTransitioning, transitionValue, payHistoryValue],
   );
 
   const isQrVisualActive = isTransitioning
@@ -255,10 +276,12 @@ function AppContent() {
 
       <View style={styles.contentStage}>
         <Animated.View
-          pointerEvents="none"
+          pointerEvents={currentScreen === 'home' && !isTransitioning ? 'auto' : 'none'}
           style={[styles.contentLayer, homeAnimatedStyle]}
         >
-          <HomeCardsContent />
+          <HomeCardsContent
+            onPressAllView={() => animateToScreen('paymentHistory')}
+          />
         </Animated.View>
 
         <Animated.View
@@ -300,6 +323,35 @@ function AppContent() {
         onClose={closeSecondFactor}
         onSuccess={handleSecondFactorSuccess}
       />
+
+      {/* 결제 내역 화면: stage 최상위 full-screen 오버레이로 자연스러운 전환 */}
+      {(currentScreen === 'paymentHistory' || targetScreen === 'paymentHistory') && (
+        <Animated.View
+          pointerEvents={currentScreen === 'paymentHistory' && !isTransitioning ? 'auto' : 'none'}
+          style={[
+            styles.fullScreenOverlay,
+            {
+              transform: [
+                {
+                  translateX: payHistoryValue.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [screenWidth, 0],
+                  }),
+                },
+              ],
+            },
+          ]}
+        >
+          <PaymentHistoryScreen
+            employeeId={1} // [TODO: JWT 구현 후 제거]
+            onPressHome={() => animateToScreen('home')}
+            onPressScan={() => {
+              animateToScreen('home');
+              setTimeout(() => openSecondFactor(), 400);
+            }}
+          />
+        </Animated.View>
+      )}
     </View>
   );
 }
@@ -315,5 +367,11 @@ const styles = StyleSheet.create({
   },
   contentLayer: {
     ...StyleSheet.absoluteFillObject,
+  },
+  // 결제 내역 화면 전체 오버레이 (헤더/네비 포함 전체화면을 덮음)
+  fullScreenOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    zIndex: 10,
+    backgroundColor: '#EEEEEE',
   },
 });

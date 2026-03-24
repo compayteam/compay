@@ -1,0 +1,451 @@
+/**
+ * 결제 내역 화면 (PaymentHistoryScreen)
+ *
+ * 디자인: Figma 기반
+ * - 상단: TopHeroHeader (bell 아이콘, 인사말, 이름 하드코딩)
+ * - 본문: 날짜별 그룹화된 결제 내역 FlatList
+ * - 하단: BottomNavigationBar (activeTab='home')
+ *
+ * [TODO: JWT 구현 후 수정 필요]
+ * - employeeId는 현재 props로 전달받거나 없으면 1을 사용합니다.
+ * - JWT 구현 후에는 토큰에서 자동으로 추출해야 합니다.
+ * - userName("김싸피") 및 hasUnreadNotification도 API/Redux 연동 필요
+ */
+
+import React, {useCallback, useEffect, useState} from 'react';
+import {
+  ActivityIndicator,
+  FlatList,
+  RefreshControl,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
+import BottomNavigationBar from '../components/BottomNavigationBar';
+import TopHeroHeader from '../components/TopHeroHeader';
+import {
+  getPaymentHistory,
+  TransactionItem,
+} from '../services/paymentApi';
+
+// ─────────────────────────────────────────────────
+// 타입
+// ─────────────────────────────────────────────────
+
+/**
+ * 날짜(YYYY-MM-DD) 기준으로 그룹화된 결제 내역 섹션
+ */
+type DaySection = {
+  dateLabel: string; // 표시용 날짜 "MM/DD"
+  data: TransactionItem[];
+};
+
+type PaymentHistoryScreenProps = {
+  /**
+   * [TODO: JWT 구현 후 제거]
+   * 직원 ID. 전달되지 않으면 기본값 1 사용.
+   */
+  employeeId?: number;
+  onPressScan?: () => void;
+  onPressHome?: () => void;
+  onPressMypage?: () => void;
+  onPressNotification?: () => void;
+};
+
+// ─────────────────────────────────────────────────
+// 유틸: 날짜 파싱 & 그룹화
+// ─────────────────────────────────────────────────
+
+function formatDateLabel(isoDate: string): string {
+  // "2024-12-31T..." → "12/31"
+  const d = new Date(isoDate);
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${month}/${day}`;
+}
+
+function toDateKey(isoDate: string): string {
+  // "2024-12-31T..." → "2024-12-31" (그룹 키)
+  return isoDate.slice(0, 10);
+}
+
+function groupByDate(items: TransactionItem[]): DaySection[] {
+  const map = new Map<string, TransactionItem[]>();
+  for (const item of items) {
+    const key = toDateKey(item.approved_at);
+    const group = map.get(key) ?? [];
+    group.push(item);
+    map.set(key, group);
+  }
+
+  // 날짜 내림차순 정렬
+  const sorted = [...map.entries()].sort((a, b) => b[0].localeCompare(a[0]));
+
+  return sorted.map(([key, data]) => ({
+    dateLabel: formatDateLabel(key + 'T00:00:00'),
+    data,
+  }));
+}
+
+function formatAmount(amount: number): string {
+  return `-${amount.toLocaleString('ko-KR')}`;
+}
+
+// ─────────────────────────────────────────────────
+// 서브 컴포넌트: 결제 내역 아이템 1줄
+// ─────────────────────────────────────────────────
+
+function TransactionRow({
+  item,
+  showDate,
+  dateLabel,
+}: {
+  item: TransactionItem;
+  showDate: boolean;
+  dateLabel: string;
+}) {
+  const time = new Date(item.approved_at).toLocaleTimeString('ko-KR', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
+
+  // 대소문자 구분 없이 비교 (백엔드 응답값 형식에 무관하게 동작)
+  const isApproved = item.status?.toUpperCase() === 'APPROVED';
+
+  return (
+    <View style={styles.row}>
+      {/* 날짜: 날짜 그룹에서 첫 번째 아이템만 표시 */}
+      <Text style={styles.dateText}>{showDate ? dateLabel : ''}</Text>
+
+      <View style={styles.infoCol}>
+        <Text style={styles.merchantText} numberOfLines={1}>
+          {item.merchant_name}
+        </Text>
+        <Text style={styles.descText}>
+          {item.category_name} {time}
+        </Text>
+      </View>
+
+      <Text style={styles.amountText}>{formatAmount(item.amount)}</Text>
+
+      <TouchableOpacity
+        activeOpacity={0.8}
+        style={[
+          styles.statusButton,
+          isApproved ? styles.statusButtonApproved : styles.statusButtonReview,
+        ]}>
+        <Text
+          style={[
+            styles.statusButtonText,
+            isApproved
+              ? styles.statusButtonTextApproved
+              : styles.statusButtonTextReview,
+          ]}>
+          {isApproved ? '승인' : '검토'}
+        </Text>
+      </TouchableOpacity>
+    </View>
+  );
+}
+
+// ─────────────────────────────────────────────────
+// 메인 화면
+// ─────────────────────────────────────────────────
+
+export default function PaymentHistoryScreen({
+  employeeId,
+  onPressScan,
+  onPressHome,
+  onPressMypage,
+  onPressNotification,
+}: PaymentHistoryScreenProps) {
+  const safeAreaInsets = useSafeAreaInsets();
+
+  const [sections, setSections] = useState<DaySection[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // 결제 내역 불러오기
+  const fetchHistory = useCallback(
+    async (isRefresh = false) => {
+      try {
+        if (isRefresh) {
+          setRefreshing(true);
+        } else {
+          setLoading(true);
+        }
+        setError(null);
+
+        // [TODO: JWT 구현 후] employeeId 파라미터 제거
+        const res = await getPaymentHistory({
+          employeeId: employeeId ?? 1, // 없으면 1 디폴트
+          page: 0,
+          size: 50,
+        });
+
+        setSections(groupByDate(res.content));
+      } catch (e) {
+        setError(e instanceof Error ? e.message : '알 수 없는 오류가 발생했습니다.');
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    },
+    [employeeId],
+  );
+
+  useEffect(() => {
+    fetchHistory();
+  }, [fetchHistory]);
+
+  // FlatList 렌더 아이템: DaySection을 플랫하게 렌더링
+  const flatData = sections.flatMap(section =>
+    section.data.map((item, idx) => ({
+      item,
+      showDate: idx === 0,
+      dateLabel: section.dateLabel,
+      key: `${item.request_id}-${idx}`,
+    })),
+  );
+
+  // ── 로딩 상태 ──
+  if (loading) {
+    return (
+      <View style={[styles.screen, styles.centerContent]}>
+        <ActivityIndicator size="large" color="#4182FE" />
+      </View>
+    );
+  }
+
+  // ── 에러 상태 ──
+  if (error) {
+    return (
+      <View style={[styles.screen, styles.centerContent]}>
+        <Text style={styles.errorText}>{error}</Text>
+        <TouchableOpacity
+          style={styles.retryButton}
+          onPress={() => fetchHistory()}>
+          <Text style={styles.retryText}>다시 시도</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.screen}>
+      {/* full-screen 오버레이로서 App.tsx의 헤더를 덮으므로 자체 헤더 포함 */}
+      {/* [TODO: hasUnreadNotification을 Redux에서 받아와야 함] */}
+      <TopHeroHeader
+        safeTopInset={safeAreaInsets.top}
+        hasUnreadNotification={false}
+        onPressNotification={onPressNotification ?? (() => {})}
+      />
+
+      {/* 결제 내역 카드 */}
+      {/* App.tsx에서 TopHeroHeader를 이미 렌더링하므로 여기서는 제거 */}
+      <View style={styles.card}>
+        <Text style={styles.cardTitle}>결제내역</Text>
+
+        {flatData.length === 0 ? (
+          <View style={styles.emptyWrap}>
+            <Text style={styles.emptyText}>결제 내역이 없습니다.</Text>
+          </View>
+        ) : (
+          <FlatList
+            data={flatData}
+            keyExtractor={row => row.key}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.listContent}
+            ItemSeparatorComponent={() => <View style={styles.divider} />}
+            renderItem={({item: row}) => (
+              <TransactionRow
+                item={row.item}
+                showDate={row.showDate}
+                dateLabel={row.dateLabel}
+              />
+            )}
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={() => fetchHistory(true)}
+                colors={['#4182FE']}
+                tintColor="#4182FE"
+              />
+            }
+          />
+        )}
+      </View>
+
+      {/* 하단 네비게이션 */}
+      <BottomNavigationBar
+        activeTab="home"
+        onPressScan={onPressScan}
+        onPressHome={onPressHome}
+        onPressMypage={onPressMypage}
+      />
+    </View>
+  );
+}
+
+// ─────────────────────────────────────────────────
+// 스타일
+// ─────────────────────────────────────────────────
+
+const COLORS = {
+  primary: '#4182FE',
+  approved: '#4182FE',    // 승인 버튼 배경색
+  review: '#FFFFFF',      // 검토 버튼 배경색
+  reviewBorder: '#FF6B6B',
+  reviewText: '#FF6B6B',
+  approvedText: '#FFFFFF',
+  text: '#101828',
+  subText: '#667085',
+  bg: '#EEEEEE',
+  cardBg: '#FFFFFF',
+  divider: '#EAECF0',
+  amountText: '#344054',
+};
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: COLORS.bg,
+  },
+  centerContent: {
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+
+  // ── 결제 내역 카드 ──
+  card: {
+    flex: 1,
+    marginTop: -92,         // TopHeroHeader와 겹쳐서 카드가 올라옴
+    marginHorizontal: 16,
+    backgroundColor: COLORS.cardBg,
+    borderRadius: 20,
+    paddingHorizontal: 20,
+    paddingTop: 20,
+    paddingBottom: 100,    // 하단 네비게이션 공간 확보
+    // Figma shadow: 0 -2px 2px rgba(96,96,98,0.50)
+    shadowColor: 'rgba(96,96,98,1)',
+    shadowOffset: {width: 0, height: -2},
+    shadowOpacity: 0.5,
+    shadowRadius: 2,
+    elevation: 4,
+  },
+  cardTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: COLORS.text,
+    textAlign: 'center',
+    marginBottom: 16,
+  },
+  listContent: {
+    paddingBottom: 16,
+  },
+
+  // ── 결제 아이템 1행 ──
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 10,
+  },
+  dateText: {
+    width: 40,
+    fontSize: 13,
+    color: COLORS.subText,
+    flexShrink: 0,
+  },
+  infoCol: {
+    flex: 1,
+    paddingHorizontal: 6,
+  },
+  merchantText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.text,
+    marginBottom: 3,
+  },
+  descText: {
+    fontSize: 12,
+    color: COLORS.subText,
+  },
+  amountText: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: COLORS.amountText,
+    marginRight: 10,
+    flexShrink: 0,
+  },
+
+  // ── 상태 버튼 ──
+  statusButton: {
+    minWidth: 52,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  statusButtonApproved: {
+    backgroundColor: COLORS.approved,
+  },
+  statusButtonReview: {
+    backgroundColor: COLORS.review,
+    borderWidth: 1,
+    borderColor: COLORS.reviewBorder,
+  },
+  statusButtonText: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  statusButtonTextApproved: {
+    color: COLORS.approvedText,
+  },
+  statusButtonTextReview: {
+    color: COLORS.reviewText,
+  },
+
+  // ── 구분선 ──
+  divider: {
+    height: 1,
+    backgroundColor: COLORS.divider,
+    marginVertical: 2,
+  },
+
+  // ── 빈 상태 ──
+  emptyWrap: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingTop: 60,
+  },
+  emptyText: {
+    color: COLORS.subText,
+    fontSize: 15,
+  },
+
+  // ── 에러 상태 ──
+  errorText: {
+    color: '#FF4D4F',
+    fontSize: 15,
+    textAlign: 'center',
+    marginBottom: 16,
+    paddingHorizontal: 24,
+  },
+  retryButton: {
+    backgroundColor: COLORS.primary,
+    paddingHorizontal: 24,
+    paddingVertical: 10,
+    borderRadius: 10,
+  },
+  retryText: {
+    color: '#FFFFFF',
+    fontWeight: '600',
+    fontSize: 15,
+  },
+});

@@ -135,7 +135,7 @@ export default function HomeScreen({
   );
 }
 
-export function HomeCardsContent() {
+export function HomeCardsContent({ onPressAllView }: { onPressAllView?: () => void }) {
   return (
     <>
       <View style={styles.balanceCardWrap}>
@@ -164,7 +164,7 @@ export function HomeCardsContent() {
       <View style={styles.transactionCard}>
         <View style={styles.transactionHeader}>
           <Text style={styles.transactionHeaderTitle}>결제내역</Text>
-          <TouchableOpacity activeOpacity={0.8} style={styles.allViewButton}>
+          <TouchableOpacity activeOpacity={0.8} style={styles.allViewButton} onPress={onPressAllView}>
             <Text style={styles.allViewText}>전체보기</Text>
             <Text style={styles.chevron}>›</Text>
           </TouchableOpacity>
