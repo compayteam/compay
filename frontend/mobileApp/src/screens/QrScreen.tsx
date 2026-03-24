@@ -20,24 +20,51 @@ function QrPaymentCard({
   payload,
   isLoading,
   balance,
-  categories = []
+  categories = [],
+  timeLeft,
+  onRefresh
 }: {
   payload: string | null;
   isLoading: boolean;
   balance: number | null;
   categories?: any[];
+  timeLeft: number;
+  onRefresh?: () => void;
 }) {
+  const formatTime = (seconds: number) => {
+    const min = Math.floor(seconds / 60);
+    const sec = seconds % 60;
+    return `${min}:${sec < 10 ? '0' : ''}${sec}`;
+  };
+
   return (
     <View style={styles.qrCard}>
+      <View style={styles.timerHeader}>
+        <Text style={styles.timerLabel}>남은 시간 </Text>
+        <Text style={[styles.timerValue, timeLeft <= 10 && { color: '#FF4D4D' }]}>
+          {formatTime(timeLeft)}
+        </Text>
+      </View>
+
       <View style={styles.qrImageWrap}>
         {isLoading ? (
           <ActivityIndicator size="large" color="#4182FE" />
         ) : payload ? (
-          <QRCode
-            value={payload}
-            size={260}
-            backgroundColor="transparent"
-          />
+          <>
+            <QRCode
+              value={payload}
+              size={260}
+              backgroundColor="transparent"
+            />
+            {timeLeft <= 0 && (
+              <View style={styles.expiredOverlay}>
+                <Text style={styles.expiredText}>시간이 만료되었습니다.</Text>
+                <TouchableOpacity style={styles.refreshButton} onPress={onRefresh}>
+                  <Text style={styles.refreshButtonText}>재발급</Text>
+                </TouchableOpacity>
+              </View>
+            )}
+          </>
         ) : (
           <Text style={styles.errorText}>QR 코드를 불러올 수 없습니다.</Text>
         )}
@@ -101,11 +128,18 @@ export default function QrScreen({
   );
 }
 
-export function QrCardsContent({ paymentAuthToken }: { paymentAuthToken?: string }) {
+export function QrCardsContent({ 
+  paymentAuthToken,
+  onRefresh
+}: { 
+  paymentAuthToken?: string;
+  onRefresh?: () => void;
+}) {
   const employeeId = useSelector((state: RootState) => state.auth.employeeId);
   const [qrPayload, setQrPayload] = useState<string | null>(null);
   const [totalBalance, setTotalBalance] = useState<number | null>(null);
   const [categories, setCategories] = useState<any[]>([]);
+  const [timeLeft, setTimeLeft] = useState<number>(60);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
   // Fetch balance regardless of QR token
@@ -136,6 +170,7 @@ export function QrCardsContent({ paymentAuthToken }: { paymentAuthToken?: string
       .then(res => {
         if (res.data?.data?.qrPayload) {
           setQrPayload(res.data.data.qrPayload);
+          setTimeLeft(60); // Reset timer on new payload
         }
       })
       .catch(err => {
@@ -146,9 +181,27 @@ export function QrCardsContent({ paymentAuthToken }: { paymentAuthToken?: string
       });
   }, [paymentAuthToken]);
 
+  // Expiry Timer Logic
+  useEffect(() => {
+    if (!qrPayload || timeLeft <= 0) return;
+
+    const timer = setInterval(() => {
+      setTimeLeft(prev => Math.max(0, prev - 1));
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [qrPayload, timeLeft]);
+
   return (
     <View style={styles.cardContainer}>
-      <QrPaymentCard payload={qrPayload} isLoading={isLoading} balance={totalBalance} categories={categories} />
+      <QrPaymentCard
+        payload={qrPayload}
+        isLoading={isLoading}
+        balance={totalBalance}
+        categories={categories}
+        timeLeft={timeLeft}
+        onRefresh={onRefresh}
+      />
     </View>
   );
 }
@@ -179,6 +232,53 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
+    position: 'relative',
+  },
+  expiredOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(255, 255, 255, 0.9)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 16,
+  },
+  expiredText: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#333',
+  },
+  expiredSubText: {
+    fontSize: 14,
+    color: '#666',
+    marginTop: 4,
+  },
+  refreshButton: {
+    marginTop: 16,
+    backgroundColor: '#4182FE',
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 24,
+  },
+  refreshButtonText: {
+    color: '#FFF',
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  timerHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 8,
+    paddingVertical: 4,
+  },
+  timerLabel: {
+    fontSize: 13,
+    color: '#64748B',
+    fontWeight: '500',
+  },
+  timerValue: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#4182FE',
   },
   errorText: {
     color: '#888',
