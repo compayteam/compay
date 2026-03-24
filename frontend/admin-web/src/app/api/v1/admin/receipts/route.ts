@@ -22,8 +22,16 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   const offset = page * size;
 
   try {
-    // 2. 기본 SQL 쿼리 구성 (조인)
-    let sql = `
+    const baseSql = `
+      FROM receipt rc
+      JOIN request r ON rc.request_id = r.request_id
+      JOIN employee e ON r.employee_id = e.employee_id
+      JOIN department d ON e.department_id = d.department_id
+      JOIN merchant m ON r.merchant_id = m.merchant_id
+      WHERE 1=1
+    `;
+
+    const selectSql = `
       SELECT 
         rc.receipt_id::integer,
         json_build_object(
@@ -31,76 +39,55 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
           'name', e.name,
           'department', d.name
         ) as employee,
-        m.name as merchant_name,
-        COALESCE(SUM(t.amount), 0)::integer as amount,
-        CASE 
-          WHEN count(t.transaction_id) > 1 THEN 'COMPOSITE'
-          ELSE MAX(t.status::text)
-        END as receipt_status,
+        COALESCE(rc.store_name, m.name) as merchant_name,
+        rc.receipt_total_amount::integer as amount,
+        rc.ocr_status::text as receipt_status,
         rc.image_url as receipt_image_url,
         rc.created_at::text as submitted_at,
-        COALESCE(
-          json_agg(
-            json_build_object(
-              'transaction_id', t.transaction_id::integer,
-              'amount', t.amount::integer,
-              'status', t.status::text,
-              'approved_at', t.approved_at::text
-            )
-          ) FILTER (WHERE t.transaction_id IS NOT NULL),
-          '[]'::json
-        ) as transactions
-      FROM receipt rc
-      JOIN request r ON rc.request_id = r.request_id
-      LEFT JOIN transaction t ON r.request_id = t.request_id
-      JOIN employee e ON r.employee_id = e.employee_id
-      JOIN department d ON e.department_id = d.department_id
-      JOIN merchant m ON r.merchant_id = m.merchant_id
-      WHERE 1=1
+        '[]'::json as transactions
     `;
 
     const queryParams: any[] = [];
     let paramIndex = 1;
 
     // 3. 동적 필터 적용 구문 추가
+    let whereSql = '';
+
     if (employeeId) {
-      sql += ` AND e.employee_id = $${paramIndex++}`;
+      whereSql += ` AND e.employee_id = $${paramIndex++}`;
       queryParams.push(parseInt(employeeId, 10));
     }
     
-    // 상태값(status)은 트랜잭션의 상태와 매핑됩니다.
+    // 상태값(status)은 OCR 상태와 매핑됩니다.
     if (status) {
-      sql += ` AND t.status = $${paramIndex++}::transaction_status`;
+      whereSql += ` AND rc.ocr_status = $${paramIndex++}`;
       queryParams.push(status);
     }
     
     // 날짜 시작 범위
     if (from) {
-      sql += ` AND rc.created_at >= $${paramIndex++}::timestamp`;
+      whereSql += ` AND rc.created_at >= $${paramIndex++}::timestamp`;
       queryParams.push(from);
     }
     
     // 날짜 종료 범위 (to_timestamp 등을 사용할 수 있으나, 단순 문자열 비교를 위해 캐스팅)
     if (to) {
       // 'to' 날짜의 마지막 시간인 23:59:59를 포함하도록 처리
-      sql += ` AND rc.created_at <= ($${paramIndex++}::timestamp + interval '1 day' - interval '1 second')`;
+      whereSql += ` AND rc.created_at <= ($${paramIndex++}::timestamp + interval '1 day' - interval '1 second')`;
       queryParams.push(to);
     }
 
-    // 그룹화 적용
-    sql += ` GROUP BY rc.receipt_id, e.employee_id, e.name, d.name, m.name, rc.image_url, rc.created_at`;
-
     // 4. 전체 데이터 수 조회 (페이징용)
-    const countSql = `SELECT COUNT(*) FROM (${sql}) as subquery`;
+    const countSql = `SELECT COUNT(*) ${baseSql} ${whereSql}`;
     const countRes = await query<{ count: string }>(countSql, queryParams);
     const totalElements = parseInt(countRes.rows[0].count, 10);
 
     // 5. 정렬 및 페이징 적용 (최신 제출일 역순 정렬을 기본으로 사용)
-    sql += ` ORDER BY rc.created_at DESC, rc.receipt_id DESC LIMIT $${paramIndex++} OFFSET $${paramIndex++}`;
+    const listSql = `${selectSql} ${baseSql} ${whereSql} ORDER BY rc.created_at DESC, rc.receipt_id DESC LIMIT $${paramIndex++} OFFSET $${paramIndex++}`;
     queryParams.push(size, offset);
 
     // 6. 쿼리 실행
-    const result = await query<ReceiptListItem>(sql, queryParams);
+    const result = await query<ReceiptListItem>(listSql, queryParams);
 
     // 7. 클라이언트가 기대하는 응답 포맷으로 조합
     const response: ReceiptListResponse = {

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { query } from '@/shared/lib/db';
+import { getReceiptStatusLabel } from '@/features/receipt-management/model/types';
 import * as xlsx from 'xlsx';
 
 /**
@@ -16,8 +17,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   const format: string = searchParams.get('format') || 'excel';
 
   try {
-    // 1. 기본 SQL 쿼리 구성 (조인 및 집계)
-    // 리스트 조회와 동일하게 영수증(receipt) 단위로 그룹화합니다.
+    // 1. 기본 SQL 쿼리 구성 (OCR 상태 기준)
     let sql = `
       SELECT 
         rc.receipt_id::integer,
@@ -26,17 +26,13 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
           'name', e.name,
           'department', d.name
         ) as employee,
-        m.name as merchant_name,
-        COALESCE(SUM(t.amount), 0)::integer as amount,
-        CASE 
-          WHEN count(t.transaction_id) > 1 THEN 'COMPOSITE'
-          ELSE MAX(t.status::text)
-        END as receipt_status,
-        count(t.transaction_id)::integer as transaction_count,
+        COALESCE(rc.store_name, m.name) as merchant_name,
+        rc.receipt_total_amount::integer as amount,
+        rc.ocr_status::text as receipt_status,
+        1::integer as transaction_count,
         rc.created_at::text as submitted_at
       FROM receipt rc
       JOIN request r ON rc.request_id = r.request_id
-      LEFT JOIN transaction t ON r.request_id = t.request_id
       JOIN employee e ON r.employee_id = e.employee_id
       JOIN department d ON e.department_id = d.department_id
       JOIN merchant m ON r.merchant_id = m.merchant_id
@@ -52,7 +48,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     }
     
     if (status) {
-      sql += ` AND t.status = $${paramIndex++}::transaction_status`;
+      sql += ` AND rc.ocr_status = $${paramIndex++}`;
       queryParams.push(status);
     }
     
@@ -67,9 +63,6 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
       queryParams.push(to);
     }
 
-    // 그룹화 적용
-    sql += ` GROUP BY rc.receipt_id, e.employee_id, e.name, d.name, m.name, rc.image_url, rc.created_at`;
-    
     // 정렬 (최신순)
     sql += ` ORDER BY rc.created_at DESC, rc.receipt_id DESC`;
     // 페이징 없이 최대 50000건 제한
@@ -87,9 +80,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
       '가맹점': row.merchant_name,
       '총 결제 금액': row.amount,
       '결제 건수': row.transaction_count,
-      '상태': row.receipt_status === 'COMPOSITE' ? '복합 결제' : 
-              row.receipt_status === 'APPROVED' ? '승인완료' : 
-              row.receipt_status === 'REJECTED' ? '반려' : '대기중',
+      '상태': getReceiptStatusLabel(row.receipt_status),
       '제출 일시': row.submitted_at ? row.submitted_at.substring(0, 16) : ''
     }));
 

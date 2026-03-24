@@ -1,0 +1,104 @@
+'use client';
+
+import React from 'react';
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/shared/ui/table/table';
+import { Badge } from '@/shared/ui/badge/badge';
+import {
+  FdsLogItem,
+  FdsSeverity,
+  FdsDetectionType,
+} from '../model/types';
+
+interface FdsLogTableProps {
+  logs: FdsLogItem[];
+}
+
+/** FDS 심각도에 대응하는 한국어 레이블 맵핑 */
+const SEVERITY_LABEL: Record<FdsSeverity, string> = {
+  LOW: '낮음',
+  MEDIUM: '중간',
+  HIGH: '높음',
+};
+
+/** FDS 탐지 유형에 대응하는 한국어 레이블 맵핑 */
+const DETECTION_TYPE_LABEL: Record<FdsDetectionType, string> = {
+  AMOUNT_ANOMALY: '금액 이상',
+  THRESHOLD: '임계치 이상',
+  BLOCKED_MCC: '제한 업종 결제 시도',
+};
+
+/**
+ * 이상 결제 로그 목록을 표시하는 테이블 컴포넌트
+ * @param {FdsLogTableProps} props - logs 데이터
+ * @returns {JSX.Element} FDS 로그 테이블
+ */
+export const FdsLogTable = ({ logs }: FdsLogTableProps): React.ReactNode => {
+  return (
+    <Table className="shadow-sm">
+      <TableHeader>
+        <TableRow>
+          <TableHead>로그 ID</TableHead>
+          <TableHead>직원</TableHead>
+          <TableHead>부서</TableHead>
+          <TableHead>가맹점</TableHead>
+          <TableHead>금액 (원)</TableHead>
+          <TableHead>탐지 유형</TableHead>
+          <TableHead>심각도</TableHead>
+          <TableHead>탐지 일시</TableHead>
+          
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {logs.length === 0 ? (
+          <TableRow>
+            <TableCell
+              className="text-center py-10 text-gray-400"
+              {...({ colSpan: 8 } as React.TdHTMLAttributes<HTMLTableCellElement>)}
+            >
+              표시할 이상 결제 로그가 없습니다.
+            </TableCell>
+          </TableRow>
+        ) : (
+          logs.map((log) => (
+            <TableRow key={log.fds_log_id}>
+              {/* 로그 ID */}
+              <TableCell className="text-blue-600 font-mono font-bold">
+                #{log.fds_log_id}
+              </TableCell>
+              {/* 직원 이름 */}
+              <TableCell className="font-medium text-gray-900">
+                {log.employee.name}
+              </TableCell>
+              {/* 부서 배지 */}
+              <TableCell>
+                <Badge variant="DEFAULT">{log.employee.department}</Badge>
+              </TableCell>
+              {/* 가맹점 */}
+              <TableCell className="font-medium text-gray-900">
+                {log.merchant_name}
+              </TableCell>
+              {/* 금액 */}
+              <TableCell className="font-bold text-gray-900">
+                {log.amount.toLocaleString()}
+              </TableCell>
+              {/* 탐지 유형 */}
+              <TableCell className="text-gray-600 font-medium">
+                {DETECTION_TYPE_LABEL[log.detection_type]}
+              </TableCell>
+              {/* 심각도 배지 */}
+              <TableCell>
+                <Badge variant={log.severity}>
+                  {SEVERITY_LABEL[log.severity]}
+                </Badge>
+              </TableCell>
+              {/* 탐지 일시 */}
+              <TableCell className="text-gray-400 text-xs font-medium">
+                {new Date(log.detected_at).toLocaleString('ko-KR')}
+              </TableCell>
+            </TableRow>
+          ))
+        )}
+      </TableBody>
+    </Table>
+  );
+};
