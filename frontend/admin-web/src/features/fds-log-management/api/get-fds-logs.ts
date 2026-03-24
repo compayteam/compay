@@ -13,7 +13,6 @@ export async function getFdsLogs(filters: FdsLogFilters = {}): Promise<FdsLogLis
   if (filters.from) params.append('from', filters.from);
   if (filters.to) params.append('to', filters.to);
   if (filters.employeeId !== undefined) params.append('employeeId', filters.employeeId.toString());
-  if (filters.reviewStatus) params.append('reviewStatus', filters.reviewStatus);
   if (filters.page !== undefined) params.append('page', filters.page.toString());
   if (filters.size !== undefined) params.append('size', filters.size.toString());
 

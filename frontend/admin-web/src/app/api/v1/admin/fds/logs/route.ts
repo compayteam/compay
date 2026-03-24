@@ -17,7 +17,6 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   const employeeId: string | null = searchParams.get('employeeId');
   const severity: string | null = searchParams.get('severity');
   const detectionType: string | null = searchParams.get('detectionType');
-  const reviewStatus: string | null = searchParams.get('reviewStatus');
   const from: string | null = searchParams.get('from');
   const to: string | null = searchParams.get('to');
 
@@ -45,11 +44,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
           WHEN 'HIGH' THEN 75
           ELSE 0
         END::integer as risk_score,
-        f.created_at::text as detected_at,
-        CASE 
-          WHEN f.is_reviewed THEN 'REVIEWED' 
-          ELSE 'PENDING' 
-        END as review_status
+        f.created_at::text as detected_at
       FROM fds_log f
       LEFT JOIN transaction t ON f.transaction_id = t.transaction_id
       LEFT JOIN request r ON t.request_id = r.request_id
@@ -78,16 +73,6 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     if (detectionType) {
       sql += ` AND f.detection_type::text = $${paramIndex++}`;
       queryParams.push(detectionType);
-    }
-    
-    // 리뷰 상태(reviewStatus) 필터
-    // 프론트엔드의 'REVIEWED' | 'PENDING'을 DB의 is_reviewed(BOOLEAN)로 변환
-    if (reviewStatus) {
-      if (reviewStatus === 'REVIEWED') {
-        sql += ` AND f.is_reviewed = true`;
-      } else if (reviewStatus === 'PENDING') {
-        sql += ` AND f.is_reviewed = false`;
-      }
     }
     
     // 날짜 시작 범위

@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Input } from '@/shared/ui/input/input';
-import { FdsSeverity, FdsDetectionType, FdsReviewStatus } from '../model/types';
+import { FdsSeverity, FdsDetectionType } from '../model/types';
 
 /**
  * 이상 결제 로그 조회를 위한 필터 컴포넌트.
@@ -21,9 +21,6 @@ export const FdsLogFilters = (): React.ReactNode => {
   const [detectionType, setDetectionType] = useState<string>(
     searchParams.get('detectionType') ?? ''
   );
-  const [reviewStatus, setReviewStatus] = useState<string>(
-    searchParams.get('reviewStatus') ?? ''
-  );
 
   /** 조회 버튼 클릭 시 URL 파라미터 업데이트 */
   const handleSearch = (): void => {
@@ -35,7 +32,6 @@ export const FdsLogFilters = (): React.ReactNode => {
     if (employeeId) params.set('employeeId', employeeId); else params.delete('employeeId');
     if (severity) params.set('severity', severity); else params.delete('severity');
     if (detectionType) params.set('detectionType', detectionType); else params.delete('detectionType');
-    if (reviewStatus) params.set('reviewStatus', reviewStatus); else params.delete('reviewStatus');
 
     // 필터 변경 시 페이지는 0으로 리셋
     params.set('page', '0');
@@ -106,19 +102,6 @@ export const FdsLogFilters = (): React.ReactNode => {
           </select>
         </div>
 
-        {/* 검토 상태 */}
-        <div>
-          <label className="text-sm font-medium text-gray-700 mb-1.5 block">검토 상태</label>
-          <select
-            value={reviewStatus}
-            onChange={(e) => setReviewStatus(e.target.value as FdsReviewStatus | '')}
-            className="flex h-10 w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 transition-all"
-          >
-            <option value="">전체 상태</option>
-            <option value="PENDING">미검토</option>
-            <option value="REVIEWED">검토완료</option>
-          </select>
-        </div>
       </div>
       <div className="mt-4 flex justify-end">
         <button

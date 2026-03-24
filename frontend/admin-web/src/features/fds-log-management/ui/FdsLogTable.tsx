@@ -7,7 +7,6 @@ import {
   FdsLogItem,
   FdsSeverity,
   FdsDetectionType,
-  FdsReviewStatus,
 } from '../model/types';
 
 interface FdsLogTableProps {
@@ -28,12 +27,6 @@ const DETECTION_TYPE_LABEL: Record<FdsDetectionType, string> = {
   BLOCKED_MCC: '제한 업종 결제 시도',
 };
 
-/** FDS 검토 상태에 대응하는 한국어 레이블 맵핑 */
-const REVIEW_STATUS_LABEL: Record<FdsReviewStatus, string> = {
-  PENDING: '미검토',
-  REVIEWED: '검토완료',
-};
-
 /**
  * 이상 결제 로그 목록을 표시하는 테이블 컴포넌트
  * @param {FdsLogTableProps} props - logs 데이터
@@ -52,7 +45,7 @@ export const FdsLogTable = ({ logs }: FdsLogTableProps): React.ReactNode => {
           <TableHead>탐지 유형</TableHead>
           <TableHead>심각도</TableHead>
           <TableHead>탐지 일시</TableHead>
-          <TableHead>검토 상태</TableHead>
+          
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -60,7 +53,7 @@ export const FdsLogTable = ({ logs }: FdsLogTableProps): React.ReactNode => {
           <TableRow>
             <TableCell
               className="text-center py-10 text-gray-400"
-              {...({ colSpan: 9 } as React.TdHTMLAttributes<HTMLTableCellElement>)}
+              {...({ colSpan: 8 } as React.TdHTMLAttributes<HTMLTableCellElement>)}
             >
               표시할 이상 결제 로그가 없습니다.
             </TableCell>
@@ -101,12 +94,6 @@ export const FdsLogTable = ({ logs }: FdsLogTableProps): React.ReactNode => {
               {/* 탐지 일시 */}
               <TableCell className="text-gray-400 text-xs font-medium">
                 {new Date(log.detected_at).toLocaleString('ko-KR')}
-              </TableCell>
-              {/* 검토 상태 배지 */}
-              <TableCell>
-                <Badge variant={log.review_status}>
-                  {REVIEW_STATUS_LABEL[log.review_status]}
-                </Badge>
               </TableCell>
             </TableRow>
           ))

@@ -15,8 +15,6 @@ export type FdsDetectionType =
   | 'THRESHOLD'
   | 'BLOCKED_MCC';
 
-/** FDS 검토 상태 */
-export type FdsReviewStatus = 'PENDING' | 'REVIEWED';
 
 /** FDS 로그 아이템 (API 응답 매핑) */
 export interface FdsLogItem {
@@ -33,7 +31,6 @@ export interface FdsLogItem {
   severity: FdsSeverity;
   risk_score: number;
   detected_at: string;
-  review_status: FdsReviewStatus;
 }
 
 /** FDS 로그 목록 조회 필터 파라미터 */
@@ -43,7 +40,6 @@ export interface FdsLogFilters {
   from?: string;
   to?: string;
   employeeId?: number;
-  reviewStatus?: FdsReviewStatus;
   page?: number;
   size?: number;
 }
