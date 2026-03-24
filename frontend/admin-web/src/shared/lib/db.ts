@@ -12,18 +12,28 @@ const poolConfig: PoolConfig = {
   ssl: process.env.DB_HOST?.includes('rds.amazonaws.com')
     ? { rejectUnauthorized: false }
     : (process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : false),
-  max: 20,
+  max: process.env.NODE_ENV === 'production' ? 20 : 5,
   idleTimeoutMillis: 30000,
   connectionTimeoutMillis: 10000,
 };
 
+
 // Next.js 모듈 재평가 시 커넥션 풀이 중복 생성되는 것을 방지하기 위한 싱글톤 패턴
 const globalForDb = global as unknown as { pool: Pool };
 
+let pool: Pool | undefined;
+
+declare global {
+  // eslint-disable-next-line no-var
+  var _pgPool: Pool | undefined;
+}
+
+
 /**
- * 데이터베이스 커넥션 풀을 반환합니다.
+ * 데이터베이스 커넥션 풀을 반환합니다. (Next.js HMR 누수 방지)
  */
 export const getPool = (): Pool => {
+
   if (!globalForDb.pool) {
     globalForDb.pool = new Pool(poolConfig);
 
