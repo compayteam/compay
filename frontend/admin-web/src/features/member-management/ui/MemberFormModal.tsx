@@ -1,9 +1,10 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Employee } from '../model/types';
+import { Employee, MemberStatus } from '../model/types';
 import { createMember } from '../api/create-member';
 import { updateMember } from '../api/update-member';
+import { updateMemberStatus } from '../api/update-member-status';
 import { Input } from '@/shared/ui/input/input';
 
 interface MemberFormModalProps {
@@ -29,7 +30,8 @@ export const MemberFormModal = ({ isOpen, onClose, onSuccess, member }: MemberFo
     name: '',
     email: '',
     position: '',
-    isBlocked: false
+    isBlocked: false,
+    accountStatus: 'ACTIVE' as MemberStatus
   });
 
   const [isLoading, setIsLoading] = useState(false);
@@ -46,7 +48,8 @@ export const MemberFormModal = ({ isOpen, onClose, onSuccess, member }: MemberFo
         name: member.name,
         email: member.email,
         position: member.position || '',
-        isBlocked: member.is_blocked
+        isBlocked: member.is_blocked,
+        accountStatus: member.status
       });
     } else {
       setFormData({
@@ -57,7 +60,8 @@ export const MemberFormModal = ({ isOpen, onClose, onSuccess, member }: MemberFo
         name: '',
         email: '',
         position: '',
-        isBlocked: false
+        isBlocked: false,
+        accountStatus: 'ACTIVE'
       });
     }
   }, [member, isOpen]);
@@ -79,6 +83,10 @@ export const MemberFormModal = ({ isOpen, onClose, onSuccess, member }: MemberFo
           position: formData.position,
           isBlocked: formData.isBlocked
         });
+
+        if (formData.accountStatus !== member.status) {
+          await updateMemberStatus(member.employee_id, formData.accountStatus);
+        }
       } else {
         await createMember({
           ...formData,
@@ -106,7 +114,7 @@ export const MemberFormModal = ({ isOpen, onClose, onSuccess, member }: MemberFo
               {isEdit ? '사원 정보 수정' : '신규 사원 등록'}
             </h2>
             <p className="text-[10px] text-blue-500 font-black uppercase tracking-widest mt-1">
-              {isEdit ? 'Update Employee Profile Data' : 'Initialize New Staff Account'}
+              {isEdit ? '사원 프로필 정보 수정' : '신규 사원 계정 생성'}
             </p>
           </div>
           <button 
@@ -140,7 +148,7 @@ export const MemberFormModal = ({ isOpen, onClose, onSuccess, member }: MemberFo
                 <Input
                   label="비밀번호"
                   type="password"
-                  placeholder="Password"
+                  placeholder="비밀번호 입력"
                   required
                   value={formData.password}
                   onChange={(e) => setFormData({ ...formData, password: e.target.value })}
@@ -159,7 +167,7 @@ export const MemberFormModal = ({ isOpen, onClose, onSuccess, member }: MemberFo
                 <Input
                   label="이메일"
                   type="email"
-                  placeholder="email@company.com"
+                  placeholder="사용자@회사.com"
                   required
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
@@ -173,7 +181,7 @@ export const MemberFormModal = ({ isOpen, onClose, onSuccess, member }: MemberFo
           <div className="space-y-6">
             <div className="grid grid-cols-2 gap-6">
               <Input
-                label="부서 번호 (Dept ID)"
+                label="부서 번호"
                 type="number"
                 placeholder="부서 번호"
                 required
@@ -182,7 +190,7 @@ export const MemberFormModal = ({ isOpen, onClose, onSuccess, member }: MemberFo
                 className="rounded-2xl border-gray-100 bg-gray-50/50 focus:bg-white transition-all h-12 text-sm font-bold"
               />
               <Input
-                label="직책 (Position)"
+                label="직책"
                 placeholder="예: 대리, 과장"
                 value={formData.position}
                 onChange={(e) => setFormData({ ...formData, position: e.target.value })}
@@ -191,23 +199,49 @@ export const MemberFormModal = ({ isOpen, onClose, onSuccess, member }: MemberFo
             </div>
 
             {isEdit && (
-              <div className="flex items-center justify-between p-6 bg-gray-50/50 rounded-3xl border border-gray-100 group transition-all hover:bg-white hover:shadow-lg hover:shadow-gray-100/50">
-                 <div className="flex items-center gap-4">
-                    <div className={`w-12 h-12 rounded-2xl flex items-center justify-center text-xl shadow-sm ${formData.isBlocked ? 'bg-red-100 text-red-600' : 'bg-green-100 text-green-600'}`}>
-                        {formData.isBlocked ? '🔒' : '🔓'}
+              <div className="space-y-4">
+                <div className="flex items-center justify-between p-6 bg-gray-50/50 rounded-3xl border border-gray-100 group transition-all hover:bg-white hover:shadow-lg hover:shadow-gray-100/50">
+                  <div className="flex items-center gap-4">
+                    <div className={`w-12 h-12 rounded-2xl flex items-center justify-center text-xl shadow-sm ${formData.accountStatus === 'INACTIVE' ? 'bg-red-100 text-red-600' : 'bg-green-100 text-green-600'}`}>
+                      {formData.accountStatus === 'INACTIVE' ? '🚫' : '✅'}
                     </div>
                     <div>
                       <label className="text-sm font-black text-gray-900">사원 계정 차단</label>
-                      <p className="text-[10px] text-gray-400 font-bold uppercase tracking-tight mt-0.5">Restriction for unauthorized access</p>
+                      <p className="text-[10px] text-gray-400 font-bold uppercase tracking-tight mt-0.5">접근 권한을 비활성화합니다</p>
                     </div>
-                 </div>
-                 <button
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setFormData({
+                        ...formData,
+                        accountStatus: formData.accountStatus === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE'
+                      })
+                    }
+                    className={`w-16 h-9 rounded-full transition-all relative outline-none ring-offset-2 focus:ring-2 ${formData.accountStatus === 'INACTIVE' ? 'bg-red-500 ring-red-200' : 'bg-gray-200 ring-gray-100'}`}
+                  >
+                    <div className={`absolute top-1.5 w-6 h-6 bg-white rounded-full shadow-md transition-all duration-300 ${formData.accountStatus === 'INACTIVE' ? 'left-8' : 'left-1.5'}`}></div>
+                  </button>
+                </div>
+
+                <div className="flex items-center justify-between p-6 bg-gray-50/50 rounded-3xl border border-gray-100 group transition-all hover:bg-white hover:shadow-lg hover:shadow-gray-100/50">
+                  <div className="flex items-center gap-4">
+                    <div className={`w-12 h-12 rounded-2xl flex items-center justify-center text-xl shadow-sm ${formData.isBlocked ? 'bg-red-100 text-red-600' : 'bg-green-100 text-green-600'}`}>
+                      {formData.isBlocked ? '🔒' : '🔓'}
+                    </div>
+                    <div>
+                      <label className="text-sm font-black text-gray-900">사원 결제 차단</label>
+                      <p className="text-[10px] text-gray-400 font-bold uppercase tracking-tight mt-0.5">사고 대응을 위한 결제 기능 제한</p>
+                    </div>
+                  </div>
+                  <button
                     type="button"
                     onClick={() => setFormData({ ...formData, isBlocked: !formData.isBlocked })}
                     className={`w-16 h-9 rounded-full transition-all relative outline-none ring-offset-2 focus:ring-2 ${formData.isBlocked ? 'bg-red-500 ring-red-200' : 'bg-gray-200 ring-gray-100'}`}
-                 >
+                  >
                     <div className={`absolute top-1.5 w-6 h-6 bg-white rounded-full shadow-md transition-all duration-300 ${formData.isBlocked ? 'left-8' : 'left-1.5'}`}></div>
-                 </button>
+                  </button>
+                </div>
               </div>
             )}
           </div>
@@ -220,7 +254,7 @@ export const MemberFormModal = ({ isOpen, onClose, onSuccess, member }: MemberFo
             onClick={onClose}
             className="flex-1 px-8 py-4 border border-gray-200 rounded-2xl font-black text-gray-400 hover:bg-white hover:text-gray-900 transition-all tracking-widest text-xs"
           >
-            CANCEL
+            취소
           </button>
           <button
             onClick={handleSubmit}

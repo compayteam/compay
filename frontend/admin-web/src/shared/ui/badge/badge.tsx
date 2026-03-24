@@ -18,6 +18,7 @@ type BadgeVariant =
   | 'LOW'
   | 'ACTIVE' 
   | 'INACTIVE'
+  | 'BLOCKED'
   | 'MEDIUM'
   | 'HIGH'
   | 'CRITICAL'
@@ -51,6 +52,7 @@ export const Badge = ({ children, variant = 'DEFAULT', className = '' }: BadgePr
     CANCELLED: 'bg-gray-100 text-gray-500 border-gray-200',
     ACTIVE: 'bg-green-50 text-green-700 border-green-200',
     INACTIVE: 'bg-gray-100 text-gray-500 border-gray-200',
+    BLOCKED: 'bg-red-50 text-red-700 border-red-200',
     COMPOSITE: 'bg-purple-50 text-purple-600 border-purple-100',
     FAILED: 'bg-red-50 text-red-600 border-red-100',
     SUCCESS: 'bg-green-50 text-green-600 border-green-100',
