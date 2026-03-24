@@ -19,7 +19,11 @@ import { passwordChanged } from '../store/slices/authSlice';
 
 const logoImage = require('../assets/icons/logo.png');
 
-export default function PasswordChangeScreen() {
+interface PasswordChangeScreenProps {
+  onSuccess?: () => void;
+}
+
+export default function PasswordChangeScreen({ onSuccess }: PasswordChangeScreenProps = {}) {
   const insets = useSafeAreaInsets();
   const dispatch = useDispatch();
 
@@ -63,10 +67,13 @@ export default function PasswordChangeScreen() {
     setIsLoading(true);
     setErrorMsg('');
 
-    // Mock API call
     setTimeout(() => {
       setIsLoading(false);
-      dispatch(passwordChanged());
+      if (onSuccess) {
+        onSuccess();
+      } else {
+        dispatch(passwordChanged());
+      }
     }, 1000);
   };
 
@@ -125,7 +132,7 @@ export default function PasswordChangeScreen() {
               {isLoading ? (
                 <ActivityIndicator color="#FFFFFF" />
               ) : (
-                <Text style={styles.submitButtonText}>변경 완료 및 시작</Text>
+                <Text style={styles.submitButtonText}>{onSuccess ? '다음' : '변경 완료 및 시작'}</Text>
               )}
             </TouchableOpacity>
           </View>

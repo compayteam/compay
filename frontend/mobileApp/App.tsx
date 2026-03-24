@@ -18,7 +18,7 @@ import TopHeroHeader from './src/components/TopHeroHeader';
 import { HomeCardsContent } from './src/screens/HomeScreen';
 import { QrCardsContent } from './src/screens/QrScreen';
 import LoginScreen from './src/screens/LoginScreen';
-import PasswordChangeScreen from './src/screens/PasswordChangeScreen';
+import FirstLoginFlowScreen from './src/screens/FirstLoginFlowScreen';
 import { store } from './src/store';
 import { useAppSelector } from './src/store/hooks';
 
@@ -42,7 +42,7 @@ function RootNavigator() {
   }
 
   if (isFirstLogin) {
-    return <PasswordChangeScreen />;
+    return <FirstLoginFlowScreen />;
   }
 
   return <AppContent />;
