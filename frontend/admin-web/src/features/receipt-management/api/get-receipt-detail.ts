@@ -30,26 +30,9 @@ export async function getReceiptDetail(receiptId: number | string): Promise<Rece
     Cookie: cookieStore.toString(),
   };
 
-  // 쿠키 기반 세션이 필요한 경우를 대비해 서버에서 토큰을 재발급
-  const refreshResponse = await fetch(`${baseUrl}/api/v1/admin/auth/refresh`, {
-    method: 'POST',
-    headers,
-    cache: 'no-store',
-  });
-
-  let accessToken: string | undefined;
-  if (refreshResponse.ok) {
-    const refreshData = await refreshResponse.json();
-    accessToken = refreshData?.accessToken;
-  }
-
-  const detailHeaders: HeadersInit = accessToken
-    ? { ...headers, Authorization: `Bearer ${accessToken}` }
-    : headers;
-
   const response = await fetch(`${baseUrl}/api/v1/admin/receipts/${receiptId}`, {
     method: 'GET',
-    headers: detailHeaders,
+    headers,
     next: { revalidate: 5 },
   });
 

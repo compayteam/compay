@@ -4,19 +4,11 @@ import React from 'react';
 import { useRouter } from 'next/navigation';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/shared/ui/table/table';
 import { Badge } from '@/shared/ui/badge/badge';
-import { ReceiptListItem, ReceiptStatus } from '../model/types';
+import { getReceiptStatusLabel, ReceiptListItem } from '../model/types';
 
 interface ReceiptTableProps {
   receipts: ReceiptListItem[];
 }
-
-/** 영수증 상태에 대응하는 한국어 레이블 맵핑 */
-const RECEIPT_STATUS_LABEL: Record<ReceiptStatus | 'COMPOSITE', string> = {
-  PENDING: '대기중',
-  APPROVED: '승인완료',
-  REJECTED: '반려',
-  COMPOSITE: '복합 결제',
-};
 
 /**
  * 영수증 증빙 내역 목록을 표시하는 테이블 컴포넌트
@@ -79,7 +71,7 @@ export const ReceiptTable = ({ receipts }: ReceiptTableProps): React.ReactNode =
                 {/* 영수증 상태 배지 */}
                 <TableCell>
                   <Badge variant={receipt.receipt_status}>
-                    {RECEIPT_STATUS_LABEL[receipt.receipt_status]}
+                    {getReceiptStatusLabel(receipt.receipt_status)}
                   </Badge>
                 </TableCell>
                 {/* 제출일시 (하이드레이션 오류 방지를 위해 서버/클라이언트 동일 렌더링) */}

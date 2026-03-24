@@ -4,7 +4,22 @@
  */
 
 /** 영수증 처리 상태 */
-export type ReceiptStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+export type ReceiptStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'FAILED' | 'SUCCESS';
+
+/** 영수증 상태 라벨 맵 */
+export const RECEIPT_STATUS_LABEL: Record<ReceiptStatus | 'COMPOSITE', string> = {
+  PENDING: '승인 필요',
+  APPROVED: '승인완료',
+  REJECTED: '반려',
+  FAILED: '대기중',
+  SUCCESS: '승인완료',
+  COMPOSITE: '복합 결제',
+};
+
+/** 영수증 상태 라벨 조회 헬퍼 */
+export const getReceiptStatusLabel = (status: ReceiptStatus | 'COMPOSITE'): string => {
+  return RECEIPT_STATUS_LABEL[status] ?? '대기중';
+};
 
 /** 영수증 검토 처리 상태 */
 export type ReceiptReviewStatus = Exclude<ReceiptStatus, 'PENDING'>;

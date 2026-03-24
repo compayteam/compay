@@ -18,13 +18,18 @@ interface ReceiptReviewPanelProps {
 export const ReceiptReviewPanel = ({ receiptId, currentStatus }: ReceiptReviewPanelProps): React.ReactNode => {
   const router = useRouter();
 
+  const maxCommentLength = 200;
+
   const [status, setStatus] = useState<ReceiptReviewStatus>('APPROVED');
   const [comment, setComment] = useState<string>('');
   const [errorMessage, setErrorMessage] = useState<string>('');
   const [successMessage, setSuccessMessage] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
-  const isEditable = useMemo(() => currentStatus === 'PENDING', [currentStatus]);
+  const isEditable = useMemo(
+    () => currentStatus === 'PENDING' || currentStatus === 'FAILED',
+    [currentStatus]
+  );
 
   const handleSubmit = async (): Promise<void> => {
     if (!isEditable || isSubmitting) {
@@ -103,9 +108,15 @@ export const ReceiptReviewPanel = ({ receiptId, currentStatus }: ReceiptReviewPa
               onChange={(event) => setComment(event.target.value)}
               rows={4}
               placeholder="반려 사유 또는 특이사항을 입력하세요."
+              maxLength={maxCommentLength}
               className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 transition-all"
             />
-            <p className="text-xs text-gray-400">반려 시에는 사유 입력이 필수입니다.</p>
+            <div className="flex items-center justify-between text-xs text-gray-400">
+              <span>반려 시에는 사유 입력이 필수입니다.</span>
+              <span className={comment.length >= 180 ? 'text-red-500 font-semibold' : ''}>
+                {comment.length}/{maxCommentLength}
+              </span>
+            </div>
           </div>
 
           {errorMessage && (

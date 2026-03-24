@@ -59,7 +59,7 @@ export async function GET(
       ? row.ocr_raw_data
       : null;
 
-    const normalizedStatus = ['PENDING', 'APPROVED', 'REJECTED'].includes(row.ocr_status)
+    const normalizedStatus = ['PENDING', 'APPROVED', 'REJECTED', 'FAILED', 'SUCCESS'].includes(row.ocr_status)
       ? row.ocr_status
       : 'PENDING';
 

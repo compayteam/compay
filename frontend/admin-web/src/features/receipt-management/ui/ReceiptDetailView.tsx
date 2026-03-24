@@ -1,18 +1,11 @@
 import React from 'react';
 import { Badge } from '@/shared/ui/badge/badge';
-import { ReceiptDetail, ReceiptStatus } from '../model/types';
+import { getReceiptStatusLabel, ReceiptDetail } from '../model/types';
 
 interface ReceiptDetailViewProps {
   data: ReceiptDetail;
   children?: React.ReactNode;
 }
-
-/** 영수증 상태에 대응하는 한국어 레이블 맵핑 */
-const RECEIPT_STATUS_LABEL: Record<ReceiptStatus, string> = {
-  PENDING: '대기중',
-  APPROVED: '승인완료',
-  REJECTED: '반려',
-};
 
 /**
  * 영수증 상세 내역을 보여주는 뷰 컴포넌트
@@ -38,7 +31,7 @@ export const ReceiptDetailView = ({ data, children }: ReceiptDetailViewProps): R
               </h2>
             </div>
             <Badge variant={data.receipt_status}>
-              {RECEIPT_STATUS_LABEL[data.receipt_status]}
+              {getReceiptStatusLabel(data.receipt_status)}
             </Badge>
           </div>
 
