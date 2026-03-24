@@ -65,7 +65,7 @@ export const ReceiptExportButton = (): React.ReactNode => {
         className="h-9 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 transition-all"
         disabled={isLoading}
       >
-        <option value="excel">Excel (.xlsx)</option>
+        <option value="excel">엑셀 (.xlsx)</option>
         <option value="csv">CSV (.csv)</option>
       </select>
 

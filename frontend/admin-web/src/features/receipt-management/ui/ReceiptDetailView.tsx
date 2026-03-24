@@ -25,7 +25,7 @@ export const ReceiptDetailView = ({ data, children }: ReceiptDetailViewProps): R
         <section className="bg-white rounded-2xl border border-gray-100 p-8 shadow-sm">
           <div className="flex justify-between items-start mb-8">
             <div>
-              <p className="text-sm font-bold text-blue-600 mb-1">Receipt #{data.receipt_id}</p>
+              <p className="text-sm font-bold text-blue-600 mb-1">영수증 #{data.receipt_id}</p>
               <h2 className="text-3xl font-bold text-gray-900">
                 {data.amount.toLocaleString()} <span className="text-xl font-medium text-gray-500">원</span>
               </h2>
@@ -67,7 +67,7 @@ export const ReceiptDetailView = ({ data, children }: ReceiptDetailViewProps): R
             ) : (
               <img
                 src={data.receipt_image_url}
-                alt={`receipt-${data.receipt_id}`}
+                alt={`영수증-${data.receipt_id}`}
                 className="w-full max-h-[520px] object-contain rounded-xl border border-gray-100"
                 loading="lazy"
               />

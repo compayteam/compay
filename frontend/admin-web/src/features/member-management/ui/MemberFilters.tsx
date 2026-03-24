@@ -69,13 +69,13 @@ export const MemberFilters = () => {
           <h3 className="text-xl font-black text-gray-900 flex items-center gap-2">
             <span className="text-blue-600">🔍</span> 스마트 검색 & 필터
           </h3>
-          <p className="text-xs text-gray-400 font-bold uppercase tracking-widest mt-0.5">Advanced Member Discovery & Analysis</p>
+          <p className="text-xs text-gray-400 font-bold uppercase tracking-widest mt-0.5">고급 사원 탐색 및 분석</p>
         </div>
         <button 
           onClick={handleReset}
           className="text-xs font-black text-gray-400 hover:text-red-500 transition-colors uppercase tracking-wider flex items-center gap-1.5"
         >
-          <span className="text-sm">🔄</span> Reset Filters
+          <span className="text-sm">🔄</span> 필터 초기화
         </button>
       </div>
 
@@ -100,7 +100,7 @@ export const MemberFilters = () => {
             <div className="space-y-2.5">
               <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">부서 번호</label>
               <Input
-                placeholder="Dept ID"
+                placeholder="부서 번호"
                 value={departmentId}
                 onChange={(e) => setDepartmentId(e.target.value)}
                 onKeyDown={handleKeyDown}
@@ -134,7 +134,7 @@ export const MemberFilters = () => {
                     : 'bg-white border-gray-100 text-gray-400 hover:border-blue-200 hover:text-blue-500'
                 }`}
               >
-                {s === '' ? '전체' : s === 'ACTIVE' ? '수신 중 (ACTIVE)' : '제한됨 (INACTIVE)'}
+                {s === '' ? '전체' : s === 'ACTIVE' ? '활성' : '비활성'}
               </button>
             ))}
           </div>
@@ -149,8 +149,8 @@ export const MemberFilters = () => {
           >
             <option value="created_at,desc">최신순 (이름 1 ➔ 10 보장)</option>
             <option value="created_at,asc">과거순 (1 ➔ 10)</option>
-            <option value="name,asc">이름 오름차순 (A-Z)</option>
-            <option value="name,desc">이름 내림차순 (Z-A)</option>
+            <option value="name,asc">이름 오름차순 (가-하)</option>
+            <option value="name,desc">이름 내림차순 (하-가)</option>
             <option value="position,asc">직책순</option>
           </select>
         </div>
@@ -158,7 +158,7 @@ export const MemberFilters = () => {
 
       <div className="mt-10 flex justify-end items-center gap-6">
         <p className="text-[10px] text-gray-300 font-bold uppercase tracking-widest hidden sm:block">
-          Powered by Compay Admin Engine v2.0
+          Compay 관리자 엔진 v2.0 제공
         </p>
         <button
           onClick={handleSearch}
@@ -166,7 +166,7 @@ export const MemberFilters = () => {
         >
           <div className="absolute inset-0 bg-linear-to-r from-blue-400/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700"></div>
           <span className="relative flex items-center gap-3">
-            RUN SEARCH QUERY
+            검색 실행
             <span className="text-xl group-hover:translate-x-1 transition-transform">➡️</span>
           </span>
         </button>
