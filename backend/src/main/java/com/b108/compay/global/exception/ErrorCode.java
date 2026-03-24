@@ -32,6 +32,9 @@ public enum ErrorCode {
 
     // 패스키 관련
     PASSKEY_NOT_FOUND(HttpStatus.NOT_FOUND, "등록된 패스키가 없습니다."),
+    EXPIRED_CHALLENGE(HttpStatus.UNAUTHORIZED, "만료된 인증 요청입니다."),
+    INVALID_SIGNATURE(HttpStatus.UNAUTHORIZED, "유효하지 않은 서명입니다."),
+    BIOMETRIC_VERIFICATION_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "지문 인증 검증 중 오류가 발생했습니다."),
 
     // 결제 내역 관련
     TRANSACTION_NOT_FOUND(HttpStatus.NOT_FOUND, "결제 내역을 찾을 수 없습니다."),
