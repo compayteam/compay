@@ -18,7 +18,7 @@ export async function getDashboardSummary(
       JOIN category c ON r.category_id = c.category_id
       WHERE t.approved_at >= $1::date
         AND t.approved_at < $2::date + INTERVAL '1 day'
-        AND t.status = 'APPROVED'
+        AND t.status IN ('APPROVED', 'CONFIRMED', 'SETTLED')
         AND (
           c.name ILIKE '%\uC2DD\uB300%'
           OR c.name ILIKE '%\uC2DD\uBE44%'
@@ -38,7 +38,7 @@ export async function getDashboardSummary(
       FROM transaction t
       WHERE t.approved_at >= $1::date
         AND t.approved_at < $2::date + INTERVAL '1 day'
-        AND t.status = 'APPROVED'
+        AND t.status IN ('APPROVED', 'CONFIRMED', 'SETTLED')
     )
     SELECT
       employee_summary.total_employees,

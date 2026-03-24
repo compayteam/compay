@@ -32,8 +32,13 @@ export async function getPaymentTrend(filters: PaymentTrendFilters): Promise<Tre
     params.push(employeeId);
   }
 
-  const statusFilter = `AND t.status = $${paramIndex++}::transaction_status`;
-  params.push(status ?? 'APPROVED');
+  let statusFilter = '';
+  if (status) {
+    statusFilter = `AND t.status = $${paramIndex++}::transaction_status`;
+    params.push(status);
+  } else {
+    statusFilter = `AND t.status IN ('APPROVED', 'CONFIRMED', 'SETTLED')`;
+  }
 
   const sql = `
     SELECT

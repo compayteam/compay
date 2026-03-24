@@ -20,7 +20,7 @@ export async function getCategoryStats(filters: CategoryStatsFilters): Promise<C
     JOIN employee e ON r.employee_id = e.employee_id
     WHERE t.approved_at >= $1::date
       AND t.approved_at < $2::date + INTERVAL '1 day'
-      AND t.status = 'APPROVED'
+      AND t.status IN ('APPROVED', 'CONFIRMED', 'SETTLED')
       ${departmentFilter}
   `;
   const totalRes = await query<{ total_amount: string; total_count: string }>(totalSql, params);
@@ -40,7 +40,7 @@ export async function getCategoryStats(filters: CategoryStatsFilters): Promise<C
     JOIN category c ON r.category_id = c.category_id
     WHERE t.approved_at >= $1::date
       AND t.approved_at < $2::date + INTERVAL '1 day'
-      AND t.status = 'APPROVED'
+      AND t.status IN ('APPROVED', 'CONFIRMED', 'SETTLED')
       ${departmentFilter}
     GROUP BY c.category_id, c.name
     ORDER BY ${metric === 'AMOUNT' ? 'amount' : 'count'} DESC
