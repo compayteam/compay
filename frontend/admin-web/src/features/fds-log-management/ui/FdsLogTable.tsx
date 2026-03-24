@@ -19,22 +19,19 @@ const SEVERITY_LABEL: Record<FdsSeverity, string> = {
   LOW: '낮음',
   MEDIUM: '중간',
   HIGH: '높음',
-  CRITICAL: '위험',
 };
 
 /** FDS 탐지 유형에 대응하는 한국어 레이블 맵핑 */
 const DETECTION_TYPE_LABEL: Record<FdsDetectionType, string> = {
-  LOCATION_ANOMALY: '위치 이상',
   AMOUNT_ANOMALY: '금액 이상',
-  VELOCITY_ANOMALY: '속도 이상',
-  MERCHANT_ANOMALY: '가맹점 이상',
+  THRESHOLD: '임계치 이상',
+  BLOCKED_MCC: '제한 업종 결제 시도',
 };
 
 /** FDS 검토 상태에 대응하는 한국어 레이블 맵핑 */
 const REVIEW_STATUS_LABEL: Record<FdsReviewStatus, string> = {
   PENDING: '미검토',
   REVIEWED: '검토완료',
-  FALSE_POSITIVE: '오탐',
 };
 
 /**
@@ -54,7 +51,6 @@ export const FdsLogTable = ({ logs }: FdsLogTableProps): React.ReactNode => {
           <TableHead>금액 (원)</TableHead>
           <TableHead>탐지 유형</TableHead>
           <TableHead>심각도</TableHead>
-          <TableHead>위험 점수</TableHead>
           <TableHead>탐지 일시</TableHead>
           <TableHead>검토 상태</TableHead>
         </TableRow>
@@ -64,7 +60,7 @@ export const FdsLogTable = ({ logs }: FdsLogTableProps): React.ReactNode => {
           <TableRow>
             <TableCell
               className="text-center py-10 text-gray-400"
-              {...({ colSpan: 10 } as React.TdHTMLAttributes<HTMLTableCellElement>)}
+              {...({ colSpan: 9 } as React.TdHTMLAttributes<HTMLTableCellElement>)}
             >
               표시할 이상 결제 로그가 없습니다.
             </TableCell>
@@ -101,21 +97,6 @@ export const FdsLogTable = ({ logs }: FdsLogTableProps): React.ReactNode => {
                 <Badge variant={log.severity}>
                   {SEVERITY_LABEL[log.severity]}
                 </Badge>
-              </TableCell>
-              {/* 위험 점수 */}
-              <TableCell>
-                <span
-                  className={`font-bold font-mono ${
-                    log.risk_score >= 80
-                      ? 'text-red-600'
-                      : log.risk_score >= 50
-                      ? 'text-orange-500'
-                      : 'text-gray-500'
-                  }`}
-                >
-                  {log.risk_score}
-                </span>
-                <span className="text-xs text-gray-400">/100</span>
               </TableCell>
               {/* 탐지 일시 */}
               <TableCell className="text-gray-400 text-xs font-medium">

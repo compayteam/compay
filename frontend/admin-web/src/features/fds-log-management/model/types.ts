@@ -4,20 +4,19 @@
  */
 
 /** FDS 심각도 */
-export type FdsSeverity = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+export type FdsSeverity = 'LOW' | 'MEDIUM' | 'HIGH';
 
 /**
  * FDS 탐지 유형
  * DB 스키마의 fds_detection_type ENUM 참고
  */
 export type FdsDetectionType =
-  | 'LOCATION_ANOMALY'
   | 'AMOUNT_ANOMALY'
-  | 'VELOCITY_ANOMALY'
-  | 'MERCHANT_ANOMALY';
+  | 'THRESHOLD'
+  | 'BLOCKED_MCC';
 
 /** FDS 검토 상태 */
-export type FdsReviewStatus = 'PENDING' | 'REVIEWED' | 'FALSE_POSITIVE';
+export type FdsReviewStatus = 'PENDING' | 'REVIEWED';
 
 /** FDS 로그 아이템 (API 응답 매핑) */
 export interface FdsLogItem {

@@ -88,7 +88,6 @@ export const FdsLogFilters = (): React.ReactNode => {
             <option value="LOW">낮음 (LOW)</option>
             <option value="MEDIUM">중간 (MEDIUM)</option>
             <option value="HIGH">높음 (HIGH)</option>
-            <option value="CRITICAL">위험 (CRITICAL)</option>
           </select>
         </div>
 
@@ -101,10 +100,9 @@ export const FdsLogFilters = (): React.ReactNode => {
             className="flex h-10 w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 transition-all"
           >
             <option value="">전체 유형</option>
-            <option value="LOCATION_ANOMALY">위치 이상</option>
             <option value="AMOUNT_ANOMALY">금액 이상</option>
-            <option value="VELOCITY_ANOMALY">속도 이상</option>
-            <option value="MERCHANT_ANOMALY">가맹점 이상</option>
+            <option value="THRESHOLD">임계치 이상</option>
+            <option value="BLOCKED_MCC">제한 업종 결제 시도</option>
           </select>
         </div>
 
@@ -119,7 +117,6 @@ export const FdsLogFilters = (): React.ReactNode => {
             <option value="">전체 상태</option>
             <option value="PENDING">미검토</option>
             <option value="REVIEWED">검토완료</option>
-            <option value="FALSE_POSITIVE">오탐</option>
           </select>
         </div>
       </div>

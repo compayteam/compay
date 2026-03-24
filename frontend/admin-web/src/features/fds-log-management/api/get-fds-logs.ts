@@ -45,7 +45,28 @@ export async function getFdsLogs(filters: FdsLogFilters = {}): Promise<FdsLogLis
   });
 
   if (!response.ok) {
-    throw new Error('이상 결제 로그를 불러오는데 실패했습니다.');
+    let errorDetail = '';
+    try {
+      const contentType = response.headers.get('content-type') || '';
+      if (contentType.includes('application/json')) {
+        const body = await response.json();
+        if (body?.error) {
+          errorDetail = String(body.error);
+        } else if (body?.message) {
+          errorDetail = String(body.message);
+        } else {
+          errorDetail = JSON.stringify(body);
+        }
+      } else {
+        errorDetail = await response.text();
+      }
+    } catch {
+      errorDetail = '';
+    }
+
+    const statusLabel = `${response.status} ${response.statusText}`.trim();
+    const detailSuffix = errorDetail ? ` (${errorDetail})` : '';
+    throw new Error(`이상 결제 로그를 불러오는데 실패했습니다: ${statusLabel}${detailSuffix}`);
   }
 
   return response.json();

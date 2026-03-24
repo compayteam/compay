@@ -7,25 +7,24 @@ import {
   FdsSeverity,
   FdsDetectionType,
   FdsReviewStatus,
-} from '@/features/fcds-log-management/model/types';
+} from '@/features/fds-log-management/model/types';
 
 interface PageProps {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }
 
 /** 유효한 FDS 심각도 목록 */
-const VALID_SEVERITIES: FdsSeverity[] = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
+const VALID_SEVERITIES: FdsSeverity[] = ['LOW', 'MEDIUM', 'HIGH'];
 
 /** 유효한 FDS 탐지 유형 목록 */
 const VALID_DETECTION_TYPES: FdsDetectionType[] = [
-  'LOCATION_ANOMALY',
   'AMOUNT_ANOMALY',
-  'VELOCITY_ANOMALY',
-  'MERCHANT_ANOMALY',
+  'THRESHOLD',
+  'BLOCKED_MCC',
 ];
 
 /** 유효한 FDS 검토 상태 목록 */
-const VALID_REVIEW_STATUSES: FdsReviewStatus[] = ['PENDING', 'REVIEWED', 'FALSE_POSITIVE'];
+const VALID_REVIEW_STATUSES: FdsReviewStatus[] = ['PENDING', 'REVIEWED'];
 
 /**
  * 이상 결제 로그 목록 페이지 (SSR)

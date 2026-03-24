@@ -39,12 +39,11 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
         f.amount::integer,
         f.detection_type::text as detection_type,
         f.severity::text as severity,
-        CASE f.severity
-            WHEN 'LOW' THEN 25
-            WHEN 'MEDIUM' THEN 50
-            WHEN 'HIGH' THEN 75
-            WHEN 'CRITICAL' THEN 99
-            ELSE 0
+        CASE f.severity::text
+          WHEN 'LOW' THEN 25
+          WHEN 'MEDIUM' THEN 50
+          WHEN 'HIGH' THEN 75
+          ELSE 0
         END::integer as risk_score,
         f.created_at::text as detected_at,
         CASE 
@@ -71,13 +70,13 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     
     // 심각도(severity) 필터
     if (severity) {
-      sql += ` AND f.severity = $${paramIndex++}::fds_severity`;
+      sql += ` AND f.severity::text = $${paramIndex++}`;
       queryParams.push(severity);
     }
 
     // 탐지 유형(detection_type) 필터
     if (detectionType) {
-      sql += ` AND f.detection_type = $${paramIndex++}::fds_detection_type`;
+      sql += ` AND f.detection_type::text = $${paramIndex++}`;
       queryParams.push(detectionType);
     }
     
@@ -88,10 +87,6 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
         sql += ` AND f.is_reviewed = true`;
       } else if (reviewStatus === 'PENDING') {
         sql += ` AND f.is_reviewed = false`;
-      } else if (reviewStatus === 'FALSE_POSITIVE') {
-        // FALSE_POSITIVE의 경우 DB에 직접적인 매핑이 없으므로 리뷰된 것으로 간주하거나 특정 조건 처리 필요.
-        // 현재 스키마 상에서는 is_reviewed = true 로 처리 (또는 무시)
-        sql += ` AND f.is_reviewed = true`;
       }
     }
     
