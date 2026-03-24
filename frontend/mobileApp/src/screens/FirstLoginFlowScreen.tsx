@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useDispatch } from 'react-redux';
-import { passwordChanged } from '../store/slices/authSlice';
+import { passwordChanged, cardRegistered } from '../store/slices/authSlice';
 import PasswordChangeScreen from './PasswordChangeScreen';
 import PinRegistrationScreen from './PinRegistrationScreen';
 import CardRegistrationScreen from './CardRegistrationScreen';
@@ -16,6 +16,7 @@ export default function FirstLoginFlowScreen() {
       setStep(2);
     } else {
       dispatch(passwordChanged());
+      dispatch(cardRegistered());
     }
   };
 
