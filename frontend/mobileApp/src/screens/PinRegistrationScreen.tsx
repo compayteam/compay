@@ -5,6 +5,9 @@ import { useSelector } from 'react-redux';
 import { RootState } from '../store';
 import SecureKeypad from '../components/SecureKeypad';
 import axiosInstance from '../api/axiosInstance';
+import ReactNativeBiometrics from 'react-native-biometrics';
+import DeviceInfo from 'react-native-device-info';
+import { Alert } from 'react-native';
 
 interface PinRegistrationScreenProps {
   onSuccess: () => void;
@@ -89,17 +92,64 @@ export default function PinRegistrationScreen({ onSuccess }: PinRegistrationScre
 
       console.log('API Registration Success:', response.data);
       setIsLoading(false);
-      onSuccess();
+      // PIN 등록 성공 후 생체인증 등록 권유
+      await promptBiometricRegistration();
 
     } catch (error: any) {
       console.error(error.response?.data || error.message);
       setIsLoading(false);
       
-      // 백엔드에서 내려준 에러 메시지가 있다면 그걸 보여주고, 아니면 기본 메시지
       const serverMsg = error.response?.data?.message || '서버와 통신 중 문제가 발생했습니다.';
       setErrorMsg(serverMsg);
       
       triggerShake();
+    }
+  };
+
+  const promptBiometricRegistration = async () => {
+    const rnBiometrics = new ReactNativeBiometrics();
+    
+    try {
+      const { available, biometryType } = await rnBiometrics.isSensorAvailable();
+      
+      if (available && biometryType === 'Biometrics') {
+        Alert.alert(
+          '지문 인증 등록',
+          '지문 인식을 사용하여 더 간편하게 로그인하시겠습니까?',
+          [
+            { text: '나중에', onPress: () => onSuccess(), style: 'cancel' },
+            { 
+              text: '등록하기', 
+              onPress: async () => {
+                try {
+                  const { publicKey } = await rnBiometrics.createKeys();
+                  const deviceId = await DeviceInfo.getUniqueId();
+                  const deviceName = await DeviceInfo.getDeviceName();
+                  
+                  await axiosInstance.post(`/auth/passkeys/biometric?employeeId=${employeeId}`, {
+                    type: 'BIOMETRIC',
+                    deviceId: deviceId,
+                    credentialId: publicKey,
+                    deviceName: deviceName
+                  });
+                  
+                  Alert.alert('등록 완료', '지문 인식이 성공적으로 등록되었습니다.', [
+                    { text: '확인', onPress: () => onSuccess() }
+                  ]);
+                } catch (err) {
+                  console.error('Biometric Registration Error:', err);
+                  onSuccess(); // 등록 실패해도 넘어가도록 처리
+                }
+              }
+            }
+          ]
+        );
+      } else {
+        onSuccess();
+      }
+    } catch (err) {
+      console.error('Biometric Availability Error:', err);
+      onSuccess();
     }
   };
 

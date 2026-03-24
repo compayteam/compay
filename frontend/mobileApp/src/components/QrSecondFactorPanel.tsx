@@ -13,6 +13,8 @@ import { useSelector } from 'react-redux';
 import { RootState } from '../store';
 import axiosInstance from '../api/axiosInstance';
 import SecureKeypad from './SecureKeypad';
+import ReactNativeBiometrics from 'react-native-biometrics';
+import { Alert } from 'react-native';
 
 type AuthMethod = 'pin' | 'fingerprint';
 
@@ -145,15 +147,58 @@ export default function QrSecondFactorPanel({
     setPin(prev => prev.slice(0, -1));
   }, [pin.length]);
 
-  const handleBioAuth = React.useCallback(() => {
+  const handleBioAuth = React.useCallback(async () => {
     setError('');
-    setIsBioLoading(true);
+    const rnBiometrics = new ReactNativeBiometrics();
 
-    setTimeout(() => {
+    try {
+      // 1. 센서 가용성 확인
+      const { available, biometryType } = await rnBiometrics.isSensorAvailable();
+      if (!available || biometryType !== 'Biometrics') {
+        Alert.alert('오류', '이 기기에서 사용할 수 있는 지문 인식 센서가 없습니다.');
+        return;
+      }
+
+      setIsBioLoading(true);
+
+      // 2. 서버로부터 챌린지 받아오기
+      const challengeRes = await axiosInstance.get('/payments/auth/challenge');
+      const challenge = challengeRes.data.data.challenge;
+
+      // 3. 서명 생성
+      const { success, signature } = await rnBiometrics.createSignature({
+        promptMessage: '결제 승인을 위해 지문을 인식해주세요',
+        payload: challenge,
+      });
+
+      if (success && signature) {
+        // 4. 서버에 서명 전송하여 검증
+        const response = await axiosInstance.post(
+          `/payments/auth/verify?employeeId=${employeeId}`,
+          {
+            type: 'BIOMETRIC',
+            purpose: 'QR',
+            value: signature,
+            challenge: challenge
+          }
+        );
+
+        if (response.data?.data?.paymentAuthToken) {
+          setIsBioLoading(false);
+          onSuccess(response.data.data.paymentAuthToken);
+        } else {
+          throw new Error('Verification failed');
+        }
+      } else {
+        setIsBioLoading(false);
+      }
+    } catch (error: any) {
+      console.error('Payment Biometric Auth Error:', error);
       setIsBioLoading(false);
-      onSuccess(''); // Pass empty string or handle bio token accordingly later
-    }, 650);
-  }, [onSuccess]);
+      const errorMsg = error.response?.data?.message || '지문 인증에 실패했습니다. 다시 시도해 주세요.';
+      setError(errorMsg);
+    }
+  }, [onSuccess, employeeId]);
 
   const overlayStyle = {
     opacity: panelAnim.interpolate({
