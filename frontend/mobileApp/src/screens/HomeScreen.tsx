@@ -4,6 +4,7 @@ import Svg, { Circle } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import BottomNavigationBar from '../components/BottomNavigationBar';
 import TopHeroHeader from '../components/TopHeroHeader';
+import { TransactionItem as ApiTransactionItem } from '../services/paymentApi';
 
 type HomeScreenProps = {
   hasUnreadNotification: boolean;
@@ -11,19 +12,7 @@ type HomeScreenProps = {
   onPressScan: () => void;
 };
 
-type Transaction = {
-  id: string;
-  merchant: string;
-  category: string;
-  amount: string;
-};
-
-const transactions: Transaction[] = [
-  { id: '1', merchant: '(주) 웰스토리', category: '식대', amount: '-2,500' },
-  { id: '2', merchant: '태평소국밥', category: '식대', amount: '-9,000' },
-  { id: '3', merchant: '(주) 웰스토리', category: '식대', amount: '-2,500' },
-  { id: '4', merchant: '(주) 웰스토리', category: '식대', amount: '-2,500' },
-];
+// 모의 데이터 제거 - 실제 API 데이터를 props로 수신
 
 const burgerImage = require('../assets/icons/burger.png');
 const dailyLimitAmount = 15000;
@@ -96,7 +85,15 @@ function BalanceBurgerRing({
   );
 }
 
-function TransactionItem({ item }: { item: Transaction }) {
+// 실제 API TransactionItem을 화면에 표시
+function TransactionListItem({ item }: { item: ApiTransactionItem }) {
+  const time = new Date(item.approved_at).toLocaleTimeString('ko-KR', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
+  const amountStr = `-${item.amount.toLocaleString('ko-KR')}`;
+
   return (
     <View style={styles.transactionRow}>
       <View style={styles.transactionLeft}>
@@ -104,11 +101,11 @@ function TransactionItem({ item }: { item: Transaction }) {
           <Text style={styles.transactionIcon}>🍽️</Text>
         </View>
         <View>
-          <Text style={styles.transactionMerchant}>{item.merchant}</Text>
-          <Text style={styles.transactionCategory}>{item.category}</Text>
+          <Text style={styles.transactionMerchant} numberOfLines={1}>{item.merchant_name}</Text>
+          <Text style={styles.transactionCategory}>{item.category_name} {time}</Text>
         </View>
       </View>
-      <Text style={styles.transactionAmount}>{item.amount}</Text>
+      <Text style={styles.transactionAmount}>{amountStr}</Text>
     </View>
   );
 }
@@ -135,7 +132,15 @@ export default function HomeScreen({
   );
 }
 
-export function HomeCardsContent({ onPressAllView }: { onPressAllView?: () => void }) {
+export function HomeCardsContent({
+  onPressAllView,
+  recentTransactions = [],  // 실제 API 데이터 (App.tsx에서 pre-fetch하여 전달)
+}: {
+  onPressAllView?: () => void;
+  recentTransactions?: ApiTransactionItem[];
+}) {
+  // 최대 4개만 표시
+  const preview = recentTransactions.slice(0, 4);
   return (
     <>
       <View style={styles.balanceCardWrap}>
@@ -170,12 +175,18 @@ export function HomeCardsContent({ onPressAllView }: { onPressAllView?: () => vo
           </TouchableOpacity>
         </View>
 
-        {transactions.map((item, index) => (
-          <View key={item.id}>
-            {index > 0 ? <View style={styles.divider} /> : null}
-            <TransactionItem item={item} />
+        {preview.length === 0 ? (
+          <View style={styles.emptyRow}>
+            <Text style={styles.emptyText}>최근 결제 내역이 없습니다.</Text>
           </View>
-        ))}
+        ) : (
+          preview.map((item, index) => (
+            <View key={item.request_id}>
+              {index > 0 ? <View style={styles.divider} /> : null}
+              <TransactionListItem item={item} />
+            </View>
+          ))
+        )}
       </View>
     </>
   );
@@ -334,5 +345,13 @@ const styles = StyleSheet.create({
     color: '#344054',
     fontSize: 14,
     fontWeight: '500',
+  },
+  emptyRow: {
+    paddingVertical: 20,
+    alignItems: 'center',
+  },
+  emptyText: {
+    color: '#667085',
+    fontSize: 13,
   },
 });

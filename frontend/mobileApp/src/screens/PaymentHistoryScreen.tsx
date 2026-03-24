@@ -12,7 +12,7 @@
  * - userName("김싸피") 및 hasUnreadNotification도 API/Redux 연동 필요
  */
 
-import React, {useCallback, useEffect, useState} from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -22,7 +22,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import {useSafeAreaInsets} from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import BottomNavigationBar from '../components/BottomNavigationBar';
 import TopHeroHeader from '../components/TopHeroHeader';
 import {
@@ -48,6 +48,11 @@ type PaymentHistoryScreenProps = {
    * 직원 ID. 전달되지 않으면 기본값 1 사용.
    */
   employeeId?: number;
+  /**
+   * App.tsx에서 pre-fetch한 데이터 (전체보기 즉시 표시용)
+   * 제공되면 최초 로딩 없이 바로 목록이 표시됨
+   */
+  prefetchedData?: TransactionItem[];
   onPressScan?: () => void;
   onPressHome?: () => void;
   onPressMypage?: () => void;
@@ -112,8 +117,10 @@ function TransactionRow({
     hour12: false,
   });
 
-  // 대소문자 구분 없이 비교 (백엔드 응답값 형식에 무관하게 동작)
-  const isApproved = item.status?.toUpperCase() === 'APPROVED';
+  // 대소문자 구분 없이 비교하고, FDS(이상거래)가 감지되지 않았을 때만 승인으로 처리
+  // 백엔드 반영 전이라 값이 undefined일 수도 있으므로 !== true로 검사
+  const isApproved =
+    item.status?.toUpperCase() === 'COMPLETED' && item.is_fds_flagged !== true;
 
   return (
     <View style={styles.row}>
@@ -157,6 +164,7 @@ function TransactionRow({
 
 export default function PaymentHistoryScreen({
   employeeId,
+  prefetchedData,
   onPressScan,
   onPressHome,
   onPressMypage,
@@ -164,8 +172,14 @@ export default function PaymentHistoryScreen({
 }: PaymentHistoryScreenProps) {
   const safeAreaInsets = useSafeAreaInsets();
 
-  const [sections, setSections] = useState<DaySection[]>([]);
-  const [loading, setLoading] = useState(true);
+  // prefetchedData를 초기값으로 사용하면 진입 시 로딩 없이 즉시 표시됨
+  const [sections, setSections] = useState<DaySection[]>(
+    prefetchedData && prefetchedData.length > 0
+      ? groupByDate(prefetchedData)
+      : [],
+  );
+  // prefetchedData가 있으면 로딩 스피너 숨김 (이미 것이 표시되므로)
+  const [loading, setLoading] = useState(!prefetchedData || prefetchedData.length === 0);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -175,14 +189,16 @@ export default function PaymentHistoryScreen({
       try {
         if (isRefresh) {
           setRefreshing(true);
-        } else {
+        } else if (sections.length === 0) {
+          // prefetchedData가 없으면서 첫 로딩 시에만 스피너 표시
           setLoading(true);
         }
+        // 이미 데이터가 있으면 시각적 스피너 없이 백그라운드 갱신
         setError(null);
 
         // [TODO: JWT 구현 후] employeeId 파라미터 제거
         const res = await getPaymentHistory({
-          employeeId: employeeId ?? 1, // 없으면 1 디폴트
+          employeeId: employeeId ?? 1,
           page: 0,
           size: 50,
         });
@@ -195,12 +211,16 @@ export default function PaymentHistoryScreen({
         setRefreshing(false);
       }
     },
-    [employeeId],
+    [employeeId, sections.length],
   );
 
   useEffect(() => {
+    // App에서 넘겨받은 prefetchedData로 화면을 즉시 그린 후,
+    // 항상 백그라운드에서 최신 데이터를 한 번 더 불러옵니다.
+    // (sections가 이미 있으므로 로딩 스피너는 보이지 않고 조용히 갱신됩니다)
     fetchHistory();
-  }, [fetchHistory]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // 마운트 1회만 실행
 
   // FlatList 렌더 아이템: DaySection을 플랫하게 렌더링
   const flatData = sections.flatMap(section =>
@@ -242,7 +262,7 @@ export default function PaymentHistoryScreen({
       <TopHeroHeader
         safeTopInset={safeAreaInsets.top}
         hasUnreadNotification={false}
-        onPressNotification={onPressNotification ?? (() => {})}
+        onPressNotification={onPressNotification ?? (() => { })}
       />
 
       {/* 결제 내역 카드 */}
@@ -261,7 +281,7 @@ export default function PaymentHistoryScreen({
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.listContent}
             ItemSeparatorComponent={() => <View style={styles.divider} />}
-            renderItem={({item: row}) => (
+            renderItem={({ item: row }) => (
               <TransactionRow
                 item={row.item}
                 showDate={row.showDate}
@@ -332,7 +352,7 @@ const styles = StyleSheet.create({
     paddingBottom: 100,    // 하단 네비게이션 공간 확보
     // Figma shadow: 0 -2px 2px rgba(96,96,98,0.50)
     shadowColor: 'rgba(96,96,98,1)',
-    shadowOffset: {width: 0, height: -2},
+    shadowOffset: { width: 0, height: -2 },
     shadowOpacity: 0.5,
     shadowRadius: 2,
     elevation: 4,

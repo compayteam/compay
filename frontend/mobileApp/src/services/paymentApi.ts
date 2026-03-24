@@ -21,6 +21,8 @@ export type TransactionItem = {
   category_name: string;
   amount: number;
   status: string;
+  /** FDS(이상거래탐지) 플래그 여부. true이면 검토 필요 */
+  is_fds_flagged: boolean | null;
   corp_transaction_id: number | null;
   personal_transaction_id: number | null;
   approved_at: string; // ISO 8601 형식 (OffsetDateTime)

@@ -22,6 +22,7 @@ import LoginScreen from './src/screens/LoginScreen';
 import FirstLoginFlowScreen from './src/screens/FirstLoginFlowScreen';
 import { store } from './src/store';
 import { useAppSelector } from './src/store/hooks';
+import { getPaymentHistory, TransactionItem } from './src/services/paymentApi';
 
 // [TODO: JWT 구현 후] paymentHistory 등 각 화면에 employeeId 대신 토큰 사용
 type AppScreen = 'home' | 'qr' | 'paymentHistory';
@@ -65,6 +66,16 @@ function AppContent() {
   // paymentHistory 화면은 home↔qr 전환 시스템과 별개로 동작합니다.
   const payHistoryValue = React.useRef(new Animated.Value(0)).current;
 
+  // [TODO: JWT 구현 후] employeeId를 토큰에서 추출
+  const EMPLOYEE_ID = 1;
+  // 앱 로드 시 결제 내역 pre-fetch (홈 미리보기 + 전체보기 즉시 표시용)
+  const [prefetchedTransactions, setPrefetchedTransactions] = React.useState<TransactionItem[]>([]);
+  React.useEffect(() => {
+    getPaymentHistory({ employeeId: EMPLOYEE_ID, page: 0, size: 50 })
+      .then(res => setPrefetchedTransactions(res.content))
+      .catch(() => {}); // 홈 화면에 영향 없도록 에러 무시
+  }, []);
+
   const toggleNotification = React.useCallback(() => {
     setHasUnreadNotification(prev => !prev);
   }, []);
@@ -78,17 +89,11 @@ function AppContent() {
       setTargetScreen(target);
       setIsTransitioning(true);
 
-      // paymentHistory 전환은 독립된 Animated.Value 사용
+      // paymentHistory 전환은 애니메이션 없이 즐시 표시 (데이터 프리페치 됩뫀)
       if (target === 'paymentHistory' || currentScreen === 'paymentHistory') {
-        Animated.timing(payHistoryValue, {
-          toValue: target === 'paymentHistory' ? 1 : 0,
-          duration: 380,
-          easing: Easing.bezier(0.22, 0.72, 0.18, 1),
-          useNativeDriver: true,
-        }).start(() => {
-          setCurrentScreen(target);
-          setIsTransitioning(false);
-        });
+        setCurrentScreen(target);
+        setTargetScreen(target);
+        setIsTransitioning(false);
         return;
       }
 
@@ -103,7 +108,7 @@ function AppContent() {
         setIsTransitioning(false);
       });
     },
-    [currentScreen, isTransitioning, transitionValue, payHistoryValue],
+    [currentScreen, isTransitioning, transitionValue],
   );
 
   const isQrVisualActive = isTransitioning
@@ -281,6 +286,7 @@ function AppContent() {
         >
           <HomeCardsContent
             onPressAllView={() => animateToScreen('paymentHistory')}
+            recentTransactions={prefetchedTransactions}
           />
         </Animated.View>
 
@@ -324,33 +330,21 @@ function AppContent() {
         onSuccess={handleSecondFactorSuccess}
       />
 
-      {/* 결제 내역 화면: stage 최상위 full-screen 오버레이로 자연스러운 전환 */}
-      {(currentScreen === 'paymentHistory' || targetScreen === 'paymentHistory') && (
-        <Animated.View
-          pointerEvents={currentScreen === 'paymentHistory' && !isTransitioning ? 'auto' : 'none'}
-          style={[
-            styles.fullScreenOverlay,
-            {
-              transform: [
-                {
-                  translateX: payHistoryValue.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: [screenWidth, 0],
-                  }),
-                },
-              ],
-            },
-          ]}
+      {/* 결제 내역 화면: 데이터 프리페치되므로 애니 없이 즉시 표시 */}
+      {currentScreen === 'paymentHistory' && (
+        <View
+          style={styles.fullScreenOverlay}
         >
           <PaymentHistoryScreen
-            employeeId={1} // [TODO: JWT 구현 후 제거]
+            employeeId={EMPLOYEE_ID} // [TODO: JWT 구현 후 제거]
+            prefetchedData={prefetchedTransactions}
             onPressHome={() => animateToScreen('home')}
             onPressScan={() => {
               animateToScreen('home');
               setTimeout(() => openSecondFactor(), 400);
             }}
           />
-        </Animated.View>
+        </View>
       )}
     </View>
   );
