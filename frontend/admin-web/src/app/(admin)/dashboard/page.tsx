@@ -1,18 +1,67 @@
-import React from 'react';
+import { DashboardCharts } from '@/features/dashboard/ui/DashboardCharts';
+import { getDashboardSummary } from '@/services/statistics/dashboard-summary.service';
+import { getSpendingAnalytics } from '@/services/statistics/spending-analytics.service';
+import { getPaymentTrend } from '@/services/statistics/payment-trend.service';
+import { getCategoryStats } from '@/services/statistics/category-stats.service';
+import { getDepartmentStats } from '@/services/statistics/department-stats.service';
+import type { TrendInterval } from '@/services/statistics/types';
 
-/**
- * 대시보드 페이지 (플레이스홀더)
- * 사용자의 요청에 따라 현재는 빈 페이지로 유지합니다.
- * @returns {JSX.Element} 대시보드 플레이스홀더 뷰
- */
-export default function DashboardPage(): React.ReactNode {
+export const dynamic = 'force-dynamic';
+
+interface PageProps {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}
+
+export default async function DashboardPage({ searchParams }: PageProps) {
+  const unresolvedParams = await searchParams;
+  
+  const now = new Date();
+  
+  // Set default period: current month
+  const firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
+  const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+  
+  // Shift by timezone if needed, simple string format:
+  const offset = now.getTimezoneOffset() * 60000;
+  const toISODate = (date: Date) => new Date(date.getTime() - offset).toISOString().split('T')[0];
+
+  const defaultFrom = toISODate(firstDay);
+  const defaultTo = toISODate(lastDay);
+  
+  const from = (unresolvedParams.from as string) ?? defaultFrom;
+  const to = (unresolvedParams.to as string) ?? defaultTo;
+  const interval = ((unresolvedParams.interval as string) ?? 'DAY').toUpperCase() as TrendInterval;
+
+  const [
+    summary,
+    spendingAnalytics,
+    paymentTrend,
+    categoryStats,
+    departmentStats,
+  ] = await Promise.all([
+    getDashboardSummary({ from, to }),
+    getSpendingAnalytics({ from, to }),
+    getPaymentTrend({ from, to, interval, metric: 'AMOUNT' }),
+    getCategoryStats({ from, to, metric: 'AMOUNT', top: 5 }),
+    getDepartmentStats({ from, to, metric: 'AMOUNT', top: 6 }),
+  ]);
+
   return (
-    <div className="flex flex-col items-center justify-center min-h-[60vh] text-center">
-      <div className="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center text-4xl mb-4 grayscale">
-        📊
+    <div className="p-8">
+      <div className="mb-8">
+        <h1 className="text-2xl font-bold text-slate-900">Dashboard</h1>
       </div>
-      <h1 className="text-2xl font-bold text-gray-900 mb-2">Dashboard</h1>
-      <p className="text-gray-500">대시보드 기능은 준비 중입니다. 결제 내역 메뉴를 이용해 주세요.</p>
+      
+      <DashboardCharts
+        summary={summary}
+        spendingAnalytics={spendingAnalytics}
+        paymentTrend={paymentTrend}
+        categoryStats={categoryStats}
+        departmentStats={departmentStats}
+        from={from}
+        to={to}
+        interval={interval}
+      />
     </div>
   );
 }
