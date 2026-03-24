@@ -59,22 +59,27 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     }
 
     const sessionData = JSON.parse(redisStoredSessionStr);
+    const normalizedSessionData = {
+      ...sessionData,
+      adminId: Number(sessionData.adminId),
+      companyId: Number(sessionData.companyId),
+    };
 
     // 3. 새로운 AT, RT 발급 (RTR)
-    const newAccessToken = await signAccessToken(sessionData);
+    const newAccessToken = await signAccessToken(normalizedSessionData);
     const newJti = crypto.randomUUID();
     const newRefreshToken = await signRefreshToken(newJti);
 
     // 4. Redis 최신화 (기존 세션 삭제 및 새 세션 저장)
     await redis.del(`rt_session:${jti}`);
-    await redis.set(`rt_session:${newJti}`, JSON.stringify(sessionData), 'EX', 60 * 60 * 24 * 7); // 7일
+    await redis.set(`rt_session:${newJti}`, JSON.stringify(normalizedSessionData), 'EX', 60 * 60 * 24 * 7); // 7일
 
     // 5. 응답과 함께 새로운 쿠키 세팅
     const responseBody: RefreshResponse = {
       accessToken: newAccessToken,
-      adminId: sessionData.adminId,
-      name: sessionData.name,
-      email: sessionData.email,
+      adminId: normalizedSessionData.adminId,
+      name: normalizedSessionData.name,
+      email: normalizedSessionData.email,
     };
 
     const response = NextResponse.json(responseBody, { status: 200 });

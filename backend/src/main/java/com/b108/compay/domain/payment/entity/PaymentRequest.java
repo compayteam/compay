@@ -8,16 +8,18 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 import java.math.BigDecimal;
+import com.github.f4b6a3.tsid.TsidCreator;
+
+import org.springframework.data.domain.Persistable;
 
 @Entity
 @Table(name = "request")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class PaymentRequest {
+public class PaymentRequest implements Persistable<Long> {
 
     @Id
     @Column(name = "request_id")
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @Column(name = "employee_id", nullable = false)
@@ -55,5 +57,30 @@ public class PaymentRequest {
 
     public void complete() {
         this.status = RequestStatus.COMPLETED;
+    }
+
+    public void flagFds() {
+        this.isFdsFlagged = true;
+    }
+
+    @Transient
+    private boolean isNew = true;
+
+    @Override
+    public boolean isNew() {
+        return isNew;
+    }
+
+    @PrePersist
+    public void prePersist() {
+        if (this.id == null) {
+            this.id = TsidCreator.getTsid().toLong();
+        }
+        this.isNew = false;
+    }
+
+    @PostLoad
+    public void postLoad() {
+        this.isNew = false;
     }
 }

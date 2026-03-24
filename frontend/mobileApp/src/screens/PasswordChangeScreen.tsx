@@ -14,14 +14,21 @@ import {
   Animated,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { passwordChanged } from '../store/slices/authSlice';
+import { RootState } from '../store';
+import axiosInstance from '../api/axiosInstance';
 
 const logoImage = require('../assets/icons/logo.png');
 
-export default function PasswordChangeScreen() {
+interface PasswordChangeScreenProps {
+  onSuccess?: () => void;
+}
+
+export default function PasswordChangeScreen({ onSuccess }: PasswordChangeScreenProps = {}) {
   const insets = useSafeAreaInsets();
   const dispatch = useDispatch();
+  const { loginId, tempPassword } = useSelector((state: RootState) => state.auth);
 
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -49,7 +56,7 @@ export default function PasswordChangeScreen() {
     });
   }, [fadeAnim]);
 
-  const handleChangePassword = () => {
+  const handleChangePassword = async () => {
     if (!newPassword || !confirmPassword) {
       setErrorMsg('모든 필드를 입력해주세요.');
       return;
@@ -63,11 +70,27 @@ export default function PasswordChangeScreen() {
     setIsLoading(true);
     setErrorMsg('');
 
-    // Mock API call
-    setTimeout(() => {
+    try {
+      const response = await axiosInstance.put('/auth/first-password', {
+        loginId,
+        tempPassword,
+        newPassword,
+        newPasswordConfirm: confirmPassword,
+      });
+      console.log('Password Change Success:', response.data);
+      
       setIsLoading(false);
-      dispatch(passwordChanged());
-    }, 1000);
+      if (onSuccess) {
+        onSuccess();
+      } else {
+        dispatch(passwordChanged());
+      }
+    } catch (error: any) {
+      console.error(error);
+      setIsLoading(false);
+      const serverMsg = error.response?.data?.message || '비밀번호 변경에 실패했습니다.';
+      setErrorMsg(serverMsg);
+    }
   };
 
   return (
@@ -125,7 +148,7 @@ export default function PasswordChangeScreen() {
               {isLoading ? (
                 <ActivityIndicator color="#FFFFFF" />
               ) : (
-                <Text style={styles.submitButtonText}>변경 완료 및 시작</Text>
+                <Text style={styles.submitButtonText}>{onSuccess ? '다음' : '변경 완료 및 시작'}</Text>
               )}
             </TouchableOpacity>
           </View>

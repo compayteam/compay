@@ -51,7 +51,6 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       <div className="mb-8">
         <h1 className="text-2xl font-bold text-slate-900">Dashboard</h1>
       </div>
-      
       <DashboardCharts
         summary={summary}
         spendingAnalytics={spendingAnalytics}

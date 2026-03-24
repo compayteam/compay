@@ -93,8 +93,8 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
 
     // Redis에 저장할 실제 세션 데이터
     const payload = {
-      adminId: admin.admin_id,
-      companyId: admin.company_id,
+      adminId: Number(admin.admin_id),
+      companyId: Number(admin.company_id),
       name: admin.name,
       email: admin.email,
     };

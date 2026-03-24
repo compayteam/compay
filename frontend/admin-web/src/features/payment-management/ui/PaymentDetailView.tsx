@@ -19,7 +19,7 @@ export const PaymentDetailView = ({ data }: PaymentDetailViewProps): React.React
         <section className="bg-white rounded-2xl border border-gray-100 p-8 shadow-sm">
           <div className="flex justify-between items-start mb-8">
             <div>
-              <p className="text-sm font-bold text-blue-600 mb-1">Transaction #{data.transaction_id}</p>
+              <p className="text-sm font-bold text-blue-600 mb-1">거래 #{data.transaction_id}</p>
               <h2 className="text-3xl font-bold text-gray-900">{data.payment.amount.toLocaleString()} <span className="text-xl font-medium text-gray-500">{data.payment.currency}</span></h2>
             </div>
             <Badge variant={data.payment.status}>
@@ -37,7 +37,7 @@ export const PaymentDetailView = ({ data }: PaymentDetailViewProps): React.React
             <div>
               <p className="text-sm font-medium text-gray-400 mb-2">가맹점</p>
               <p className="text-gray-900 font-semibold">{data.merchant.merchant_name}</p>
-              <p className="text-xs text-gray-400 mt-1">MCC ID: {data.merchant.mcc_id}</p>
+              <p className="text-xs text-gray-400 mt-1">MCC 코드: {data.merchant.mcc_id}</p>
             </div>
           </div>
         </section>

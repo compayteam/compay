@@ -11,16 +11,18 @@ import {
   SafeAreaProvider,
   useSafeAreaInsets,
 } from 'react-native-safe-area-context';
-import { Provider } from 'react-redux';
+import { Provider, useDispatch } from 'react-redux';
 import BottomNavigationBar from './src/components/BottomNavigationBar';
 import QrSecondFactorPanel from './src/components/QrSecondFactorPanel';
 import TopHeroHeader from './src/components/TopHeroHeader';
 import { HomeCardsContent } from './src/screens/HomeScreen';
 import { QrCardsContent } from './src/screens/QrScreen';
 import LoginScreen from './src/screens/LoginScreen';
-import PasswordChangeScreen from './src/screens/PasswordChangeScreen';
+import FirstLoginFlowScreen from './src/screens/FirstLoginFlowScreen';
+import CardRegistrationScreen from './src/screens/CardRegistrationScreen';
 import { store } from './src/store';
 import { useAppSelector } from './src/store/hooks';
+import { cardRegistered } from './src/store/slices/authSlice';
 
 type AppScreen = 'home' | 'qr';
 
@@ -35,14 +37,19 @@ export default function App() {
 }
 
 function RootNavigator() {
-  const { isAuthenticated, isFirstLogin } = useAppSelector(state => state.auth);
+  const { isAuthenticated, isFirstLogin, hasRegisteredCard } = useAppSelector(state => state.auth);
+  const dispatch = useDispatch();
 
   if (!isAuthenticated) {
     return <LoginScreen />;
   }
 
   if (isFirstLogin) {
-    return <PasswordChangeScreen />;
+    return <FirstLoginFlowScreen />;
+  }
+
+  if (!hasRegisteredCard) {
+    return <CardRegistrationScreen onSuccess={() => dispatch(cardRegistered())} />;
   }
 
   return <AppContent />;
