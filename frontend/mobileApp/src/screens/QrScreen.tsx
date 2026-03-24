@@ -16,7 +16,17 @@ type QrScreenProps = {
 
 const walletImage = require('../assets/icons/wallet.png');
 
-function QrPaymentCard({ payload, isLoading }: { payload: string | null; isLoading: boolean }) {
+function QrPaymentCard({
+  payload,
+  isLoading,
+  balance,
+  categories = []
+}: {
+  payload: string | null;
+  isLoading: boolean;
+  balance: number | null;
+  categories?: any[];
+}) {
   return (
     <View style={styles.qrCard}>
       <View style={styles.qrImageWrap}>
@@ -25,7 +35,7 @@ function QrPaymentCard({ payload, isLoading }: { payload: string | null; isLoadi
         ) : payload ? (
           <QRCode
             value={payload}
-            size={220}
+            size={260}
             backgroundColor="transparent"
           />
         ) : (
@@ -41,11 +51,26 @@ function QrPaymentCard({ payload, isLoading }: { payload: string | null; isLoadi
         />
         <View>
           <Text style={styles.paymentLabel}>
-            포인트·머니 <Text style={styles.paymentSubLabel}>| 삼성 4044</Text>
+            총 보유 잔액 <Text style={styles.paymentSubLabel}>| 사내 복지포인트</Text>
           </Text>
-          <Text style={styles.paymentAmount}>48,188원 {'>'}</Text>
+          <Text style={styles.paymentAmount}>
+            {balance !== null ? `${balance.toLocaleString()}원` : '...'}
+          </Text>
         </View>
       </TouchableOpacity>
+
+      {categories.length > 0 && (
+        <View style={styles.categoryList}>
+          {categories.map((cat, index) => (
+            <View key={index} style={styles.categoryItem}>
+              <Text style={styles.categoryName}>{cat.category}</Text>
+              <Text style={styles.categoryBalance}>
+                {cat.remaining ? cat.remaining.toLocaleString() : '0'}원
+              </Text>
+            </View>
+          ))}
+        </View>
+      )}
     </View>
   );
 }
@@ -79,7 +104,26 @@ export default function QrScreen({
 export function QrCardsContent({ paymentAuthToken }: { paymentAuthToken?: string }) {
   const employeeId = useSelector((state: RootState) => state.auth.employeeId);
   const [qrPayload, setQrPayload] = useState<string | null>(null);
+  const [totalBalance, setTotalBalance] = useState<number | null>(null);
+  const [categories, setCategories] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+
+  // Fetch balance regardless of QR token
+  useEffect(() => {
+    if (!employeeId) return;
+
+    axiosInstance.get(`/cards/categories/balance?employeeId=${employeeId}`)
+      .then(res => {
+        const categories = res.data?.data?.categories || [];
+        let sum = 0;
+        for (const cat of categories) {
+          sum += cat.remaining || 0;
+        }
+        setCategories(categories);
+        setTotalBalance(sum);
+      })
+      .catch(err => console.error('Failed to fetch balance:', err));
+  }, [employeeId]);
 
   useEffect(() => {
     if (!paymentAuthToken || !employeeId) {
@@ -104,7 +148,7 @@ export function QrCardsContent({ paymentAuthToken }: { paymentAuthToken?: string
 
   return (
     <View style={styles.cardContainer}>
-      <QrPaymentCard payload={qrPayload} isLoading={isLoading} />
+      <QrPaymentCard payload={qrPayload} isLoading={isLoading} balance={totalBalance} categories={categories} />
     </View>
   );
 }
@@ -166,5 +210,28 @@ const styles = StyleSheet.create({
     fontSize: 28,
     fontWeight: '700',
     lineHeight: 32,
+  },
+  categoryList: {
+    marginTop: 16,
+    borderTopWidth: 1,
+    borderTopColor: '#ECF0F6',
+    paddingTop: 16,
+  },
+  categoryItem: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 10,
+    paddingHorizontal: 4,
+  },
+  categoryName: {
+    fontSize: 15,
+    color: '#5B6674',
+    fontWeight: '600',
+  },
+  categoryBalance: {
+    fontSize: 15,
+    color: '#1F2937',
+    fontWeight: '700',
   },
 });
