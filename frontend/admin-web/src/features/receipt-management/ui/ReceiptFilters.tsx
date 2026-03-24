@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Input } from '@/shared/ui/input/input';
-import { ReceiptStatus } from '../model/types';
+import { getReceiptStatusLabel, ReceiptStatus } from '../model/types';
 
 /**
  * 영수증 증빙 내역 조회를 위한 필터 컴포넌트.
@@ -74,9 +74,9 @@ export const ReceiptFilters = (): React.ReactNode => {
             className="flex h-10 w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 transition-all"
           >
             <option value="">전체 상태</option>
-            <option value="PENDING">대기중</option>
-            <option value="APPROVED">승인완료</option>
-            <option value="REJECTED">반려</option>
+            <option value="PENDING">{getReceiptStatusLabel('PENDING')}</option>
+            <option value="SUCCESS">{getReceiptStatusLabel('SUCCESS')}</option>
+            <option value="FAILED">{getReceiptStatusLabel('FAILED')}</option>
           </select>
         </div>
       </div>

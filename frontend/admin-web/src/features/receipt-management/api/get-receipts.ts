@@ -39,7 +39,7 @@ export async function getReceipts(filters: ReceiptFilters = {}): Promise<Receipt
   const response = await fetch(`${baseUrl}/api/v1/admin/receipts?${params.toString()}`, {
     method: 'GET',
     headers,
-    cache: 'no-store',
+    next: { revalidate: 5 },
   });
 
   if (!response.ok) {

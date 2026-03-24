@@ -11,7 +11,7 @@ import {
   SafeAreaProvider,
   useSafeAreaInsets,
 } from 'react-native-safe-area-context';
-import { Provider } from 'react-redux';
+import { Provider, useDispatch } from 'react-redux';
 import BottomNavigationBar from './src/components/BottomNavigationBar';
 import QrSecondFactorPanel from './src/components/QrSecondFactorPanel';
 import TopHeroHeader from './src/components/TopHeroHeader';
@@ -20,9 +20,12 @@ import PaymentHistoryScreen from './src/screens/PaymentHistoryScreen';
 import { QrCardsContent } from './src/screens/QrScreen';
 import LoginScreen from './src/screens/LoginScreen';
 import FirstLoginFlowScreen from './src/screens/FirstLoginFlowScreen';
+import CardRegistrationScreen from './src/screens/CardRegistrationScreen';
 import { store } from './src/store';
 import { useAppSelector } from './src/store/hooks';
 import { getPaymentHistory, TransactionItem } from './src/services/paymentApi';
+import { cardRegistered } from './src/store/slices/authSlice';
+
 
 // [TODO: JWT 구현 후] paymentHistory 등 각 화면에 employeeId 대신 토큰 사용
 type AppScreen = 'home' | 'qr' | 'paymentHistory';
@@ -38,7 +41,8 @@ export default function App() {
 }
 
 function RootNavigator() {
-  const { isAuthenticated, isFirstLogin } = useAppSelector(state => state.auth);
+  const { isAuthenticated, isFirstLogin, hasRegisteredCard } = useAppSelector(state => state.auth);
+  const dispatch = useDispatch();
 
   if (!isAuthenticated) {
     return <LoginScreen />;
@@ -46,6 +50,10 @@ function RootNavigator() {
 
   if (isFirstLogin) {
     return <FirstLoginFlowScreen />;
+  }
+
+  if (!hasRegisteredCard) {
+    return <CardRegistrationScreen onSuccess={() => dispatch(cardRegistered())} />;
   }
 
   return <AppContent />;

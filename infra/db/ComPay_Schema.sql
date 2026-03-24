@@ -157,7 +157,10 @@ CREATE TABLE IF NOT EXISTS receipt (
     receipt_date TIMESTAMP,
     ocr_raw_data JSONB,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    confirmed_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    confirmed_by BIGINT DEFAULT 0,
+    comment varchar(200)
 );
 
 CREATE TABLE IF NOT EXISTS spending_limit (
@@ -201,9 +204,6 @@ CREATE TABLE IF NOT EXISTS fds_log (
     severity fds_severity NOT NULL DEFAULT 'LOW',
     description TEXT,
     amount BIGINT NOT NULL,
-    is_reviewed BOOLEAN NOT NULL DEFAULT FALSE,
-    reviewed_by BIGINT,
-    reviewed_at TIMESTAMP,
     location_latitude DECIMAL(10, 7),
     location_longitude DECIMAL(10, 7),
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP

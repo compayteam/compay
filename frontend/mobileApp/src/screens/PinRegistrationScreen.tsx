@@ -1,7 +1,10 @@
 import React, { useState, useRef } from 'react';
-import { View, Text, StyleSheet, Animated, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, Animated, ActivityIndicator, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSelector } from 'react-redux';
+import { RootState } from '../store';
 import SecureKeypad from '../components/SecureKeypad';
+import axiosInstance from '../api/axiosInstance';
 
 interface PinRegistrationScreenProps {
   onSuccess: () => void;
@@ -9,6 +12,7 @@ interface PinRegistrationScreenProps {
 
 export default function PinRegistrationScreen({ onSuccess }: PinRegistrationScreenProps) {
   const insets = useSafeAreaInsets();
+  const employeeId = useSelector((state: RootState) => state.auth.employeeId);
 
   const [phase, setPhase] = useState<'create' | 'confirm'>('create');
   const [pin, setPin] = useState('');
@@ -48,7 +52,7 @@ export default function PinRegistrationScreen({ onSuccess }: PinRegistrationScre
         setConfirmPin(newConfirm);
         if (newConfirm.length === 6) {
           if (pin === newConfirm) {
-            handleRegister();
+            handleRegister(newConfirm);
           } else {
             setErrorMsg('비밀번호가 일치하지 않습니다.');
             triggerShake();
@@ -73,12 +77,30 @@ export default function PinRegistrationScreen({ onSuccess }: PinRegistrationScre
     }
   };
 
-  const handleRegister = () => {
+  const handleRegister = async (finalPin: string) => {
     setIsLoading(true);
-    setTimeout(() => {
+    setErrorMsg('');
+
+    try {
+      const response = await axiosInstance.post(`/auth/passkeys/pin?employeeId=${employeeId}`, {
+        type: 'PIN',
+        value: finalPin,
+      });
+
+      console.log('API Registration Success:', response.data);
       setIsLoading(false);
       onSuccess();
-    }, 800);
+
+    } catch (error: any) {
+      console.error(error.response?.data || error.message);
+      setIsLoading(false);
+      
+      // 백엔드에서 내려준 에러 메시지가 있다면 그걸 보여주고, 아니면 기본 메시지
+      const serverMsg = error.response?.data?.message || '서버와 통신 중 문제가 발생했습니다.';
+      setErrorMsg(serverMsg);
+      
+      triggerShake();
+    }
   };
 
   const currentPin = phase === 'create' ? pin : confirmPin;

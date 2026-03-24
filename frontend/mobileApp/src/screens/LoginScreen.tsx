@@ -15,6 +15,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDispatch } from 'react-redux';
 import { loginSuccess } from '../store/slices/authSlice';
+import axiosInstance from '../api/axiosInstance';
 
 const logoImage = require('../assets/icons/logo.png');
 
@@ -22,32 +23,47 @@ export default function LoginScreen() {
   const insets = useSafeAreaInsets();
   const dispatch = useDispatch();
 
-  const [employeeId, setEmployeeId] = useState('');
+  const [loginIdStr, setLoginIdStr] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
-  const handleLogin = () => {
-    if (!employeeId || !password) {
-      setErrorMsg('사번과 비밀번호를 모두 입력해주세요.');
+  const handleLogin = async () => {
+    if (!loginIdStr || !password) {
+      setErrorMsg('아이디와 비밀번호를 모두 입력해주세요.');
       return;
     }
 
     setIsLoading(true);
     setErrorMsg('');
 
-    // Mock API call
-    setTimeout(() => {
+    try {
+      const response = await axiosInstance.post('/auth/login', {
+        loginId: loginIdStr,
+        password: password,
+      });
+
+      // Spring ApiResponse<LoginResponseDto> 형식에 맞춤
+      // response.data 가 ApiResponse 이고, 그 안의 data 필드가 LoginResponseDto
+      const result = response.data.data;
+
       setIsLoading(false);
-      const isFirst = password !== 'new';
       dispatch(
         loginSuccess({
-          employeeId,
-          accessToken: 'dummy_access_token',
-          isFirstLogin: isFirst,
+          employeeId: result.employee.employeeId.toString(),
+          loginId: result.employee.loginId,
+          accessToken: result.accessToken,
+          isFirstLogin: result.employee.isFirstLogin,
+          hasRegisteredCard: result.employee.hasRegisteredCard, // 카드 보유 여부 추가
+          tempPassword: password, // 최초 로그인 비밀번호 변경 API에 사용할 용도로 임시 저장
         })
       );
-    }, 1000);
+    } catch (error: any) {
+      console.error(error);
+      setIsLoading(false);
+      const serverMsg = error.response?.data?.message || '로그인에 실패했습니다. 아이디와 비밀번호를 확인해주세요.';
+      setErrorMsg(serverMsg);
+    }
   };
 
   return (
@@ -70,9 +86,9 @@ export default function LoginScreen() {
                 style={styles.input}
                 placeholder="아이디를 입력하세요"
                 placeholderTextColor="#A0A0A0"
-                value={employeeId}
+                value={loginIdStr}
                 onChangeText={(text) => {
-                  setEmployeeId(text);
+                  setLoginIdStr(text);
                   setErrorMsg('');
                 }}
                 autoCapitalize="none"

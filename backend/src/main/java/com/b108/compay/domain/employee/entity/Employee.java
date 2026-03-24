@@ -69,10 +69,9 @@ public class Employee {
     }
 
     /**
-     * 비밀번호 업데이트 및 최초 로그인 상태 해제
+     * 비밀번호 업데이트
      */
     public void updatePassword(String newPasswordHash) {
         this.passwordHash = newPasswordHash;
-        this.isFirstLogin = false;
     }
 }

@@ -4,6 +4,7 @@ import com.b108.compay.domain.auth.dto.ChangePasswordRequestDto;
 import com.b108.compay.domain.auth.dto.ChangePasswordResponseDto;
 import com.b108.compay.domain.auth.dto.LoginRequestDto;
 import com.b108.compay.domain.auth.dto.LoginResponseDto;
+import com.b108.compay.domain.card.repository.CardRepository;
 import com.b108.compay.domain.employee.entity.Employee;
 import com.b108.compay.domain.employee.repository.EmployeeRepository;
 import com.b108.compay.global.exception.CustomException;
@@ -21,6 +22,7 @@ public class AuthService {
 
     private final EmployeeRepository employeeRepository;
     private final PasswordEncoder passwordEncoder;
+    private final CardRepository cardRepository;
 
     public LoginResponseDto login(LoginRequestDto request) {
         Employee employee = employeeRepository.findByLoginId(request.getLoginId())
@@ -34,6 +36,8 @@ public class AuthService {
             throw new CustomException(ErrorCode.ACCOUNT_BLOCKED);
         }
 
+        boolean hasRegisteredCard = !cardRepository.findByEmployeeIdAndDepartmentIdIsNull(employee.getEmployeeId()).isEmpty();
+
         LoginResponseDto.EmployeeDto employeeDto = LoginResponseDto.EmployeeDto.builder()
                 .employeeId(employee.getEmployeeId())
                 .companyId(employee.getCompanyId())
@@ -45,6 +49,7 @@ public class AuthService {
                 .role("EMPLOYEE")
                 .isFirstLogin(employee.getIsFirstLogin())
                 .isBlocked(employee.getIsBlocked())
+                .hasRegisteredCard(hasRegisteredCard)
                 .build();
 
         return LoginResponseDto.builder()
