@@ -12,6 +12,7 @@ import {
 import { useSelector } from 'react-redux';
 import { RootState } from '../store';
 import axiosInstance from '../api/axiosInstance';
+import SecureKeypad from './SecureKeypad';
 
 type AuthMethod = 'pin' | 'fingerprint';
 
@@ -42,20 +43,6 @@ function PinDot({ filled, shakeAnim }: { filled: boolean; shakeAnim?: Animated.V
   );
 }
 
-function NumberKey({
-  label,
-  onPress,
-}: {
-  label: string;
-  onPress: () => void;
-}) {
-  return (
-    <TouchableOpacity activeOpacity={0.85} onPress={onPress} style={styles.key}>
-      <Text style={styles.keyText}>{label}</Text>
-    </TouchableOpacity>
-  );
-}
-
 export default function QrSecondFactorPanel({
   visible,
   onClose,
@@ -67,6 +54,7 @@ export default function QrSecondFactorPanel({
   const [pin, setPin] = React.useState('');
   const [error, setError] = React.useState('');
   const [isBioLoading, setIsBioLoading] = React.useState(false);
+  const [keypadResetTrigger, setKeypadResetTrigger] = React.useState(0);
 
   React.useEffect(() => {
     Animated.timing(panelAnim, {
@@ -81,6 +69,7 @@ export default function QrSecondFactorPanel({
       setPin('');
       setError('');
       setIsBioLoading(false);
+      setKeypadResetTrigger(prev => prev + 1);
     }
   }, [panelAnim, visible]);
 
@@ -124,6 +113,7 @@ export default function QrSecondFactorPanel({
         const errorMsg = error.response?.data?.message || 'PIN 번호가 올바르지 않습니다. 다시 입력해 주세요.';
         setError(errorMsg);
         setPin('');
+        setKeypadResetTrigger(prev => prev + 1);
       }
     },
     [onSuccess, pinShakeAnim, employeeId],
@@ -246,17 +236,14 @@ export default function QrSecondFactorPanel({
 
             {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
-            <View style={styles.keypad}>
-              {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(value => (
-                <NumberKey
-                  key={`key-${value}`}
-                  label={value}
-                  onPress={() => handlePinPress(value)}
-                />
-              ))}
-              <View style={styles.keyPlaceholder} />
-              <NumberKey label="0" onPress={() => handlePinPress('0')} />
-              <NumberKey label="삭제" onPress={handlePinDelete} />
+            <View style={styles.keypadWrapper}>
+              <SecureKeypad
+                onKeyPress={handlePinPress}
+                onBackspace={handlePinDelete}
+                shuffle={true}
+                resetTrigger={keypadResetTrigger}
+                theme="light"
+              />
             </View>
 
           </View>
@@ -393,39 +380,9 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontWeight: '600',
   },
-  keypad: {
-    marginTop: 20,
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-  },
-  key: {
-    width: '31%',
-    height: 56,
-    borderRadius: 16,
-    backgroundColor: '#F4F6FA',
-    borderWidth: 1,
-    borderColor: '#ECF0F6',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 10,
-  },
-  keyText: {
-    color: '#1F2937',
-    fontSize: 20,
-    fontWeight: '800',
-  },
-  keyPlaceholder: {
-    width: '31%',
-    height: 56,
-    marginBottom: 10,
-  },
-  demoPinText: {
-    marginTop: 8,
-    textAlign: 'center',
-    color: '#97A1B1',
-    fontSize: 12,
-    fontWeight: '600',
+  keypadWrapper: {
+    marginTop: 40,
+    marginHorizontal: -10,
   },
   bioSection: {
     marginTop: 20,
