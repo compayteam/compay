@@ -24,10 +24,10 @@ public class CardController {
     @PostMapping("/personal")
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<CardRegisterResponseDto> registerPersonalCard(
-            // JWT 구현 후 → Authentication authentication
-            @RequestParam("employeeId") Long employeeId, // JWT 구현 후 → 지우기
+            // [TODO: JWT 구현 후] 아래 주석 해제 파라미터(@RequestParam("employeeId")) 삭제
+            @RequestParam("employeeId") Long employeeId,
             @Valid @RequestBody CardRegisterRequestDto request) {
-        // TODO: JWT 구현 후 수정
+        // [TODO: JWT 구현 후] 주석 해제
         // Long employeeId = Long.parseLong(authentication.getName());
 
         CardRegisterResponseDto response = cardService.registerPersonalCard(employeeId, request);
@@ -37,10 +37,10 @@ public class CardController {
     @Operation(summary = "개인 카드 조회", description = "등록된 개인 카드 목록을 조회합니다. 카드번호는 마스킹 처리되어 반환됩니다.")
     @GetMapping("/personal")
     public ApiResponse<CardListResponseDto> getPersonalCards(
-            // JWT 구현 후 → Authentication authentication
-            @RequestParam("employeeId") Long employeeId // JWT 구현 후 → 지우기
+            // [TODO: JWT 구현 후] 아래 주석 해제 파라미터(@RequestParam("employeeId")) 삭제
+            @RequestParam("employeeId") Long employeeId
     ) {
-        // TODO: JWT 구현 후 수정
+        // [TODO: JWT 구현 후] 주석 해제
         // Long employeeId = Long.parseLong(authentication.getName());
 
         CardListResponseDto response = cardService.getPersonalCards(employeeId);
