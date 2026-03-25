@@ -7,9 +7,10 @@
  *   employeeId 파라미터를 제거해야 합니다.
  */
 
+import env from '../config/env';
+
 // 백엔드 서버 기본 URL
-// [TODO: 환경변수 또는 config 파일로 분리 권장]
-const BASE_URL = 'http://192.168.0.2:8081'; // 백엔드 서버 내부망 IP (Android 에뮬레이터에서 접근 가능)
+const BASE_URL = env.API_BASE_URL;
 
 // ─────────────────────────────────────────────────
 // 타입 정의: 백엔드 DTO 매핑
@@ -79,7 +80,7 @@ export async function getPaymentHistory(
     query.set('categoryId', String(params.categoryId));
   }
 
-  const response = await fetch(`${BASE_URL}/api/v2/payments/?${query.toString()}`);
+  const response = await fetch(`${BASE_URL}/payments/?${query.toString()}`);
 
   if (!response.ok) {
     throw new Error(`결제 내역 조회 실패: ${response.status} ${response.statusText}`);
@@ -142,7 +143,7 @@ export async function getPaymentDetail(
     employeeId: String(employeeId),
   });
 
-  const response = await fetch(`${BASE_URL}/api/v2/payments/${idsParam}?${query.toString()}`);
+  const response = await fetch(`${BASE_URL}/payments/${idsParam}?${query.toString()}`);
 
   if (!response.ok) {
     throw new Error(`결제 상세 내역 조회 실패: ${response.status} ${response.statusText}`);
