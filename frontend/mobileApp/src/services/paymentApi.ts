@@ -7,9 +7,10 @@
  *   employeeId 파라미터를 제거해야 합니다.
  */
 
+import env from '../config/env';
+
 // 백엔드 서버 기본 URL
-// [TODO: 환경변수 또는 config 파일로 분리 권장]
-const BASE_URL = 'http://192.168.0.2:8081'; // 백엔드 서버 내부망 IP (Android 에뮬레이터에서 접근 가능)
+const BASE_URL = env.API_BASE_URL;
 
 // ─────────────────────────────────────────────────
 // 타입 정의: 백엔드 DTO 매핑
@@ -79,7 +80,7 @@ export async function getPaymentHistory(
     query.set('categoryId', String(params.categoryId));
   }
 
-  const response = await fetch(`${BASE_URL}/api/v2/payments/?${query.toString()}`);
+  const response = await fetch(`${BASE_URL}/payments/?${query.toString()}`);
 
   if (!response.ok) {
     throw new Error(`결제 내역 조회 실패: ${response.status} ${response.statusText}`);
@@ -89,4 +90,65 @@ export async function getPaymentHistory(
 
   // ApiResponse<PaymentHistoryListResponseDto> 형식에서 data 필드 추출
   return json.data as PaymentHistoryListResponse;
+}
+
+// ─────────────────────────────────────────────────
+// 결제 내역 상세 조회
+// GET /api/v2/payments/{transactionIds}
+// ─────────────────────────────────────────────────
+
+export type PaymentDetailResponse = {
+  request_id: number;
+  merchant: {
+    merchant_id: number;
+    merchant_name: string;
+    mcc_id: number;
+  };
+  payments: Array<{
+    transaction_id: number;
+    amount: number;
+    currency: string;
+    status: string;
+    payment_method: string;
+    approved_at: string;
+    is_personal?: boolean;
+  }>;
+  employee: {
+    employee_id: number;
+    name: string;
+    department: string;
+  };
+  receipt: {
+    receipt_id: number;
+    items: any;
+  } | null;
+};
+
+export async function getPaymentDetail(
+  transactionIds: number[],
+  employeeId: number = 1 // [TODO: JWT 구현 후] 현재는 하드코딩
+): Promise<PaymentDetailResponse> {
+  // [TODO: JWT 기반 인증 적용 시 변경 사항]
+  // 1. 파라미터에서 employeeId를 제거하고(백엔드에서도 제거), 토큰을 Authorization 헤더에 실어 보냅니다.
+  // 2. Redux Store나 AsyncStorage에서 토큰을 가져오는 방식 예시:
+  //    import { store } from '../store';
+  //    const token = store.getState().auth.accessToken;
+  //    // 또는 const token = await AsyncStorage.getItem('accessToken');
+  //
+  //    const headers = { Authorization: `Bearer ${token}` };
+  //    const response = await fetch(`${BASE_URL}/api/v2/payments/${idsParam}`, { headers });
+
+  const idsParam = transactionIds.join(',');
+  const query = new URLSearchParams({
+    employeeId: String(employeeId),
+  });
+
+  const response = await fetch(`${BASE_URL}/payments/${idsParam}?${query.toString()}`);
+
+  if (!response.ok) {
+    throw new Error(`결제 상세 내역 조회 실패: ${response.status} ${response.statusText}`);
+  }
+
+  const json = await response.json();
+  return json.data as PaymentDetailResponse;
 }

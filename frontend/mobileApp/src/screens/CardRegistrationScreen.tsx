@@ -26,6 +26,7 @@ export default function CardRegistrationScreen({ onSuccess }: CardRegistrationSc
 
   const [focusedField, setFocusedField] = useState<FieldType>('cardNumber');
   const [isSecureKeyboardVisible, setIsSecureKeyboardVisible] = useState(false);
+  const [keypadResetTrigger, setKeypadResetTrigger] = useState(0);
 
   const [cardNumber, setCardNumber] = useState('');
   const [expiry, setExpiry] = useState('');
@@ -48,13 +49,19 @@ export default function CardRegistrationScreen({ onSuccess }: CardRegistrationSc
     return () => clearTimeout(timeout);
   }, []);
 
-  // 보안 키패드가 켜지거나, cvc/password로 넘어갈 때 자동으로 아래로 스크롤
+  // 보안 키패드가 켜지거나, cvc/password로 넘어갈 때 자동으로 아래로 스크롤 및 키패드 셔플
   useEffect(() => {
     if (focusedField === 'cvc' || focusedField === 'password') {
       const timeout = setTimeout(() => {
         scrollViewRef.current?.scrollToEnd({ animated: true });
       }, 150);
       return () => clearTimeout(timeout);
+    }
+  }, [focusedField, isSecureKeyboardVisible]);
+
+  useEffect(() => {
+    if (isSecureKeyboardVisible) {
+      setKeypadResetTrigger(prev => prev + 1);
     }
   }, [focusedField, isSecureKeyboardVisible]);
 
@@ -278,6 +285,7 @@ export default function CardRegistrationScreen({ onSuccess }: CardRegistrationSc
           onKeyPress={handleSecureKeyPress}
           onBackspace={handleSecureBackspace}
           shuffle={true}
+          resetTrigger={keypadResetTrigger}
         />
       )}
     </View>

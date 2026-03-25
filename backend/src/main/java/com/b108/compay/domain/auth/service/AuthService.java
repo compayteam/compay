@@ -36,6 +36,13 @@ public class AuthService {
             throw new CustomException(ErrorCode.ACCOUNT_BLOCKED);
         }
 
+        return generateLoginResponse(employee.getEmployeeId());
+    }
+
+    public LoginResponseDto generateLoginResponse(Long employeeId) {
+        Employee employee = employeeRepository.findById(employeeId)
+                .orElseThrow(() -> new CustomException(ErrorCode.EMPLOYEE_NOT_FOUND));
+
         boolean hasRegisteredCard = !cardRepository.findByEmployeeIdAndDepartmentIdIsNull(employee.getEmployeeId()).isEmpty();
 
         LoginResponseDto.EmployeeDto employeeDto = LoginResponseDto.EmployeeDto.builder()

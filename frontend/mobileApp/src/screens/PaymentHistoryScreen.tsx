@@ -25,6 +25,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import BottomNavigationBar from '../components/BottomNavigationBar';
 import TopHeroHeader from '../components/TopHeroHeader';
+import PaymentDetailModal from '../components/PaymentDetailModal';
 import {
   getPaymentHistory,
   TransactionItem,
@@ -106,10 +107,12 @@ function TransactionRow({
   item,
   showDate,
   dateLabel,
+  onPress,
 }: {
   item: TransactionItem;
   showDate: boolean;
   dateLabel: string;
+  onPress: (item: TransactionItem) => void;
 }) {
   const time = new Date(item.approved_at).toLocaleTimeString('ko-KR', {
     hour: '2-digit',
@@ -123,7 +126,11 @@ function TransactionRow({
     item.status?.toUpperCase() === 'COMPLETED' && item.is_fds_flagged !== true;
 
   return (
-    <View style={styles.row}>
+    <TouchableOpacity
+      style={styles.row}
+      activeOpacity={0.7}
+      onPress={() => onPress(item)}
+    >
       {/* 날짜: 날짜 그룹에서 첫 번째 아이템만 표시 */}
       <Text style={styles.dateText}>{showDate ? dateLabel : ''}</Text>
 
@@ -154,7 +161,7 @@ function TransactionRow({
           {isApproved ? '승인' : '검토'}
         </Text>
       </TouchableOpacity>
-    </View>
+    </TouchableOpacity>
   );
 }
 
@@ -182,6 +189,22 @@ export default function PaymentHistoryScreen({
   const [loading, setLoading] = useState(!prefetchedData || prefetchedData.length === 0);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // 모달 상태
+  const [modalVisible, setModalVisible] = useState(false);
+  const [selectedTransactionIds, setSelectedTransactionIds] = useState<number[] | null>(null);
+
+  const handleRowPress = (item: TransactionItem) => {
+    // null이 아닌 트랜잭션 ID 모으기
+    const ids: number[] = [];
+    if (item.corp_transaction_id) ids.push(item.corp_transaction_id);
+    if (item.personal_transaction_id) ids.push(item.personal_transaction_id);
+
+    if (ids.length > 0) {
+      setSelectedTransactionIds(ids);
+      setModalVisible(true);
+    }
+  };
 
   // 결제 내역 불러오기
   const fetchHistory = useCallback(
@@ -286,6 +309,7 @@ export default function PaymentHistoryScreen({
                 item={row.item}
                 showDate={row.showDate}
                 dateLabel={row.dateLabel}
+                onPress={handleRowPress}
               />
             )}
             refreshControl={
@@ -306,6 +330,13 @@ export default function PaymentHistoryScreen({
         onPressScan={onPressScan}
         onPressHome={onPressHome}
         onPressMypage={onPressMypage}
+      />
+
+      {/* 결제 상세 모달 */}
+      <PaymentDetailModal
+        visible={modalVisible}
+        transactionIds={selectedTransactionIds}
+        onClose={() => setModalVisible(false)}
       />
     </View>
   );

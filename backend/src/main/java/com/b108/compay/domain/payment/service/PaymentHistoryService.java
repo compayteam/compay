@@ -99,6 +99,7 @@ public class PaymentHistoryService {
                 .status(p.getStatus())
                 .paymentMethod("QR") // 임시 고정
                 .approvedAt(p.getApprovedAt() != null ? p.getApprovedAt().atOffset(ZoneOffset.UTC) : null)
+                .isPersonal(p.getIsPersonal())
                 .build()).collect(Collectors.toList());
 
         ObjectMapper mapper = new ObjectMapper();

@@ -6,6 +6,7 @@ interface SecureKeypadProps {
   onBackspace: () => void;
   shuffle?: boolean; // 숫자를 랜덤으로 섞을지 여부
   resetTrigger?: number; // 외부에서 패드를 다시 섞고 싶을 때 사용하는 트리거
+  theme?: 'blue' | 'light';
 }
 
 // 배열을 무작위로 섞는 함수 (Fisher-Yates 알고리즘)
@@ -22,7 +23,8 @@ export default function SecureKeypad({
   onKeyPress,
   onBackspace,
   shuffle = true,
-  resetTrigger = 0
+  resetTrigger = 0,
+  theme = 'blue'
 }: SecureKeypadProps) {
   const [keys, setKeys] = useState<string[]>([]);
 
@@ -52,8 +54,10 @@ export default function SecureKeypad({
     }
   };
 
+  const isLight = theme === 'light';
+
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, isLight && styles.containerLight]}>
       {keys.map((key, index) => (
         <TouchableOpacity
           key={index}
@@ -63,9 +67,9 @@ export default function SecureKeypad({
           activeOpacity={0.6}
         >
           {key === 'backspace' ? (
-            <Text style={styles.specialKeyText}>⌫</Text>
+            <Text style={[styles.specialKeyText, isLight && styles.specialKeyTextLight]}>⌫</Text>
           ) : key === '' ? null : (
-            <Text style={styles.keyText}>{key}</Text>
+            <Text style={[styles.keyText, isLight && styles.keyTextLight]}>{key}</Text>
           )}
         </TouchableOpacity>
       ))}
@@ -74,8 +78,6 @@ export default function SecureKeypad({
 }
 
 const { width } = Dimensions.get('window');
-// 한 줄에 3개씩 배치되도록 너비 분할
-const keyWidth = width / 3;
 
 const styles = StyleSheet.create({
   container: {
@@ -86,8 +88,13 @@ const styles = StyleSheet.create({
     paddingTop: 16,
     paddingBottom: 24,
   },
+  containerLight: {
+    backgroundColor: 'transparent',
+    paddingTop: 8,
+    paddingBottom: 8,
+  },
   keyButton: {
-    width: keyWidth,
+    width: '33.33%',
     height: 60,
     justifyContent: 'center',
     alignItems: 'center',
@@ -97,9 +104,15 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     color: '#FFFFFF',
   },
+  keyTextLight: {
+    color: '#101828',
+  },
   specialKeyText: {
     fontSize: 22,
     fontWeight: '500',
     color: '#E0E7FF',
+  },
+  specialKeyTextLight: {
+    color: '#475467',
   },
 });

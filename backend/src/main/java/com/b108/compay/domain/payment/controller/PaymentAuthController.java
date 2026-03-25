@@ -1,5 +1,6 @@
 package com.b108.compay.domain.payment.controller;
 
+import com.b108.compay.domain.passkey.dto.BiometricChallengeResponseDto;
 import com.b108.compay.domain.payment.dto.PaymentAuthRequestDto;
 import com.b108.compay.domain.payment.dto.PaymentAuthResponseDto;
 import com.b108.compay.domain.payment.service.PaymentAuthService;
@@ -20,7 +21,7 @@ public class PaymentAuthController {
 
     private final PaymentAuthService paymentAuthService;
 
-    @Operation(summary = "결제 2차 인증", description = "PIN 또는 생체 인증으로 결제 인증 토큰을 발급합니다.")
+    @Operation(summary = "결제 2차 인증", description = "PIN 또는 생체 인증으로 결제 인증 토큰을 발급합니다. 생체 인증의 경우 value 필드에 서명을, challenge 필드에 서버로부터 받은 챌린지를 담아주세요.")
     @PostMapping("/verify")
     public ApiResponse<PaymentAuthResponseDto> verify(
             // JWT 구현 후 → Authentication authentication
@@ -35,5 +36,12 @@ public class PaymentAuthController {
         };
 
         return ApiResponse.success("결제 인증에 성공했습니다.", response);
+    }
+
+    @Operation(summary = "결제 생체 인증용 챌린지 생성", description = "결제 생체 인증 서명을 위한 챌린지 텍스트를 생성합니다.")
+    @GetMapping("/challenge")
+    public ApiResponse<BiometricChallengeResponseDto> generateChallenge() {
+        String challenge = paymentAuthService.generateChallenge();
+        return ApiResponse.success("챌린지가 생성되었습니다.", new BiometricChallengeResponseDto(challenge));
     }
 }
