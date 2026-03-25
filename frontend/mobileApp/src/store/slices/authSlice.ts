@@ -8,6 +8,7 @@ interface AuthState {
   employeeId: string | null;
   loginId: string | null;
   tempPassword?: string | null;
+  isBiometricEnabled: boolean;
 }
 
 const initialState: AuthState = {
@@ -18,6 +19,7 @@ const initialState: AuthState = {
   employeeId: null,
   loginId: null,
   tempPassword: null,
+  isBiometricEnabled: false,
 };
 
 const authSlice = createSlice({
@@ -57,9 +59,12 @@ const authSlice = createSlice({
     cardRegistered(state) {
       state.hasRegisteredCard = true;
     },
+    setBiometricEnabled(state, action: PayloadAction<boolean>) {
+      state.isBiometricEnabled = action.payload;
+    },
   },
 });
 
-export const { loginSuccess, logout, passwordChanged, cardRegistered } = authSlice.actions;
+export const { loginSuccess, logout, passwordChanged, cardRegistered, setBiometricEnabled } = authSlice.actions;
 
 export default authSlice.reducer;

@@ -60,7 +60,7 @@ export default function QrSecondFactorPanel({
   const [keysExist, setKeysExist] = React.useState(false);
   const [isBioAvailable, setIsBioAvailable] = React.useState(false);
 
-  const employeeId = useSelector((state: RootState) => state.auth.employeeId);
+  const { employeeId, isBiometricEnabled } = useSelector((state: RootState) => state.auth);
 
   const checkBiometricStatus = React.useCallback(async () => {
     try {
@@ -81,13 +81,13 @@ export default function QrSecondFactorPanel({
     }).start();
 
     if (visible) {
-      setMethod('pin');
+      setMethod(isBiometricEnabled ? 'fingerprint' : 'pin');
       setPin('');
       setError('');
       setIsBioLoading(false);
       setKeypadResetTrigger(prev => prev + 1);
     }
-  }, [panelAnim, visible]);
+  }, [panelAnim, visible, isBiometricEnabled]);
 
   React.useEffect(() => {
     if (visible && method === 'fingerprint') {
@@ -242,6 +242,16 @@ export default function QrSecondFactorPanel({
     }
   }, [onSuccess, employeeId, isBioAvailable, keysExist, handleBioRegister]);
 
+  React.useEffect(() => {
+    if (visible && isBiometricEnabled && method === 'fingerprint' && keysExist) {
+      // 약간의 딜레이를 주어 패널 애니메이션과 겹치지 않게 함
+      const timer = setTimeout(() => {
+        handleBioAuth();
+      }, 350);
+      return () => clearTimeout(timer);
+    }
+  }, [visible, isBiometricEnabled, keysExist, handleBioAuth]);
+
   const overlayStyle = {
     opacity: panelAnim.interpolate({
       inputRange: [0, 1],
@@ -358,6 +368,15 @@ export default function QrSecondFactorPanel({
                 </Text>
               )}
             </TouchableOpacity>
+            
+            <TouchableOpacity
+              activeOpacity={0.7}
+              onPress={() => setMethod('pin')}
+              style={styles.fallbackButton}
+            >
+              <Text style={styles.fallbackButtonText}>PIN 번호로 발급받기</Text>
+            </TouchableOpacity>
+
             {error ? <Text style={styles.errorText}>{error}</Text> : null}
           </View>
         )}
@@ -516,5 +535,15 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 16,
     fontWeight: '800',
+  },
+  fallbackButton: {
+    marginTop: 20,
+    paddingVertical: 10,
+  },
+  fallbackButtonText: {
+    color: '#667085',
+    fontSize: 14,
+    fontWeight: '600',
+    textDecorationLine: 'underline',
   },
 });
