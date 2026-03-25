@@ -111,7 +111,7 @@ apiClient.interceptors.response.use(
         // 상태 비우기 및 로그인 창으로 강제 이동
         useAuthStore.getState().clearAuth();
         if (typeof window !== 'undefined') {
-          window.location.href = '/login?error=session_expired';
+          window.location.href = '/login';
         }
         
         return Promise.reject(refreshError);
