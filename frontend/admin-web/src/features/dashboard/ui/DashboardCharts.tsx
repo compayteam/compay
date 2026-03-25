@@ -2,6 +2,8 @@
 
 import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
+import Image from 'next/image';
+import Link from 'next/link';
 import {
   ArcElement,
   BarElement,
@@ -21,6 +23,7 @@ import type {
   DepartmentStatResult,
   SpendingAnalytics,
   TrendResult,
+  FdsSummaryResponse,
 } from '@/features/dashboard/model/types';
 
 ChartJS.register(
@@ -41,6 +44,7 @@ interface DashboardChartsProps {
   paymentTrend: TrendResult;
   categoryStats: CategoryStatResult;
   departmentStats: DepartmentStatResult;
+  fdsSummary: FdsSummaryResponse;
   from: string;
   to: string;
   interval: 'DAY' | 'WEEK' | 'MONTH';
@@ -73,59 +77,15 @@ function formatPeriodLabel(period: string): string {
   return new Intl.DateTimeFormat('ko-KR', { month: 'short', day: 'numeric' }).format(new Date(period));
 }
 
-function OverviewIcon({ type }: { type: 'employees' | 'meal' | 'alerts' | 'average' }) {
-  const styles = {
-    employees: 'bg-blue-50 text-blue-600',
-    meal: 'bg-amber-50 text-amber-600',
-    alerts: 'bg-rose-50 text-rose-500',
-    average: 'bg-violet-50 text-violet-600',
-  };
-
-  const icons = {
-    employees: (
-      <svg viewBox="0 0 24 24" fill="none" className="h-6 w-6" stroke="currentColor" strokeWidth="1.8">
-        <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" />
-        <path d="M4 20a8 8 0 0 1 16 0" />
-      </svg>
-    ),
-    meal: (
-      <svg viewBox="0 0 24 24" fill="none" className="h-6 w-6" stroke="currentColor" strokeWidth="1.8">
-        <path d="M4 10h16" />
-        <path d="M6 6h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z" />
-        <path d="M8 3v3" />
-        <path d="M16 3v3" />
-      </svg>
-    ),
-    alerts: (
-      <svg viewBox="0 0 24 24" fill="none" className="h-6 w-6" stroke="currentColor" strokeWidth="1.8">
-        <path d="M12 9v4" />
-        <path d="M12 17h.01" />
-        <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.72 3h16.92a2 2 0 0 0 1.72-3L13.71 3.86a2 2 0 0 0-3.42 0Z" />
-      </svg>
-    ),
-    average: (
-      <svg viewBox="0 0 24 24" fill="none" className="h-6 w-6" stroke="currentColor" strokeWidth="1.8">
-        <rect x="3" y="6" width="18" height="12" rx="2" />
-        <path d="M3 10h18" />
-        <path d="M7 14h3" />
-      </svg>
-    ),
-  };
-
-  return <div className={`flex h-14 w-14 items-center justify-center rounded-2xl ${styles[type]}`}>{icons[type]}</div>;
-}
-
-function SectionCard({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
+function SectionCard({ title, children, action }: { title: string; children: ReactNode; action?: ReactNode }) {
   return (
-    <section className="rounded-3xl bg-white p-7 shadow-[0_4px_24px_rgba(0,0,0,0.02)]">
-      <div className="mb-6 flex items-start justify-between gap-4">
-        <div>
-          <h3 className="text-[17px] font-bold text-slate-800">{title}</h3>
-          {description && <p className="mt-1 text-sm text-slate-500">{description}</p>}
-        </div>
+    <article className="rounded-3xl bg-white p-8 shadow-[0_4px_24px_rgba(0,0,0,0.02)]">
+      <div className="flex items-center justify-between mb-6">
+        <h3 className="text-lg font-bold text-slate-800">{title}</h3>
+        {action}
       </div>
       {children}
-    </section>
+    </article>
   );
 }
 
@@ -135,6 +95,7 @@ export function DashboardCharts({
   paymentTrend,
   categoryStats,
   departmentStats,
+  fdsSummary,
   from,
   to,
   interval,
@@ -187,16 +148,16 @@ export function DashboardCharts({
     labels: trendData.items.map((item) => formatPeriodLabel(item.period)),
     datasets: [
       {
+        fill: true,
         label: '결제 금액',
         data: trendData.items.map((item) => item.value),
         borderColor: '#4182fe',
-        backgroundColor: 'rgba(65, 130, 254, 0.14)',
-        fill: true,
-        tension: 0.5,
-        pointRadius: 4,
+        backgroundColor: 'rgba(65, 130, 254, 0.05)',
+        tension: 0.4,
+        pointRadius: 0,
         pointHoverRadius: 6,
-        pointBackgroundColor: '#ffffff',
-        pointBorderColor: '#4182fe',
+        pointBackgroundColor: '#4182fe',
+        pointBorderColor: '#fff',
         pointBorderWidth: 2,
       },
     ],
@@ -263,6 +224,61 @@ export function DashboardCharts({
     { label: '이상거래', value: spendingAnalytics.suspiciousTransactions, color: '#ff8b54' },
   ];
 
+  const severityOrder = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
+  const severityColors = {
+    LOW: '#94a3b8',
+    MEDIUM: '#fbbf24',
+    HIGH: '#f97316',
+    CRITICAL: '#ef4444'
+  };
+
+  const sortedSeverity = [...fdsSummary.by_severity].sort(
+    (a, b) => severityOrder.indexOf(a.severity) - severityOrder.indexOf(b.severity)
+  );
+
+  const severityChartData = {
+    labels: sortedSeverity.map(s => s.severity),
+    datasets: [
+      {
+        data: sortedSeverity.map(s => s.count),
+        backgroundColor: sortedSeverity.map(s => (severityColors as any)[s.severity]),
+        borderRadius: 8,
+        barThickness: 32,
+      }
+    ]
+  };
+
+  const kpis = [
+    { 
+      label: '총 사원', 
+      value: `${summary.totalEmployees}명`, 
+      icon: '/admin-icon/dashboard/peopleIcon.svg', 
+      bg: 'bg-[#f4f7ff]',
+      href: '/members'
+    },
+    { 
+      label: '이번 달 식대', 
+      value: formatCompactCurrency(summary.mealExpense), 
+      icon: '/admin-icon/dashboard/foodIcon.svg', 
+      bg: 'bg-[#fffbef]',
+      href: '/receipts'
+    },
+    { 
+      label: '이상 거래 (건)', 
+      value: `${summary.suspiciousTransactions}건`, 
+      icon: '/admin-icon/dashboard/alertIcon.svg', 
+      bg: 'bg-[#fff5f2]',
+      href: '/fds-logs'
+    },
+    { 
+      label: '평균 결제 금액', 
+      value: formatCurrency(summary.averagePaymentAmount).replace('원', ''), 
+      icon: '/admin-icon/dashboard/payIcon.svg', 
+      bg: 'bg-[#e9f7ed]',
+      href: '/payments'
+    },
+  ];
+
   const intervalOptions: Array<{ label: string; value: 'DAY' | 'WEEK' | 'MONTH' }> = [
     { label: '일', value: 'DAY' },
     { label: '주', value: 'WEEK' },
@@ -275,54 +291,27 @@ export function DashboardCharts({
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-        <article className="rounded-3xl bg-white p-6 shadow-[0_4px_24px_rgba(0,0,0,0.02)]">
-          <div className="flex items-center gap-5">
-            <div className="flex h-[52px] w-[52px] items-center justify-center rounded-2xl bg-[#f0f5ff]">
-              <span className="text-2xl text-primary">💙</span>
-            </div>
-            <div>
-              <strong className="block text-[22px] font-bold tracking-tight text-slate-800">{currencyFormatter.format(summary.totalEmployees)}</strong>
-              <p className="mt-0.5 text-[13px] font-medium text-slate-500">총 사원</p>
-            </div>
-          </div>
-        </article>
-
-        <article className="rounded-3xl bg-white p-6 shadow-[0_4px_24px_rgba(0,0,0,0.02)]">
-          <div className="flex items-center gap-5">
-            <div className="flex h-[52px] w-[52px] items-center justify-center rounded-2xl bg-[#fffcf0]">
-              <span className="text-2xl text-point">🍔</span>
-            </div>
-            <div>
-              <strong className="block text-[22px] font-bold tracking-tight text-slate-800">{formatCompactCurrency(summary.mealExpense)}</strong>
-              <p className="mt-0.5 text-[13px] font-medium text-slate-500">이번달 식대 (만원)</p>
-            </div>
-          </div>
-        </article>
-
-        <article className="rounded-3xl bg-white p-6 shadow-[0_4px_24px_rgba(0,0,0,0.02)]">
-          <div className="flex items-center gap-5">
-            <div className="flex h-[52px] w-[52px] items-center justify-center rounded-2xl bg-[#fff2ed]">
-              <span className="text-2xl text-[#ff8b54]">🚨</span>
-            </div>
-            <div>
-              <strong className="block text-[22px] font-bold tracking-tight text-slate-800">{currencyFormatter.format(summary.suspiciousTransactions)}</strong>
-              <p className="mt-0.5 text-[13px] font-medium text-slate-500">이상 거래 (건)</p>
-            </div>
-          </div>
-        </article>
-
-        <article className="rounded-3xl bg-white p-6 shadow-[0_4px_24px_rgba(0,0,0,0.02)]">
-          <div className="flex items-center gap-5">
-            <div className="flex h-[52px] w-[52px] items-center justify-center rounded-2xl bg-[#f5f3ff]">
-              <span className="text-2xl text-[#8b5cf6]">💼</span>
-            </div>
-            <div>
-              <strong className="block text-[22px] font-bold tracking-tight text-slate-800">{formatCurrency(summary.averagePaymentAmount).replace('원', '')}</strong>
-              <p className="mt-0.5 text-[13px] font-medium text-slate-500">평균 결제 금액</p>
-            </div>
-          </div>
-        </article>
+      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        {kpis.map((kpi) => (
+          <Link key={kpi.label} href={kpi.href} className="block transition-transform hover:scale-[1.02] active:scale-[0.98]">
+            <article className="rounded-3xl bg-white p-6 shadow-[0_4px_24px_rgba(0,0,0,0.02)] border-2 border-transparent hover:border-slate-100 transition-colors h-full">
+              <div className="flex items-center gap-5">
+                <div className={`flex h-[52px] w-[52px] items-center justify-center rounded-2xl ${kpi.bg}`}>
+                  <Image 
+                    src={kpi.icon} 
+                    alt={kpi.label} 
+                    width={24} 
+                    height={24} 
+                  />
+                </div>
+                <div>
+                  <strong className="block text-[22px] font-bold tracking-tight text-slate-800 leading-tight">{kpi.value}</strong>
+                  <p className="mt-1 text-[13px] font-medium text-slate-500">{kpi.label}</p>
+                </div>
+              </div>
+            </article>
+          </Link>
+        ))}
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.8fr)_minmax(320px,0.85fr)]">
@@ -422,6 +411,103 @@ export function DashboardCharts({
           </div>
         </SectionCard>
       </div>
+
+      <SectionCard 
+        title="이상거래 탐지 요약 (FDS Summary)"
+        action={
+          <Link 
+            href="/fds-logs" 
+            className="flex h-10 w-10 items-center justify-center rounded-2xl bg-slate-50 text-slate-400 transition hover:bg-rose-50 hover:text-rose-500"
+            title="상세 내역 보기"
+          >
+            <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5" stroke="currentColor" strokeWidth="2.5">
+              <path d="M5 12h14M12 5l7 7-7 7" />
+            </svg>
+          </Link>
+        }
+      >
+        <div className="grid gap-8 lg:grid-cols-[280px_1fr]">
+          {/* 전체 알림 요약 */}
+          <div className="flex flex-col justify-between rounded-3xl bg-slate-50 p-8 text-center">
+            <div>
+              <p className="text-xs font-bold text-slate-400 uppercase tracking-[0.2em] mb-4">Total Alerts</p>
+              <strong className="text-6xl font-black text-rose-500">{fdsSummary.total_alerts}</strong>
+              <div className="mt-4 grid grid-cols-2 gap-4 divide-x divide-slate-200">
+                <div>
+                   <p className="text-[10px] font-bold text-slate-400 uppercase">Review Rate</p>
+                   <p className="text-lg font-bold text-blue-600">{Math.round(fdsSummary.reviewed_rate * 100)}%</p>
+                </div>
+                <div>
+                   <p className="text-[10px] font-bold text-slate-400 uppercase">FDS Ratio</p>
+                   <p className="text-lg font-bold text-rose-600">{(summary.fdsRatio * 100).toFixed(2)}%</p>
+                </div>
+              </div>
+            </div>
+            
+            <div className="mt-8 space-y-3">
+              <div className="flex items-center justify-between text-sm font-bold text-slate-600 px-2">
+                <span>Location</span>
+                <span>{fdsSummary.by_detection_type.find(t => t.type === 'LOCATION_ANOMALY')?.count ?? 0}</span>
+              </div>
+              <div className="flex items-center justify-between text-sm font-bold text-slate-600 px-2">
+                <span>Amount</span>
+                <span>{fdsSummary.by_detection_type.find(t => t.type === 'AMOUNT_ANOMALY')?.count ?? 0}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* 위험도별 바 차트 */}
+          <div className="flex flex-col">
+             <div className="flex items-center justify-between mb-8">
+               <h4 className="text-sm font-bold text-slate-800 flex items-center gap-2">
+                 <span className="w-1.5 h-1.5 bg-rose-500 rounded-full"></span>
+                 위험도별 분포
+               </h4>
+               <span className="text-xs font-semibold text-slate-400">Total {fdsSummary.total_alerts} Cases</span>
+             </div>
+             
+             <div className="h-[240px] w-full">
+               <Bar 
+                 data={severityChartData}
+                 options={{
+                   responsive: true,
+                   maintainAspectRatio: false,
+                   plugins: { 
+                     legend: { display: false },
+                     tooltip: {
+                       backgroundColor: '#1e293b',
+                       padding: 12,
+                       titleFont: { size: 13, weight: 'bold' },
+                       bodyFont: { size: 12 },
+                       cornerRadius: 12,
+                       displayColors: false,
+                       callbacks: {
+                         label: (context) => ` ${context.raw}건 탐지됨`
+                       }
+                     }
+                   },
+                   scales: {
+                     x: {
+                       grid: { display: false },
+                       ticks: { font: { weight: 'bold', size: 11 }, color: '#94a3b8' }
+                     },
+                     y: {
+                       beginAtZero: true,
+                       border: { display: false },
+                       grid: { color: 'rgba(148, 163, 184, 0.1)' },
+                       ticks: { 
+                         stepSize: 1,
+                         color: '#94a3b8',
+                         font: { size: 11 }
+                       }
+                     }
+                   }
+                 }}
+               />
+             </div>
+          </div>
+        </div>
+      </SectionCard>
 
       <div className="grid gap-6 xl:grid-cols-2">
         <SectionCard title="카테고리별 합계">
