@@ -374,7 +374,7 @@ const styles = StyleSheet.create({
   // ── 결제 내역 카드 ──
   card: {
     flex: 1,
-    marginTop: -92,         // TopHeroHeader와 겹쳐서 카드가 올라옴
+    marginTop: -112,         // TopHeroHeader와 겹쳐서 카드가 올라옴
     marginHorizontal: 16,
     backgroundColor: COLORS.cardBg,
     borderRadius: 20,

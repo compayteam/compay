@@ -212,7 +212,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#EEEEEE',
   },
   cardContainer: {
-    marginTop: -112,
+    marginTop: -132,
     alignItems: 'center',
   },
   qrCard: {

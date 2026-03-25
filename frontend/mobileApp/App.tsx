@@ -88,7 +88,7 @@ function AppContent() {
   React.useEffect(() => {
     getPaymentHistory({ employeeId: EMPLOYEE_ID, page: 0, size: 50 })
       .then(res => setPrefetchedTransactions(res.content))
-      .catch(() => {}); // 홈 화면에 영향 없도록 에러 무시
+      .catch(() => { }); // 홈 화면에 영향 없도록 에러 무시
   }, []);
 
   const toggleNotification = React.useCallback(() => {
@@ -119,7 +119,7 @@ function AppContent() {
         // QR로 갈 때 이전 화면 기억 및 방향 설정
         previousBaseScreen.current = currentScreen;
         qrDirectionValue.setValue(currentScreen === 'mypage' ? 1 : 0);
-        
+
         animations.push(
           Animated.timing(transitionValue, {
             toValue: 1,
@@ -481,8 +481,8 @@ function AppContent() {
           pointerEvents={currentScreen === 'qr' && !isTransitioning ? 'auto' : 'none'}
           style={[styles.contentLayer, qrAnimatedStyle]}
         >
-          <QrCardsContent 
-            paymentAuthToken={paymentAuthToken} 
+          <QrCardsContent
+            paymentAuthToken={paymentAuthToken}
             onRefresh={openSecondFactor}
           />
         </Animated.View>
@@ -567,8 +567,8 @@ const styles = StyleSheet.create({
   },
   myPageCardWrapper: {
     flex: 1,
-    marginTop: -92, // Home 카드 위치와 동일하게 조정
+    marginTop: -112, // Home 카드 위치와 동일하게 조정
     marginHorizontal: 16,
-    marginBottom: 100, // 하단 바 영역
+    marginBottom: 120, // 하단 바 영역
   },
 });
