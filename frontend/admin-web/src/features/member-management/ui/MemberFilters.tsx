@@ -60,115 +60,101 @@ export const MemberFilters = () => {
   };
 
   return (
-    <div className="bg-white/80 backdrop-blur-md p-8 rounded-4xl border border-white/20 shadow-2xl mb-10 relative overflow-hidden group">
-      {/* 장식용 배경 요소 */}
-      <div className="absolute -top-24 -right-24 w-48 h-48 bg-blue-500/5 rounded-full blur-3xl group-hover:bg-blue-500/10 transition-colors duration-700"></div>
-      
-      <div className="flex items-center justify-between mb-8">
-        <div>
-          <h3 className="text-xl font-black text-gray-900 flex items-center gap-2">
-            <span className="text-blue-600">🔍</span> 스마트 검색 & 필터
-          </h3>
-          <p className="text-xs text-gray-400 font-bold uppercase tracking-widest mt-0.5">고급 사원 탐색 및 분석</p>
-        </div>
+    <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm mb-6">
+      <div className="flex items-center justify-between mb-6">
+        <h3 className="text-lg font-semibold text-gray-900">사원 검색 필터</h3>
         <button 
           onClick={handleReset}
-          className="text-xs font-black text-gray-400 hover:text-red-500 transition-colors uppercase tracking-wider flex items-center gap-1.5"
+          className="text-sm font-medium text-gray-400 hover:text-red-500 transition-colors flex items-center gap-1.5"
         >
-          <span className="text-sm">🔄</span> 필터 초기화
+          필터 초기화
         </button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         {/* 통합 검색 */}
-        <div className="space-y-2.5">
-            <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">통합 검색 (이름, ID, 이메일)</label>
-            <div className="relative">
-              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-300">@</span>
-              <Input
-                  placeholder="검색어를 입력하세요..."
-                  value={keyword}
-                  onChange={(e) => setKeyword(e.target.value)}
-                  onKeyDown={handleKeyDown}
-                  className="pl-10 rounded-2xl border-gray-100 bg-gray-50/30 focus:bg-white focus:border-blue-500 focus:ring-blue-500/10 transition-all font-bold text-gray-700 h-12"
-              />
-            </div>
+        <div className="space-y-1.5">
+          <label className="text-sm font-medium text-gray-700 block">통합 검색</label>
+          <Input
+            placeholder="이름, ID, 이메일"
+            value={keyword}
+            onChange={(e) => setKeyword(e.target.value)}
+            onKeyDown={handleKeyDown}
+            className="rounded-lg h-10 border-gray-200 text-sm"
+          />
         </div>
 
-        {/* 선택 필터 그리드 */}
-        <div className="grid grid-cols-2 gap-4 col-span-1 lg:col-span-2">
-            <div className="space-y-2.5">
-              <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">부서 번호</label>
-              <Input
-                placeholder="부서 번호"
-                value={departmentId}
-                onChange={(e) => setDepartmentId(e.target.value)}
-                onKeyDown={handleKeyDown}
-                className="rounded-2xl border-gray-100 bg-gray-50/30 focus:bg-white focus:border-blue-500 focus:ring-blue-500/10 transition-all font-bold text-gray-700 h-12"
-              />
-            </div>
-            <div className="space-y-2.5">
-              <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">직책 필터</label>
-              <Input
-                placeholder="예: 대리, 과장"
-                value={position}
-                onChange={(e) => setPosition(e.target.value)}
-                onKeyDown={handleKeyDown}
-                className="rounded-2xl border-gray-100 bg-gray-50/30 focus:bg-white focus:border-blue-500 focus:ring-blue-500/10 transition-all font-bold text-gray-700 h-12"
-              />
-            </div>
+        {/* 부서 번호 */}
+        <div className="space-y-1.5">
+          <label className="text-sm font-medium text-gray-700 block">부서 번호</label>
+          <Input
+            placeholder="부서 번호"
+            value={departmentId}
+            onChange={(e) => setDepartmentId(e.target.value)}
+            onKeyDown={handleKeyDown}
+            className="rounded-lg h-10 border-gray-200 text-sm"
+          />
         </div>
-      </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mt-6">
-        <div className="space-y-2.5">
-          <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">사원 상태</label>
+        {/* 직책 필터 */}
+        <div className="space-y-1.5">
+          <label className="text-sm font-medium text-gray-700 block">직책</label>
+          <Input
+            placeholder="대리, 과장 등"
+            value={position}
+            onChange={(e) => setPosition(e.target.value)}
+            onKeyDown={handleKeyDown}
+            className="rounded-lg h-10 border-gray-200 text-sm"
+          />
+        </div>
+
+        {/* 데이터 정렬 */}
+        <div className="space-y-1.5">
+          <label className="text-sm font-medium text-gray-700 block">정렬 기준</label>
+          <select
+            value={sort}
+            onChange={(e) => setSort(e.target.value)}
+            className="flex h-10 w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/10 transition-all cursor-pointer"
+          >
+            <option value="created_at,desc">최신순</option>
+            <option value="created_at,asc">과거순</option>
+            <option value="name,asc">이름 (가-하)</option>
+            <option value="name,desc">이름 (하-가)</option>
+            <option value="position,asc">직책순</option>
+          </select>
+        </div>
+
+        {/* 사원 상태 */}
+        <div className="space-y-1.5 lg:col-span-2">
+          <label className="text-sm font-medium text-gray-700 block">사원 상태</label>
           <div className="flex gap-2">
-            {['', 'ACTIVE', 'INACTIVE'].map((s) => (
+            {[
+              { label: '전체', value: '' },
+              { label: '활성', value: 'ACTIVE' },
+              { label: '비활성', value: 'INACTIVE' },
+            ].map((s) => (
               <button
-                key={s}
-                onClick={() => setStatus(s)}
-                className={`flex-1 h-12 rounded-2xl text-xs font-black border transition-all ${
-                  status === s 
-                    ? 'bg-gray-900 border-gray-900 text-white shadow-lg shadow-gray-200 scale-[1.02]' 
-                    : 'bg-white border-gray-100 text-gray-400 hover:border-blue-200 hover:text-blue-500'
+                key={s.value}
+                onClick={() => setStatus(s.value)}
+                className={`flex-1 h-10 rounded-lg text-sm font-medium border transition-all ${
+                  status === s.value 
+                    ? 'bg-blue-600 border-blue-600 text-white shadow-sm' 
+                    : 'bg-white border-gray-200 text-gray-600 hover:border-blue-500 hover:text-blue-600'
                 }`}
               >
-                {s === '' ? '전체' : s === 'ACTIVE' ? '활성' : '비활성'}
+                {s.label}
               </button>
             ))}
           </div>
         </div>
-
-        <div className="space-y-2.5">
-          <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">데이터 정렬</label>
-          <select
-            value={sort}
-            onChange={(e) => setSort(e.target.value)}
-            className="flex h-12 w-full rounded-2xl border border-gray-100 bg-gray-50/30 px-5 text-sm font-black text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500/10 transition-all cursor-pointer appearance-none hover:bg-white"
-          >
-            <option value="created_at,desc">최신순 (이름 1 ➔ 10 보장)</option>
-            <option value="created_at,asc">과거순 (1 ➔ 10)</option>
-            <option value="name,asc">이름 오름차순 (가-하)</option>
-            <option value="name,desc">이름 내림차순 (하-가)</option>
-            <option value="position,asc">직책순</option>
-          </select>
-        </div>
       </div>
 
-      <div className="mt-10 flex justify-end items-center gap-6">
-        <p className="text-[10px] text-gray-300 font-bold uppercase tracking-widest hidden sm:block">
-          Compay 관리자 엔진 v2.0 제공
-        </p>
+      <div className="mt-8 flex justify-end">
         <button
           onClick={handleSearch}
-          className="group relative px-12 py-4 bg-blue-600 text-white rounded-3xl font-black text-sm tracking-widest hover:bg-blue-700 transition-all duration-300 shadow-2xl shadow-blue-200 hover:shadow-blue-300 active:scale-95 overflow-hidden"
+          className="px-8 py-2.5 bg-blue-600 text-white rounded-lg font-semibold text-sm hover:bg-blue-700 transition-all shadow-sm shadow-blue-100 active:scale-95"
         >
-          <div className="absolute inset-0 bg-linear-to-r from-blue-400/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700"></div>
-          <span className="relative flex items-center gap-3">
-            검색 실행
-            <span className="text-xl group-hover:translate-x-1 transition-transform">➡️</span>
-          </span>
+          검색 실행
         </button>
       </div>
     </div>

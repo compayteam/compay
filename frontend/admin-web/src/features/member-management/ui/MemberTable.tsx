@@ -186,7 +186,7 @@ export const MemberTable = ({ members, onEdit }: MemberTableProps) => {
                 <span className="text-gray-600 font-medium text-sm">{member.email}</span>
               </TableCell>
               <TableCell>
-                <span className="px-2.5 py-1 bg-gray-50 border border-gray-100 rounded-lg text-gray-500 text-[10px] font-black uppercase tracking-wider">
+                <span className="px-2 py-0.5 bg-gray-100 border border-gray-200 rounded text-gray-600 text-[11px] font-medium">
                   {member.position || '미지정'}
                 </span>
               </TableCell>
@@ -215,15 +215,15 @@ export const MemberTable = ({ members, onEdit }: MemberTableProps) => {
                   <button
                     onClick={() => handleToggleStatus(member.employee_id, member.status)}
                     disabled={isAccountLoading || isPaymentLoading}
-                    className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all shadow-sm border ${
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all border ${
                       member.status === 'ACTIVE' 
                         ? 'text-red-600 bg-white border-red-100 hover:bg-red-50 hover:border-red-200' 
                         : 'text-blue-600 bg-white border-blue-100 hover:bg-blue-50 hover:border-blue-200'
                     } disabled:opacity-50 disabled:cursor-not-allowed active:scale-95`}
                   >
                     {isAccountLoading ? (
-                      <span className="inline-flex items-center gap-2">
-                        <span className="w-3.5 h-3.5 border-2 border-current/30 border-t-current rounded-full animate-spin" />
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="w-3 h-3 border-2 border-current/30 border-t-current rounded-full animate-spin" />
                         처리 중
                       </span>
                     ) : (
@@ -233,15 +233,15 @@ export const MemberTable = ({ members, onEdit }: MemberTableProps) => {
                   <button
                     onClick={() => handleTogglePaymentBlock(member.employee_id, member.is_blocked)}
                     disabled={isAccountLoading || isPaymentLoading}
-                    className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all shadow-sm border disabled:opacity-50 disabled:cursor-not-allowed active:scale-95 ${
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all border disabled:opacity-50 disabled:cursor-not-allowed active:scale-95 ${
                       member.is_blocked
                         ? 'text-green-600 bg-white border-green-100 hover:bg-green-50 hover:border-green-200'
                         : 'text-red-600 bg-white border-red-100 hover:bg-red-50 hover:border-red-200'
                     }`}
                   >
                     {isPaymentLoading ? (
-                      <span className="inline-flex items-center gap-2">
-                        <span className="w-3.5 h-3.5 border-2 border-current/30 border-t-current rounded-full animate-spin" />
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="w-3 h-3 border-2 border-current/30 border-t-current rounded-full animate-spin" />
                         처리 중
                       </span>
                     ) : (
@@ -251,7 +251,7 @@ export const MemberTable = ({ members, onEdit }: MemberTableProps) => {
                   <button
                     onClick={() => onEdit(member)}
                     disabled={isAccountLoading || isPaymentLoading}
-                    className="px-4 py-2 bg-gray-900 text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-blue-600 transition-all shadow-xl shadow-gray-100 hover:shadow-blue-100 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="px-4 py-1.5 bg-gray-900 text-white rounded-lg text-xs font-bold hover:bg-blue-600 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     수정
                   </button>
