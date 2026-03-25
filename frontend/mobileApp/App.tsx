@@ -25,10 +25,11 @@ import { store } from './src/store';
 import { useAppSelector } from './src/store/hooks';
 import { getPaymentHistory, TransactionItem } from './src/services/paymentApi';
 import { cardRegistered } from './src/store/slices/authSlice';
+import MyPageScreen from './src/screens/MyPageScreen';
 
 
 // [TODO: JWT 구현 후] paymentHistory 등 각 화면에 employeeId 대신 토큰 사용
-type AppScreen = 'home' | 'qr' | 'paymentHistory';
+type AppScreen = 'home' | 'qr' | 'paymentHistory' | 'mypage';
 
 export default function App() {
   return (
@@ -71,8 +72,13 @@ function AppContent() {
     React.useState(false);
   const [paymentAuthToken, setPaymentAuthToken] = React.useState('');
   const transitionValue = React.useRef(new Animated.Value(0)).current;
+  // 마이페이지 전환용 애니메이션 (0=홈, 1=마이페이지)
+  const mypageValue = React.useRef(new Animated.Value(0)).current;
+  // QR 진입 방향 (0: 오른쪽에서 진입 - 홈에서 올 때, 1: 왼쪽에서 진입 - 마이페이지에서 올 때)
+  const qrDirectionValue = React.useRef(new Animated.Value(0)).current;
+  // QR 발급 전 화면 기억 ('home' | 'mypage')
+  const previousBaseScreen = React.useRef<AppScreen>('home');
   // 결제 내역 화면 전환용 독립 Animated.Value (0=숨김, 1=표시)
-  // paymentHistory 화면은 home↔qr 전환 시스템과 별개로 동작합니다.
   const payHistoryValue = React.useRef(new Animated.Value(0)).current;
 
   // [TODO: JWT 구현 후] employeeId를 토큰에서 추출
@@ -82,7 +88,7 @@ function AppContent() {
   React.useEffect(() => {
     getPaymentHistory({ employeeId: EMPLOYEE_ID, page: 0, size: 50 })
       .then(res => setPrefetchedTransactions(res.content))
-      .catch(() => {}); // 홈 화면에 영향 없도록 에러 무시
+      .catch(() => { }); // 홈 화면에 영향 없도록 에러 무시
   }, []);
 
   const toggleNotification = React.useCallback(() => {
@@ -98,7 +104,7 @@ function AppContent() {
       setTargetScreen(target);
       setIsTransitioning(true);
 
-      // paymentHistory 전환은 애니메이션 없이 즐시 표시 (데이터 프리페치 됩뫀)
+      // paymentHistory 전환은 애니메이션 없이 즉시 표시
       if (target === 'paymentHistory' || currentScreen === 'paymentHistory') {
         setCurrentScreen(target);
         setTargetScreen(target);
@@ -106,18 +112,67 @@ function AppContent() {
         return;
       }
 
-      // home ↔ qr 전환 (기존 로직 유지)
-      Animated.timing(transitionValue, {
-        toValue: target === 'qr' ? 1 : 0,
-        duration: 620,
-        easing: Easing.bezier(0.22, 0.72, 0.18, 1),
-        useNativeDriver: true,
-      }).start(() => {
+      const animations = [];
+
+      // 1. 오빗(Orbit) 애니메이션 결정: QR 화면으로 가거나 QR에서 나올 때
+      if (target === 'qr') {
+        // QR로 갈 때 이전 화면 기억 및 방향 설정
+        previousBaseScreen.current = currentScreen;
+        qrDirectionValue.setValue(currentScreen === 'mypage' ? 1 : 0);
+
+        animations.push(
+          Animated.timing(transitionValue, {
+            toValue: 1,
+            duration: 620,
+            easing: Easing.bezier(0.22, 0.72, 0.18, 1),
+            useNativeDriver: true,
+          })
+        );
+      } else if (currentScreen === 'qr') {
+        // QR에서 나올 때 오빗 복구
+        animations.push(
+          Animated.timing(transitionValue, {
+            toValue: 0,
+            duration: 620,
+            easing: Easing.bezier(0.22, 0.72, 0.18, 1),
+            useNativeDriver: true,
+          })
+        );
+      }
+
+      // 2. 수직 슬라이드 애니메이션 결정: 마이페이지 <-> 홈 직접 전환 시
+      // 또는 QR에서 나올 때 원래 화면(home 또는 mypage)으로 돌아가기 위해 mypageValue 조정
+      if (target === 'mypage') {
+        animations.push(
+          Animated.timing(mypageValue, {
+            toValue: 1,
+            duration: 500,
+            easing: Easing.bezier(0.22, 0.72, 0.18, 1),
+            useNativeDriver: true,
+          })
+        );
+      } else if (target === 'home') {
+        animations.push(
+          Animated.timing(mypageValue, {
+            toValue: 0,
+            duration: 500,
+            easing: Easing.bezier(0.22, 0.72, 0.18, 1),
+            useNativeDriver: true,
+          })
+        );
+      }
+
+      if (animations.length > 0) {
+        Animated.parallel(animations).start(() => {
+          setCurrentScreen(target);
+          setIsTransitioning(false);
+        });
+      } else {
         setCurrentScreen(target);
         setIsTransitioning(false);
-      });
+      }
     },
-    [currentScreen, isTransitioning, transitionValue],
+    [currentScreen, isTransitioning, transitionValue, mypageValue, qrDirectionValue],
   );
 
   const isQrVisualActive = isTransitioning
@@ -215,6 +270,73 @@ function AppContent() {
     }),
   };
 
+  // 마이페이지 전용 오빗 애니메이션 (홈과 반대 방향인 오른쪽으로 욺직임)
+  const mypageOrbitStyle = {
+    transform: [
+      { perspective: 1200 },
+      {
+        translateY: transitionValue.interpolate({
+          inputRange: [0, 1],
+          outputRange: [0, orbitPivotY],
+        }),
+      },
+      {
+        rotate: transitionValue.interpolate({
+          inputRange: [0, 0.45, 0.8, 1],
+          outputRange: ['0deg', '9deg', '22deg', '30deg'], // 거울 반사
+        }),
+      },
+      {
+        rotateX: transitionValue.interpolate({
+          inputRange: [0, 0.55, 1],
+          outputRange: ['0deg', '7deg', '13deg'],
+        }),
+      },
+      {
+        translateY: transitionValue.interpolate({
+          inputRange: [0, 1],
+          outputRange: [0, -orbitPivotY],
+        }),
+      },
+      {
+        translateX: transitionValue.interpolate({
+          inputRange: [0, 0.45, 0.8, 1],
+          outputRange: [
+            0,
+            screenWidth * 0.2, // 오른쪽으로 이동
+            screenWidth * 0.56,
+            screenWidth * 0.92,
+          ],
+        }),
+      },
+      {
+        translateY: transitionValue.interpolate({
+          inputRange: [0, 0.45, 0.8, 1],
+          outputRange: [
+            0,
+            screenHeight * 0.08,
+            screenHeight * 0.66,
+            screenHeight * 1.12,
+          ],
+        }),
+      },
+      {
+        scale: transitionValue.interpolate({
+          inputRange: [0, 0.8, 1],
+          outputRange: [1, 0.94, 0.88],
+        }),
+      },
+    ],
+    borderRadius: transitionValue.interpolate({
+      inputRange: [0, 1],
+      outputRange: [0, 38],
+    }),
+    opacity: transitionValue.interpolate({
+      inputRange: [0, 0.72, 1],
+      outputRange: [1, 0.3, 0],
+    }),
+  };
+
   const qrAnimatedStyle = {
     transform: [
       {
@@ -227,9 +349,18 @@ function AppContent() {
         }),
       },
       {
-        rotate: transitionValue.interpolate({
-          inputRange: [0, 0.35, 0.72, 1],
-          outputRange: ['26deg', '14deg', '4deg', '0deg'],
+        rotate: Animated.multiply(
+          transitionValue.interpolate({
+            inputRange: [0, 0.35, 0.72, 1],
+            outputRange: [26, 14, 4, 0], // 숫자로 변경
+          }),
+          qrDirectionValue.interpolate({
+            inputRange: [0, 1],
+            outputRange: [1, -1],
+          })
+        ).interpolate({
+          inputRange: [-360, 360],
+          outputRange: ['-360deg', '360deg'],
         }),
       },
       {
@@ -245,15 +376,21 @@ function AppContent() {
         }),
       },
       {
-        translateX: transitionValue.interpolate({
-          inputRange: [0, 0.35, 0.72, 1],
-          outputRange: [
-            screenWidth * 1.02,
-            screenWidth * 0.58,
-            screenWidth * 0.2,
-            0,
-          ],
-        }),
+        translateX: Animated.multiply(
+          transitionValue.interpolate({
+            inputRange: [0, 0.35, 0.72, 1],
+            outputRange: [
+              screenWidth * 1.02,
+              screenWidth * 0.58,
+              screenWidth * 0.2,
+              0,
+            ],
+          }),
+          qrDirectionValue.interpolate({
+            inputRange: [0, 1],
+            outputRange: [1, -1], // 마이페이지에서 올 때는 왼쪽에서 진입
+          })
+        ),
       },
       {
         translateY: transitionValue.interpolate({
@@ -279,6 +416,30 @@ function AppContent() {
     }),
   };
 
+  // 홈/QR 카드 뭉치가 마이페이지 열릴 때 아래로 내려가는 스타일
+  const mainCardsSlideStyle = {
+    transform: [
+      {
+        translateY: mypageValue.interpolate({
+          inputRange: [0, 1],
+          outputRange: [0, screenHeight],
+        }),
+      },
+    ],
+  };
+
+  // 마이페이지 카드가 아래에서 올라오는 스타일
+  const mypageCardsSlideStyle = {
+    transform: [
+      {
+        translateY: mypageValue.interpolate({
+          inputRange: [0, 1],
+          outputRange: [screenHeight, 0],
+        }),
+      },
+    ],
+  };
+
   return (
     <View style={styles.stage}>
       <StatusBar barStyle="light-content" backgroundColor="#4182FE" />
@@ -290,29 +451,45 @@ function AppContent() {
       />
 
       <View style={styles.contentStage}>
-        <Animated.View
-          pointerEvents={currentScreen === 'home' && !isTransitioning ? 'auto' : 'none'}
-          style={[styles.contentLayer, homeAnimatedStyle]}
-        >
-          <HomeCardsContent
-            onPressAllView={() => animateToScreen('paymentHistory')}
-            recentTransactions={prefetchedTransactions}
-          />
+        {/* 홈 카드: (수직 슬라이드 레이어 안에 왼쪽 오빗 레이어) */}
+        <Animated.View style={[styles.contentLayer, mainCardsSlideStyle]}>
+          <Animated.View
+            pointerEvents={currentScreen === 'home' && !isTransitioning ? 'auto' : 'none'}
+            style={[styles.contentLayer, homeAnimatedStyle]}
+          >
+            <HomeCardsContent
+              onPressAllView={() => animateToScreen('paymentHistory')}
+              recentTransactions={prefetchedTransactions}
+            />
+          </Animated.View>
         </Animated.View>
 
+        {/* 마이페이지 카드: (수직 슬라이드 레이어 안에 오른쪽 오빗 레이어) */}
+        <Animated.View style={[styles.contentLayer, mypageCardsSlideStyle]}>
+          <Animated.View
+            pointerEvents={currentScreen === 'mypage' && !isTransitioning ? 'auto' : 'none'}
+            style={[styles.contentLayer, mypageOrbitStyle]}
+          >
+            <View style={styles.myPageCardWrapper}>
+              <MyPageScreen />
+            </View>
+          </Animated.View>
+        </Animated.View>
+
+        {/* QR 레이어: (왼쪽/오른쪽 거울형 Orbit 진입) */}
         <Animated.View
           pointerEvents={currentScreen === 'qr' && !isTransitioning ? 'auto' : 'none'}
           style={[styles.contentLayer, qrAnimatedStyle]}
         >
-          <QrCardsContent 
-            paymentAuthToken={paymentAuthToken} 
+          <QrCardsContent
+            paymentAuthToken={paymentAuthToken}
             onRefresh={openSecondFactor}
           />
         </Animated.View>
       </View>
 
       <BottomNavigationBar
-        activeTab={isQrVisualActive ? 'none' : 'home'}
+        activeTab={isQrVisualActive ? 'none' : (currentScreen === 'mypage' ? 'mypage' : 'home')}
         qrActive={isQrVisualActive}
         qrTransitionValue={transitionValue}
         onPressHome={() => {
@@ -328,13 +505,20 @@ function AppContent() {
             return;
           }
 
-          if (currentScreen === 'home') {
+          // QR 화면(중앙)에서 X를 누르면 이전 베이스 화면으로 복귀
+          if (currentScreen === 'qr') {
+            animateToScreen(previousBaseScreen.current);
+            return;
+          }
+
+          if (currentScreen === 'home' || currentScreen === 'mypage') {
             openSecondFactor();
             return;
           }
 
           animateToScreen('home');
         }}
+        onPressMypage={() => animateToScreen('mypage')}
       />
 
       <QrSecondFactorPanel
@@ -380,5 +564,11 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     zIndex: 10,
     backgroundColor: '#EEEEEE',
+  },
+  myPageCardWrapper: {
+    flex: 1,
+    marginTop: -112, // Home 카드 위치와 동일하게 조정
+    marginHorizontal: 16,
+    marginBottom: 120, // 하단 바 영역
   },
 });

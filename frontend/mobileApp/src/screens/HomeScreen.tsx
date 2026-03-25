@@ -260,7 +260,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#EEEEEE',
   },
   balanceCardWrap: {
-    marginTop: -92,
+    marginTop: -112,
   },
   cardScrollView: {
     width: '100%',

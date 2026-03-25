@@ -85,6 +85,12 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     marginTop: 2,
   },
+  pageTitle: {
+    color: '#FFFFFF',
+    fontSize: 24,
+    fontWeight: '800',
+    marginTop: 4,
+  },
   notificationButton: {
     width: 46,
     height: 46,
