@@ -13,7 +13,7 @@ export interface BiometricStatus {
 export const getBiometricStatus = async (): Promise<BiometricStatus> => {
   const { available, biometryType } = await rnBiometrics.isSensorAvailable();
   const { keysExist } = await rnBiometrics.biometricKeysExist();
-  
+
   return {
     available,
     biometryType,
@@ -49,7 +49,11 @@ export const registerBiometrics = async (employeeId: string | number): Promise<b
 export const createSignature = async (challenge: string): Promise<string | null> => {
   try {
     const { success, signature } = await rnBiometrics.createSignature({
-      promptMessage: '인증을 위해 지문을 인식해주세요',
+      promptMessage: '지문 센서에 손가락을 올려주세요',
+      cancelButtonText: 'CANCEL',
+      androidPromptTitle: '지문 센서에 손가락을 올려주세요',
+      androidPromptSubtitle: ' ',
+      androidPromptDescription: ' ',
       payload: challenge,
     });
 
