@@ -13,8 +13,8 @@ import { useSelector } from 'react-redux';
 import { RootState } from '../store';
 import axiosInstance from '../api/axiosInstance';
 import SecureKeypad from './SecureKeypad';
-import ReactNativeBiometrics from 'react-native-biometrics';
 import { Alert } from 'react-native';
+import biometricService from '../services/biometricService';
 
 type AuthMethod = 'pin' | 'fingerprint';
 
@@ -57,6 +57,20 @@ export default function QrSecondFactorPanel({
   const [error, setError] = React.useState('');
   const [isBioLoading, setIsBioLoading] = React.useState(false);
   const [keypadResetTrigger, setKeypadResetTrigger] = React.useState(0);
+  const [keysExist, setKeysExist] = React.useState(false);
+  const [isBioAvailable, setIsBioAvailable] = React.useState(false);
+
+  const employeeId = useSelector((state: RootState) => state.auth.employeeId);
+
+  const checkBiometricStatus = React.useCallback(async () => {
+    try {
+      const { available, keysExist: exists } = await biometricService.getBiometricStatus();
+      setIsBioAvailable(available);
+      setKeysExist(exists);
+    } catch (err) {
+      console.error('Biometric status check failed:', err);
+    }
+  }, []);
 
   React.useEffect(() => {
     Animated.timing(panelAnim, {
@@ -75,12 +89,15 @@ export default function QrSecondFactorPanel({
     }
   }, [panelAnim, visible]);
 
-  const employeeId = useSelector((state: RootState) => state.auth.employeeId);
+  React.useEffect(() => {
+    if (visible && method === 'fingerprint') {
+      checkBiometricStatus();
+    }
+  }, [visible, method, checkBiometricStatus]);
 
   const verifyPin = React.useCallback(
     async (nextPin: string) => {
       try {
-        // Send PIN verification request to the backend for payment auth
         const response = await axiosInstance.post(
           `/payments/auth/verify?employeeId=${employeeId}`,
           {
@@ -97,7 +114,6 @@ export default function QrSecondFactorPanel({
           throw new Error('Verification failed');
         }
       } catch (error: any) {
-        // PIN 틀렸을 때 shake 애니메이션 실행
         Animated.sequence([
           Animated.timing(pinShakeAnim, {
             toValue: 1,
@@ -147,32 +163,49 @@ export default function QrSecondFactorPanel({
     setPin(prev => prev.slice(0, -1));
   }, [pin.length]);
 
+  const handleBioRegister = React.useCallback(async () => {
+    setError('');
+    setIsBioLoading(true);
+    try {
+      if (!isBioAvailable) {
+        Alert.alert('오류', '이 기기에서 사용할 수 있는 지문 인식 센서가 없습니다.');
+        return;
+      }
+      if (employeeId) {
+        await biometricService.registerBiometrics(employeeId);
+        setKeysExist(true);
+        Alert.alert('활성화 완료', '지문 인증이 성공적으로 활성화되었습니다.');
+      }
+    } catch (error: any) {
+      console.error('Biometric Register Error:', error);
+      setError('지문 활성화에 실패했습니다. 다시 시도해 주세요.');
+    } finally {
+      setIsBioLoading(false);
+    }
+  }, [employeeId, isBioAvailable]);
+
   const handleBioAuth = React.useCallback(async () => {
     setError('');
-    const rnBiometrics = new ReactNativeBiometrics();
 
     try {
-      // 1. 센서 가용성 확인
-      const { available, biometryType } = await rnBiometrics.isSensorAvailable();
-      if (!available || biometryType !== 'Biometrics') {
+      if (!isBioAvailable) {
         Alert.alert('오류', '이 기기에서 사용할 수 있는 지문 인식 센서가 없습니다.');
+        return;
+      }
+
+      if (!keysExist) {
+        handleBioRegister();
         return;
       }
 
       setIsBioLoading(true);
 
-      // 2. 서버로부터 챌린지 받아오기
       const challengeRes = await axiosInstance.get('/payments/auth/challenge');
       const challenge = challengeRes.data.data.challenge;
 
-      // 3. 서명 생성
-      const { success, signature } = await rnBiometrics.createSignature({
-        promptMessage: '결제 승인을 위해 지문을 인식해주세요',
-        payload: challenge,
-      });
+      const signature = await biometricService.createSignature(challenge);
 
-      if (success && signature) {
-        // 4. 서버에 서명 전송하여 검증
+      if (signature) {
         const response = await axiosInstance.post(
           `/payments/auth/verify?employeeId=${employeeId}`,
           {
@@ -195,10 +228,19 @@ export default function QrSecondFactorPanel({
     } catch (error: any) {
       console.error('Payment Biometric Auth Error:', error);
       setIsBioLoading(false);
-      const errorMsg = error.response?.data?.message || '지문 인증에 실패했습니다. 다시 시도해 주세요.';
+      
+      let errorMsg = '지문 인증에 실패했습니다. 다시 시도해 주세요.';
+      
+      if (error.message?.includes('No installed provider supports this key')) {
+        errorMsg = '지문 보안 키가 올바르지 않습니다. 다시 설정해 주세요.';
+        setKeysExist(false);
+      } else if (error.response?.data?.message) {
+        errorMsg = error.response.data.message;
+      }
+      
       setError(errorMsg);
     }
-  }, [onSuccess, employeeId]);
+  }, [onSuccess, employeeId, isBioAvailable, keysExist, handleBioRegister]);
 
   const overlayStyle = {
     opacity: panelAnim.interpolate({
@@ -294,9 +336,13 @@ export default function QrSecondFactorPanel({
           </View>
         ) : (
           <View style={styles.bioSection}>
-            <Text style={styles.bioTitle}>지문 인식으로 인증</Text>
+            <Text style={styles.bioTitle}>
+              {keysExist ? '지문 인식으로 인증' : '지문 인증 활성화'}
+            </Text>
             <Text style={styles.bioHint}>
-              디바이스 생체 인증을 진행하면 QR 코드가 생성됩니다.
+              {keysExist 
+                ? '디바이스 생체 인증을 진행하면 QR 코드가 생성됩니다.'
+                : '삼성 패스 등 기기에 등록된 지문을 사용하여 안전하게 결제할 수 있습니다.'}
             </Text>
 
             <TouchableOpacity
@@ -307,9 +353,12 @@ export default function QrSecondFactorPanel({
               {isBioLoading ? (
                 <ActivityIndicator color="#FFFFFF" />
               ) : (
-                <Text style={styles.bioButtonText}>인증하기</Text>
+                <Text style={styles.bioButtonText}>
+                  {keysExist ? '인증하기' : '지금 활성화하기'}
+                </Text>
               )}
             </TouchableOpacity>
+            {error ? <Text style={styles.errorText}>{error}</Text> : null}
           </View>
         )}
       </Animated.View>

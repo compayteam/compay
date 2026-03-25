@@ -5,8 +5,7 @@ import { useSelector } from 'react-redux';
 import { RootState } from '../store';
 import SecureKeypad from '../components/SecureKeypad';
 import axiosInstance from '../api/axiosInstance';
-import ReactNativeBiometrics from 'react-native-biometrics';
-import DeviceInfo from 'react-native-device-info';
+import biometricService from '../services/biometricService';
 import { Alert } from 'react-native';
 
 interface PinRegistrationScreenProps {
@@ -107,10 +106,8 @@ export default function PinRegistrationScreen({ onSuccess }: PinRegistrationScre
   };
 
   const promptBiometricRegistration = async () => {
-    const rnBiometrics = new ReactNativeBiometrics();
-    
     try {
-      const { available, biometryType } = await rnBiometrics.isSensorAvailable();
+      const { available, biometryType } = await biometricService.getBiometricStatus();
       
       if (available && biometryType === 'Biometrics') {
         Alert.alert(
@@ -122,20 +119,12 @@ export default function PinRegistrationScreen({ onSuccess }: PinRegistrationScre
               text: '등록하기', 
               onPress: async () => {
                 try {
-                  const { publicKey } = await rnBiometrics.createKeys();
-                  const deviceId = await DeviceInfo.getUniqueId();
-                  const deviceName = await DeviceInfo.getDeviceName();
-                  
-                  await axiosInstance.post(`/auth/passkeys/biometric?employeeId=${employeeId}`, {
-                    type: 'BIOMETRIC',
-                    deviceId: deviceId,
-                    credentialId: publicKey,
-                    deviceName: deviceName
-                  });
-                  
-                  Alert.alert('등록 완료', '지문 인식이 성공적으로 등록되었습니다.', [
-                    { text: '확인', onPress: () => onSuccess() }
-                  ]);
+                  if (employeeId) {
+                    await biometricService.registerBiometrics(employeeId);
+                    Alert.alert('등록 완료', '지문 인식이 성공적으로 등록되었습니다.', [
+                      { text: '확인', onPress: () => onSuccess() }
+                    ]);
+                  }
                 } catch (err) {
                   console.error('Biometric Registration Error:', err);
                   onSuccess(); // 등록 실패해도 넘어가도록 처리
