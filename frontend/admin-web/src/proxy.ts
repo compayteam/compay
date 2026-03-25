@@ -4,7 +4,7 @@ import { jwtVerify } from 'jose';
 /**
  * 인증이 필요하지 않은 경로 목록
  */
-const PUBLIC_PATHS = ['/login', '/api/v1/admin/login', '/api/health', '/api/v1/admin/auth/test-login'];
+const PUBLIC_PATHS = ['/login', '/api/v1/admin/login', '/api/health', '/api/v1/admin/auth/test-login', '/api/v1/admin/auth/logout'];
 
 /**
  * Edge Runtime이 초기화될 때 한 번만 계산 (매 요청마다 encode하지 않음)
