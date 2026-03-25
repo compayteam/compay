@@ -28,8 +28,10 @@ public class Receipt {
     @Column(name = "image_url", length = 500)
     private String imageUrl;
 
-    @Column(name = "ocr_status", length = 50)
-    private String ocrStatus;
+    @Enumerated(EnumType.STRING)
+    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.NAMED_ENUM)
+    @Column(name = "ocr_status")
+    private OcrStatus ocrStatus;
 
     @Column(name = "store_name", length = 100)
     private String storeName;
@@ -56,7 +58,7 @@ public class Receipt {
         Receipt receipt = new Receipt();
         receipt.requestId = requestId;
         receipt.imageUrl = imageUrl;
-        receipt.ocrStatus = "PENDING";
+        receipt.ocrStatus = OcrStatus.PENDING;
         return receipt;
     }
 }
