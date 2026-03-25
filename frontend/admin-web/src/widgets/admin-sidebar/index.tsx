@@ -1,5 +1,6 @@
 import React from 'react';
 import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
 import { verifyJwt } from '@/shared/lib/jwt';
 import redis from '@/shared/lib/redis';
 import { SidebarClient } from './ui/SidebarClient';
@@ -30,6 +31,8 @@ export const AdminSidebar = async (): Promise<React.ReactNode> => {
     }
   } catch (error) {
     console.error('[AdminSidebar] Auth fetch error:', error);
+    // Redis 에러 등으로 정보를 가져오지 못할 경우 로그인 페이지로 이동
+    redirect('/login');
   }
 
   return <SidebarClient initialName={name} initialEmail={email} />;
