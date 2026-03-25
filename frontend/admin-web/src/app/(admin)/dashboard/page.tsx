@@ -4,6 +4,7 @@ import { getSpendingAnalytics } from '@/services/statistics/spending-analytics.s
 import { getPaymentTrend } from '@/services/statistics/payment-trend.service';
 import { getCategoryStats } from '@/services/statistics/category-stats.service';
 import { getDepartmentStats } from '@/services/statistics/department-stats.service';
+import { getFdsSummary } from '@/services/statistics/fds-summary.service';
 import type { TrendInterval } from '@/services/statistics/types';
 
 export const dynamic = 'force-dynamic';
@@ -31,6 +32,8 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const from = (unresolvedParams.from as string) ?? defaultFrom;
   const to = (unresolvedParams.to as string) ?? defaultTo;
   const interval = ((unresolvedParams.interval as string) ?? 'DAY').toUpperCase() as TrendInterval;
+  const departmentId = unresolvedParams.departmentId as string | undefined;
+  const status = unresolvedParams.status as string | undefined;
 
   const [
     summary,
@@ -38,12 +41,14 @@ export default async function DashboardPage({ searchParams }: PageProps) {
     paymentTrend,
     categoryStats,
     departmentStats,
+    fdsSummary,
   ] = await Promise.all([
-    getDashboardSummary({ from, to }),
+    getDashboardSummary({ from, to, departmentId, status }),
     getSpendingAnalytics({ from, to }),
     getPaymentTrend({ from, to, interval, metric: 'AMOUNT' }),
     getCategoryStats({ from, to, metric: 'AMOUNT', top: 5 }),
     getDepartmentStats({ from, to, metric: 'AMOUNT', top: 6 }),
+    getFdsSummary({ from, to }),
   ]);
 
   return (
@@ -58,6 +63,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         paymentTrend={paymentTrend}
         categoryStats={categoryStats}
         departmentStats={departmentStats}
+        fdsSummary={fdsSummary}
         from={from}
         to={to}
         interval={interval}

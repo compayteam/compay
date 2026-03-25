@@ -4,6 +4,9 @@ export type StatMetric = 'AMOUNT' | 'COUNT';
 export interface DashboardSummaryFilters {
   from: string;
   to: string;
+  departmentId?: string | null;
+  employeeId?: string | null;
+  status?: string | null;
 }
 
 export interface DashboardSummaryResult {
@@ -11,6 +14,10 @@ export interface DashboardSummaryResult {
   mealExpense: number;
   suspiciousTransactions: number;
   averagePaymentAmount: number;
+  todayPaymentAmount: number;
+  thisMonthTotal: number;
+  approvalRate: number;
+  fdsRatio: number;
 }
 
 export interface SpendingAnalyticsResult {
