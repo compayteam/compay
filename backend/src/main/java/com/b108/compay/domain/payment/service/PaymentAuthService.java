@@ -18,6 +18,11 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
+import java.security.KeyFactory;
+import java.security.PublicKey;
+import java.security.Signature;
+import java.security.spec.X509EncodedKeySpec;
+import java.util.Base64;
 
 @Service
 @RequiredArgsConstructor
@@ -31,6 +36,8 @@ public class PaymentAuthService {
     private static final String PIN_PATTERN = "^[0-9]{6}$";
     private static final int TOKEN_EXPIRY_SECONDS = 60;
     private static final String AUTH_PREFIX = "pay_auth:";
+    private static final String CHALLENGE_PREFIX = "biometric_challenge:";
+    private static final int CHALLENGE_EXPIRY_SECONDS = 300;
 
     /**
      * 결제 2차 인증 (PIN)
@@ -86,6 +93,15 @@ public class PaymentAuthService {
     }
 
     /**
+     * 생체 인증용 챌린지 생성
+     */
+    public String generateChallenge() {
+        String challenge = UUID.randomUUID().toString();
+        redisTemplate.opsForValue().set(CHALLENGE_PREFIX + challenge, "true", CHALLENGE_EXPIRY_SECONDS, TimeUnit.SECONDS);
+        return challenge;
+    }
+
+    /**
      * 결제 2차 인증 (생체)
      */
     @Transactional(readOnly = true)
@@ -96,13 +112,37 @@ public class PaymentAuthService {
             throw new CustomException(ErrorCode.PAYMENT_BLOCKED);
         }
 
+        // 1. 챌린지 검증
+        String challenge = request.getChallenge();
+        if (challenge == null || redisTemplate.opsForValue().get(CHALLENGE_PREFIX + challenge) == null) {
+            throw new CustomException(ErrorCode.EXPIRED_CHALLENGE);
+        }
+        redisTemplate.delete(CHALLENGE_PREFIX + challenge);
+
+        // 2. 패스키 정보 조회
         Passkey passkey = passkeyRepository.findByEmployeeIdAndTypeAndIsActiveTrue(employeeId, PasskeyType.BIOMETRIC)
                 .orElseThrow(() -> new CustomException(ErrorCode.PASSKEY_NOT_FOUND));
 
-        if (!passwordEncoder.matches(request.getValue(), passkey.getCredentialHash())) {
-            throw new CustomException(ErrorCode.INVALID_PASSKEY);
+        // 3. 서명 검증
+        try {
+            byte[] publicBytes = Base64.getDecoder().decode(passkey.getCredentialId());
+            X509EncodedKeySpec keySpec = new X509EncodedKeySpec(publicBytes);
+            KeyFactory keyFactory = KeyFactory.getInstance("RSA");
+            PublicKey publicKey = keyFactory.generatePublic(keySpec);
+
+            Signature sig = Signature.getInstance("SHA256withRSA");
+            sig.initVerify(publicKey);
+            sig.update(challenge.getBytes());
+
+            byte[] signatureBytes = Base64.getDecoder().decode(request.getValue()); // 서명값은 value 필드로 옴
+            if (!sig.verify(signatureBytes)) {
+                throw new CustomException(ErrorCode.INVALID_SIGNATURE);
+            }
+        } catch (Exception e) {
+            throw new CustomException(ErrorCode.BIOMETRIC_VERIFICATION_FAILED);
         }
 
+        // 4. 결제 인증 토큰 발급
         String token = "pay_auth_token_" + UUID.randomUUID().toString().replace("-", "").substring(0, 16);
         LocalDateTime now = LocalDateTime.now();
         redisTemplate.opsForValue().set(AUTH_PREFIX + token, String.valueOf(employeeId), TOKEN_EXPIRY_SECONDS,

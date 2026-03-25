@@ -19,6 +19,15 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.security.KeyFactory;
+import java.security.PublicKey;
+import java.security.Signature;
+import java.security.spec.X509EncodedKeySpec;
+import java.util.Base64;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.time.LocalDateTime;
+
 @Service
 @RequiredArgsConstructor
 public class PasskeyService {
@@ -26,6 +35,9 @@ public class PasskeyService {
     private final EmployeeRepository employeeRepository;
     private final PasskeyRepository passkeyRepository;
     private final PasswordEncoder passwordEncoder;
+
+    // TODO: Redis 등으로 변경 (현재는 메모리 기반 데모용)
+    private final ConcurrentHashMap<String, LocalDateTime> challengeStore = new ConcurrentHashMap<>();
 
     // 숫자만 + 6자리
     private static final String PIN_PATTERN = "^[0-9]{6}$";
@@ -88,15 +100,16 @@ public class PasskeyService {
         passkeyRepository.findByEmployeeIdAndTypeAndIsActiveTrue(employeeId, PasskeyType.BIOMETRIC)
                 .ifPresent(Passkey::deactivate);
 
-        // 2. credentialId(공개키) 해시 저장
-        String credentialHash = passwordEncoder.encode(request.getCredentialId());
+        // 2. credentialId(공개키) 저장 (서명 검증을 위해 해싱하지 않음)
+        // react-native-biometrics에서 보내는 공개키는 보통 Base64 형태임
+        String credentialId = request.getCredentialId();
 
         Passkey passkey = Passkey.builder()
                 .employeeId(employeeId)
                 .type(PasskeyType.BIOMETRIC)
-                .credentialHash(credentialHash)
+                .credentialHash("BIOMETRIC_KEY") // 기존 필드 호환성을 위해 더미값 유지
                 .deviceId(request.getDeviceId())
-                .credentialId(request.getCredentialId())
+                .credentialId(credentialId)
                 .deviceName(request.getDeviceName())
                 .build();
 
@@ -158,5 +171,56 @@ public class PasskeyService {
         if (!passwordEncoder.matches(request.getValue(), passkey.getCredentialHash())) {
             throw new CustomException(ErrorCode.INVALID_PIN);
         }
+    }
+
+    /**
+     * 생체 인증 챌린지 생성
+     */
+    public String generateBiometricChallenge() {
+        String challenge = UUID.randomUUID().toString();
+        challengeStore.put(challenge, LocalDateTime.now().plusMinutes(5));
+        return challenge;
+    }
+
+    /**
+     * 생체 인증 서명 검증 및 로그인 처리
+     */
+    @Transactional(readOnly = true)
+    public Long verifyBiometric(String loginId, String signatureStr, String challenge) {
+        // 1. 챌린지 유효성 검사
+        LocalDateTime expiry = challengeStore.get(challenge);
+        if (expiry == null || expiry.isBefore(LocalDateTime.now())) {
+            challengeStore.remove(challenge);
+            throw new CustomException(ErrorCode.EXPIRED_CHALLENGE);
+        }
+        challengeStore.remove(challenge);
+
+        // 2. 사용자 및 활성화된 생체 인증 정보 조회
+        Employee employee = employeeRepository.findByLoginId(loginId)
+                .orElseThrow(() -> new CustomException(ErrorCode.EMPLOYEE_NOT_FOUND));
+
+        Passkey passkey = passkeyRepository.findByEmployeeIdAndTypeAndIsActiveTrue(employee.getEmployeeId(), PasskeyType.BIOMETRIC)
+                .orElseThrow(() -> new CustomException(ErrorCode.PASSKEY_NOT_FOUND));
+
+        // 3. 서명 검증 (RS256)
+        try {
+            byte[] publicBytes = Base64.getDecoder().decode(passkey.getCredentialId());
+            X509EncodedKeySpec keySpec = new X509EncodedKeySpec(publicBytes);
+            KeyFactory keyFactory = KeyFactory.getInstance("RSA");
+            PublicKey publicKey = keyFactory.generatePublic(keySpec);
+
+            Signature sig = Signature.getInstance("SHA256withRSA");
+            sig.initVerify(publicKey);
+            sig.update(challenge.getBytes());
+
+            byte[] signatureBytes = Base64.getDecoder().decode(signatureStr);
+            if (!sig.verify(signatureBytes)) {
+                throw new CustomException(ErrorCode.INVALID_SIGNATURE);
+            }
+        } catch (Exception e) {
+            throw new CustomException(ErrorCode.BIOMETRIC_VERIFICATION_FAILED);
+        }
+
+        return employee.getEmployeeId();
     }
 }

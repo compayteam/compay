@@ -1,5 +1,7 @@
 package com.b108.compay.domain.passkey.controller;
 
+import com.b108.compay.domain.auth.dto.LoginResponseDto;
+import com.b108.compay.domain.auth.service.AuthService;
 import com.b108.compay.domain.passkey.dto.*;
 import com.b108.compay.domain.passkey.service.PasskeyService;
 import com.b108.compay.global.common.ApiResponse;
@@ -17,6 +19,7 @@ import org.springframework.web.bind.annotation.*;
 public class PasskeyController {
 
     private final PasskeyService passkeyService;
+    private final AuthService authService;
 
     @Operation(summary = "PIN 등록", description = "최초 로그인 시 6자리 PIN을 등록합니다.")
     @PostMapping("/pin")
@@ -53,7 +56,7 @@ public class PasskeyController {
         return ApiResponse.success("PIN 변경이 완료되었습니다.", response);
     }
 
-    @Operation(summary = "기존 PIN 확인", description = "입력한 PIN이 기존에 등록된 PIN과 일치하는지 확인합니다.")
+    @Operation(summary = "PIN 인증", description = "입력한 PIN이 기존에 등록된 PIN과 일치하는지 확인합니다.")
     @PostMapping("/pin/verify")
     public ApiResponse<Void> verifyPin(
             // JWT 구현 후 → Authentication authentication
@@ -62,5 +65,21 @@ public class PasskeyController {
         // JWT 구현 후 → Long employeeId = Long.parseLong(authentication.getName());
         passkeyService.verifyPin(employeeId, request);
         return ApiResponse.success("PIN 인증이 완료되었습니다.", null);
+    }
+
+    @Operation(summary = "생체 인증용 챌린지 생성", description = "생체 인증 서명을 위한 챌린지 텍스트를 생성합니다.")
+    @GetMapping("/biometric/challenge")
+    public ApiResponse<BiometricChallengeResponseDto> generateChallenge() {
+        String challenge = passkeyService.generateBiometricChallenge();
+        return ApiResponse.success("챌린지가 생성되었습니다.", new BiometricChallengeResponseDto(challenge));
+    }
+
+    @Operation(summary = "생체 인증 로그인", description = "생체 인증 서명을 검증하여 로그인을 처리합니다.")
+    @PostMapping("/login/biometric")
+    public ApiResponse<LoginResponseDto> loginWithBiometric(
+            @Valid @RequestBody BiometricLoginRequestDto request) {
+        Long employeeId = passkeyService.verifyBiometric(request.getLoginId(), request.getSignature(), request.getChallenge());
+        LoginResponseDto loginResponse = authService.generateLoginResponse(employeeId);
+        return ApiResponse.success("생체 인증 로그인에 성공했습니다.", loginResponse);
     }
 }

@@ -34,6 +34,7 @@ public class PaymentService {
     private final SpendingLimitRepository spendingLimitRepository;
     private final MerchantCategoryRepository merchantCategoryRepository;
     private final CardRepository cardRepository;
+    private final CategoryRepository categoryRepository;
 
     // POS 결제 요청 처리 (QR 스캔 시)
     @Transactional
@@ -65,18 +66,24 @@ public class PaymentService {
         return new PosPaymentResponseDto(request.getId(), isFdsFlagged);
     }
 
-    // 카테고리별 잔액 조회
-    @Transactional
+    @Transactional(readOnly = true)
     public BalanceResponseDto getBalances(Long employeeId) {
         List<SpendingLimit> limits = spendingLimitRepository.findByIdEmployeeId(employeeId);
+        
+        // 카테고리 이름 매핑을 위해 전체 카테고리 정보 조회
+        Map<Long, String> categoryMap = new HashMap<>();
+        categoryRepository.findAll().forEach(cat -> categoryMap.put(cat.getId(), cat.getName()));
 
         List<BalanceResponseDto.CategoryBalanceDto> categoryBalances = limits.stream()
                 .peek(SpendingLimit::checkAndReset) // 조회 시점에 한도 리셋 여부 확인 및 반영
                 .map(limit -> BalanceResponseDto.CategoryBalanceDto.builder()
-                        .category(limit.getId().getCategoryId().toString()) // TODO: Category name lookup
-                        .limit(limit.getMonthlyLimit())
-                        .used(limit.getMonthlyUsed())
-                        .remaining(limit.getRemainingMonthly())
+                        .category(categoryMap.getOrDefault(limit.getId().getCategoryId(), "알 수 없음"))
+                        .dailyLimit(limit.getDailyLimit())
+                        .dailyUsed(limit.getDailyUsed())
+                        .dailyRemaining(Math.max(0, limit.getDailyLimit() - limit.getDailyUsed()))
+                        .monthlyLimit(limit.getMonthlyLimit())
+                        .monthlyUsed(limit.getMonthlyUsed())
+                        .monthlyRemaining(limit.getRemainingMonthly())
                         .build())
                 .toList();
 

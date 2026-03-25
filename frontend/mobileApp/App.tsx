@@ -125,12 +125,12 @@ function AppContent() {
     : currentScreen === 'qr';
 
   const openSecondFactor = React.useCallback(() => {
-    if (isTransitioning || currentScreen === 'qr') {
+    if (isTransitioning) {
       return;
     }
 
     setIsSecondFactorVisible(true);
-  }, [currentScreen, isTransitioning]);
+  }, [isTransitioning]);
 
   const closeSecondFactor = React.useCallback(() => {
     setIsSecondFactorVisible(false);
@@ -301,10 +301,13 @@ function AppContent() {
         </Animated.View>
 
         <Animated.View
-          pointerEvents="none"
+          pointerEvents={currentScreen === 'qr' && !isTransitioning ? 'auto' : 'none'}
           style={[styles.contentLayer, qrAnimatedStyle]}
         >
-          <QrCardsContent paymentAuthToken={paymentAuthToken} />
+          <QrCardsContent 
+            paymentAuthToken={paymentAuthToken} 
+            onRefresh={openSecondFactor}
+          />
         </Animated.View>
       </View>
 

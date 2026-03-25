@@ -1,9 +1,12 @@
 import React from 'react';
-import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View, NativeScrollEvent, NativeSyntheticEvent, useWindowDimensions } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSelector } from 'react-redux';
+import { RootState } from '../store';
 import BottomNavigationBar from '../components/BottomNavigationBar';
 import TopHeroHeader from '../components/TopHeroHeader';
+import axiosInstance from '../api/axiosInstance';
 import { TransactionItem as ApiTransactionItem } from '../services/paymentApi';
 
 type HomeScreenProps = {
@@ -12,12 +15,7 @@ type HomeScreenProps = {
   onPressScan: () => void;
 };
 
-// 모의 데이터 제거 - 실제 API 데이터를 props로 수신
-
 const burgerImage = require('../assets/icons/burger.png');
-const dailyLimitAmount = 15000;
-const usedAmount = 9000;
-const remainingAmount = Math.max(dailyLimitAmount - usedAmount, 0);
 
 function formatWon(value: number) {
   return value.toLocaleString('ko-KR');
@@ -25,7 +23,7 @@ function formatWon(value: number) {
 
 function getRingColorByBalance(balanceRatio: number) {
   if (balanceRatio >= 0.6) {
-    return '#4182FE';
+    return '#FFDC16';
   }
 
   if (balanceRatio >= 0.3) {
@@ -134,35 +132,99 @@ export default function HomeScreen({
 
 export function HomeCardsContent({
   onPressAllView,
-  recentTransactions = [],  // 실제 API 데이터 (App.tsx에서 pre-fetch하여 전달)
+  recentTransactions = [],
 }: {
   onPressAllView?: () => void;
   recentTransactions?: ApiTransactionItem[];
 }) {
+  const { width: screenWidth } = useWindowDimensions();
+  const employeeId = useSelector((state: RootState) => state.auth.employeeId);
+  const [mealBalance, setMealBalance] = React.useState<{
+    remaining: number;
+    total: number;
+    used: number;
+  } | null>(null);
+  const [activeIndex, setActiveIndex] = React.useState(0);
+
+  React.useEffect(() => {
+    if (!employeeId) return;
+
+    axiosInstance.get(`/cards/categories/balance?employeeId=${employeeId}`)
+      .then(res => {
+        const categories = res.data?.data?.categories || [];
+        // '식대' 또는 '식비'가 포함된 카테고리 찾기
+        const mealCat = categories.find((c: any) => c.category.includes('식대') || c.category.includes('식비'));
+        if (mealCat) {
+          setMealBalance({
+            remaining: mealCat.dailyRemaining || 0,
+            total: mealCat.dailyLimit || 0,
+            used: mealCat.dailyUsed || 0,
+          });
+        }
+      })
+      .catch(err => console.error('Failed to fetch meal balance:', err));
+  }, [employeeId]);
+
   // 최대 4개만 표시
   const preview = recentTransactions.slice(0, 4);
+
+  const handleScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const slideSize = event.nativeEvent.layoutMeasurement.width;
+    const offset = event.nativeEvent.contentOffset.x;
+    const index = Math.round(offset / slideSize);
+    setActiveIndex(index);
+  };
+
   return (
     <>
       <View style={styles.balanceCardWrap}>
-        <View style={styles.balanceCard}>
-          <BalanceBurgerRing
-            remaining={remainingAmount}
-            total={dailyLimitAmount}
-          />
-          <View style={styles.balanceTextArea}>
-            <Text style={styles.balanceLabel}>오늘의 식대 잔액</Text>
-            <Text style={styles.balanceValue}>
-              {formatWon(remainingAmount)} 원
-            </Text>
-            <Text style={styles.balanceUsage}>
-              사용: {formatWon(usedAmount)}원 / {formatWon(dailyLimitAmount)}원
-            </Text>
+        <ScrollView
+          horizontal
+          pagingEnabled
+          showsHorizontalScrollIndicator={false}
+          onScroll={handleScroll}
+          scrollEventThrottle={16}
+          style={styles.cardScrollView}
+          contentContainerStyle={styles.cardScrollContent}
+        >
+          {/* Card 1: 식대 잔액 */}
+          <View style={[styles.balanceCardContainer, { width: screenWidth }]}>
+            <View style={styles.balanceCard}>
+              <BalanceBurgerRing
+                remaining={mealBalance?.remaining || 0}
+                total={mealBalance?.total || 0}
+              />
+              <View style={styles.balanceTextArea}>
+                <Text style={styles.balanceLabel}>오늘의 식대 잔액</Text>
+                <Text style={styles.balanceValue}>
+                  {mealBalance ? formatWon(mealBalance.remaining) : '...'} 원
+                </Text>
+                <Text style={styles.balanceUsage}>
+                  사용: {mealBalance ? formatWon(mealBalance.used) : '0'}원 / {mealBalance ? formatWon(mealBalance.total) : '0'}원
+                </Text>
+              </View>
+            </View>
           </View>
-        </View>
+
+          {/* Card 2: 준비중 */}
+          <View style={[styles.balanceCardContainer, { width: screenWidth }]}>
+            <View style={[styles.balanceCard, styles.comingSoonCard]}>
+              <View style={styles.comingSoonIconWrap}>
+                <Text style={styles.comingSoonEmoji}>⏳</Text>
+              </View>
+              <View style={styles.balanceTextArea}>
+                <Text style={styles.comingSoonTitle}>서비스 준비 중</Text>
+                <Text style={styles.comingSoonDesc}>
+                  통신비, 접대비 등{'\n'}다양한 혜택이 곧 추가됩니다!
+                </Text>
+              </View>
+            </View>
+          </View>
+        </ScrollView>
+
         <View style={styles.pageIndicatorRow}>
-          <View style={[styles.pageDot, styles.pageDotActive]} />
-          <View style={styles.pageDot} />
-          <View style={styles.pageDot} />
+          <View style={[styles.pageDot, activeIndex === 0 && styles.pageDotActive]} />
+          <View style={[styles.pageDot, activeIndex === 1 && styles.pageDotActive]} />
         </View>
       </View>
 
@@ -199,7 +261,16 @@ const styles = StyleSheet.create({
   },
   balanceCardWrap: {
     marginTop: -92,
+  },
+  cardScrollView: {
+    width: '100%',
+  },
+  cardScrollContent: {
+    paddingHorizontal: 0,
+  },
+  balanceCardContainer: {
     alignItems: 'center',
+    justifyContent: 'center',
   },
   balanceCard: {
     width: '86%',
@@ -211,6 +282,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     flexDirection: 'row',
     alignItems: 'center',
+    minHeight: 140,
   },
   balanceRingWrap: {
     width: 108,
@@ -256,9 +328,37 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '500',
   },
+  comingSoonCard: {
+    backgroundColor: '#F9FAFB',
+  },
+  comingSoonIconWrap: {
+    width: 108,
+    height: 108,
+    borderRadius: 54,
+    backgroundColor: '#F2F4F7',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 14,
+  },
+  comingSoonEmoji: {
+    fontSize: 48,
+  },
+  comingSoonTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: '#475467',
+  },
+  comingSoonDesc: {
+    marginTop: 6,
+    fontSize: 12,
+    color: '#667085',
+    textAlign: 'center',
+    lineHeight: 18,
+  },
   pageIndicatorRow: {
     marginTop: 10,
     flexDirection: 'row',
+    justifyContent: 'center',
   },
   pageDot: {
     width: 7,
