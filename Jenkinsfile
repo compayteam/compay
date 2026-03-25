@@ -5,6 +5,7 @@ pipeline {
         DOCKER_HUB_ID = 'shyunnnn'
         BE_IMAGE = "${DOCKER_HUB_ID}/compay-backend:latest"
         FE_IMAGE = "${DOCKER_HUB_ID}/compay-frontend:latest"
+        POS_IMAGE = "${DOCKER_HUB_ID}/compay-pos:latest"
         MATTERMOST_HOOK = "https://meeting.ssafy.com/hooks/889fjdn1xiy8fye4uhwpcmdpwh"
     }
 
@@ -32,6 +33,12 @@ pipeline {
                             }
                             sh "docker build --platform linux/amd64 -t ${FE_IMAGE} ."
                             sh "docker push ${FE_IMAGE}"
+                        }
+                        
+                        echo "POS Web Build & Push..."
+                        dir('frontend/pos-web') {
+                            sh "docker build --platform linux/amd64 -t ${POS_IMAGE} ."
+                            sh "docker push ${POS_IMAGE}"
                         }
                     }
                 }
