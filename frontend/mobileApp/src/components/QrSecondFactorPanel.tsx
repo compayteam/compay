@@ -30,15 +30,15 @@ const PIN_LENGTH = 6;
 function PinDot({ filled, shakeAnim }: { filled: boolean; shakeAnim?: Animated.Value }) {
   const shakeStyle = shakeAnim
     ? {
-        transform: [
-          {
-            translateX: shakeAnim.interpolate({
-              inputRange: [0, 0.2, 0.4, 0.6, 0.8, 1],
-              outputRange: [0, -24, 24, -24, 24, 0],
-            }),
-          },
-        ],
-      }
+      transform: [
+        {
+          translateX: shakeAnim.interpolate({
+            inputRange: [0, 0.2, 0.4, 0.6, 0.8, 1],
+            outputRange: [0, -24, 24, -24, 24, 0],
+          }),
+        },
+      ],
+    }
     : {};
 
   return (
@@ -60,7 +60,7 @@ export default function QrSecondFactorPanel({
   const [keypadResetTrigger, setKeypadResetTrigger] = React.useState(0);
   const [keysExist, setKeysExist] = React.useState(false);
   const [isBioAvailable, setIsBioAvailable] = React.useState(false);
-  
+
   const rippleAnim = React.useRef(new Animated.Value(0)).current;
   const rippleAnim2 = React.useRef(new Animated.Value(0)).current;
   const scanAnim = React.useRef(new Animated.Value(0)).current;
@@ -285,16 +285,16 @@ export default function QrSecondFactorPanel({
     } catch (error: any) {
       console.error('Payment Biometric Auth Error:', error);
       setIsBioLoading(false);
-      
+
       let errorMsg = '지문 인증에 실패했습니다. 다시 시도해 주세요.';
-      
+
       if (error.message?.includes('No installed provider supports this key')) {
         errorMsg = '지문 보안 키가 올바르지 않습니다. 다시 설정해 주세요.';
         setKeysExist(false);
       } else if (error.response?.data?.message) {
         errorMsg = error.response.data.message;
       }
-      
+
       setError(errorMsg);
     }
   }, [onSuccess, employeeId, isBioAvailable, keysExist, handleBioRegister]);
@@ -346,7 +346,7 @@ export default function QrSecondFactorPanel({
 
       <Animated.View style={[styles.panel, panelStyle]}>
         <View style={styles.grabber} />
-        
+
         {method === 'pin' ? (
           <View style={styles.pinSection}>
             <Text style={styles.pinHint}>결제 비밀번호를 입력해 주세요.</Text>
@@ -377,6 +377,9 @@ export default function QrSecondFactorPanel({
               onPress={handleBioAuth}
               style={styles.bioVisualContainer}
             >
+              {/* Background Glow */}
+              <View style={styles.bioBackgroundGlow} />
+
               {/* Ripples */}
               {[rippleAnim, rippleAnim2].map((anim, i) => (
                 <Animated.View
@@ -424,9 +427,9 @@ export default function QrSecondFactorPanel({
                     fill="#3182F6"
                   />
                 </Svg>
-                
+
                 {/* Scanning Line */}
-                <Animated.View 
+                <Animated.View
                   style={[
                     styles.scanLine,
                     {
@@ -437,18 +440,18 @@ export default function QrSecondFactorPanel({
                         })
                       }]
                     }
-                  ]} 
+                  ]}
                 />
               </View>
             </TouchableOpacity>
 
-            <Text style={styles.bioTitle}>
-              {keysExist ? '지문 인증' : '지문 인증 활성화'}
-            </Text>
+            {/* Tooltip/Guide - Repositioned below icon */}
+            <View style={styles.bioTooltip}>
+              <Text style={styles.bioTooltipText}>아이콘을 눌러 지문 인증</Text>
+            </View>
+
             <Text style={styles.bioHint}>
-              {keysExist 
-                ? '지문 센서에 손가락을 대주세요.'
-                : '삼성 패스 등 기기에 등록된 지문을 사용하여 안전하게 결제할 수 있습니다.'}
+              {!keysExist && '삼성 패스 등 기기에 등록된 지문을 사용하여 안전하게 결제할 수 있습니다.'}
             </Text>
 
             {isBioLoading && (
@@ -456,13 +459,13 @@ export default function QrSecondFactorPanel({
                 <ActivityIndicator size="small" color="#3182F6" />
               </View>
             )}
-            
+
             <TouchableOpacity
               activeOpacity={0.7}
               onPress={() => setMethod('pin')}
               style={styles.fallbackButton}
             >
-              <Text style={styles.fallbackButtonText}>결제 비밀번호로 발급받기</Text>
+              <Text style={styles.fallbackButtonText}>PIN 번호로 발급</Text>
             </TouchableOpacity>
 
             {error ? <Text style={styles.errorText}>{error}</Text> : null}
@@ -586,16 +589,32 @@ const styles = StyleSheet.create({
     marginHorizontal: -10,
   },
   bioSection: {
-    marginTop: 30,
+    marginTop: 50,
     alignItems: 'center',
   },
+  bioHeader: {
+    fontSize: 12,
+    fontWeight: '500',
+    color: '#94A3B8',
+    letterSpacing: 2,
+    marginBottom: 20,
+    textTransform: 'uppercase',
+  },
   bioVisualContainer: {
-    width: 160,
-    height: 160,
+    width: 170,
+    height: 170,
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
-    marginBottom: 10,
+    marginBottom: 8,
+  },
+  bioBackgroundGlow: {
+    position: 'absolute',
+    width: 200,
+    height: 200,
+    borderRadius: 100,
+    backgroundColor: '#F8FAFC',
+    zIndex: 0,
   },
   fingerprintCircle: {
     width: 84,
@@ -633,9 +652,22 @@ const styles = StyleSheet.create({
   },
   bioTitle: {
     color: '#101828',
-    fontSize: 20,
-    fontWeight: '800',
-    marginTop: 10,
+    fontSize: 18,
+    fontWeight: '600',
+    marginTop: 4,
+  },
+  bioTooltip: {
+    marginTop: 20,
+    backgroundColor: 'rgba(49, 130, 246, 0.1)',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+    borderColor: 'rgba(49, 130, 246, 0.2)',
+  },
+  bioTooltipText: {
+    color: '#3182F6',
+    fontSize: 12,
+    fontWeight: '700',
   },
   bioHint: {
     marginTop: 8,
@@ -666,12 +698,12 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   fallbackButton: {
-    marginTop: 30,
+    marginTop: 24,
     paddingVertical: 10,
   },
   fallbackButtonText: {
-    color: '#4182FE',
+    color: '#94A3B8',
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '600',
   },
 });
