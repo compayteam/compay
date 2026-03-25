@@ -31,14 +31,16 @@ export type CardRegisterResponse = {
 
 export async function registerPersonalCard(
   data: CardRegisterRequest,
+  employeeId: number = 1 // [TODO: JWT 구현 후 제거] 기본값 1
 ): Promise<CardRegisterResponse> {
-  const payload: CardRegisterRequest = {
+  const payload = {
     ...data,
     cardNumber: data.cardNumber.replace(/-/g, ''),
+    expiryDate: data.expiry,
   };
 
   const response = await axiosInstance.post<{ data: CardRegisterResponse }>(
-    '/cards/personal',
+    `/cards/personal?employeeId=${employeeId}`,
     payload,
   );
 

@@ -12,6 +12,8 @@ import {
   Keyboard,
   ScrollView,
 } from 'react-native';
+import { useSelector } from 'react-redux';
+import { RootState } from '../store';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import SecureKeypad from '../components/SecureKeypad';
 import AutoPaymentConsentModal from '../components/AutoPaymentConsentModal';
@@ -25,6 +27,7 @@ type FieldType = 'cardNumber' | 'expiry' | 'cvc' | 'password';
 
 export default function CardRegistrationScreen({ onSuccess }: CardRegistrationScreenProps) {
   const insets = useSafeAreaInsets();
+  const employeeId = useSelector((state: RootState) => state.auth.employeeId);
 
   const [focusedField, setFocusedField] = useState<FieldType>('cardNumber');
   const [isSecureKeyboardVisible, setIsSecureKeyboardVisible] = useState(false);
@@ -159,7 +162,7 @@ export default function CardRegistrationScreen({ onSuccess }: CardRegistrationSc
         cvc,
         password: cardPassword,
         isAutoPaymentConsented: true,
-      });
+      }, employeeId ? parseInt(employeeId) : 1);
       setIsModalVisible(false);
       onSuccess();
     } catch (e: any) {
