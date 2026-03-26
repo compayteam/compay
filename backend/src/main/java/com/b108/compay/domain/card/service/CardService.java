@@ -14,6 +14,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -32,10 +35,10 @@ public class CardService {
         Employee employee = employeeRepository.findById(employeeId)
                 .orElseThrow(() -> new CustomException(ErrorCode.EMPLOYEE_NOT_FOUND));
 
-        // TODO: 개인카드 사용 동의 여부 확인 (동의 기능 구현 후 연동)
-        // if (!consentService.hasConsented(employeeId)) {
-        // throw new CustomException(ErrorCode.CONSENT_REQUIRED);
-        // }
+        // 개인카드 사용 동의 여부 확인
+        if (!Boolean.TRUE.equals(request.getIsAutoPaymentConsented())) {
+            throw new CustomException(ErrorCode.CONSENT_REQUIRED);
+        }
 
         // 2. 카드 정보 형식 검증 (Bean Validation에서 처리되지만 추가 검증이 필요한 경우 여기서 처리)
         validateCardInfo(request);
@@ -47,6 +50,8 @@ public class CardService {
                 .cardNumberEnc(request.getCardNumber())
                 .expiryDateEnc(request.getExpiryDate())
                 .cvcEnc(request.getCvc())
+                .isAutoPaymentConsented(true)
+                .autoPaymentConsentedAt(LocalDateTime.now())
                 .build();
 
         Card savedCard = cardRepository.save(card);
@@ -105,9 +110,15 @@ public class CardService {
      * 예: "1234-5678-9012-3456" → "1234-****-****-3456"
      */
     private String maskCardNumber(String cardNumber) {
-        if (cardNumber == null || cardNumber.length() < 19) {
+        if (cardNumber == null) {
             return cardNumber;
         }
-        return cardNumber.substring(0, 4) + "-****-****-" + cardNumber.substring(15);
+        if (cardNumber.length() == 16) {
+            return cardNumber.substring(0, 4) + "-****-****-" + cardNumber.substring(12, 16);
+        }
+        if (cardNumber.length() >= 19) {
+            return cardNumber.substring(0, 4) + "-****-****-" + cardNumber.substring(15);
+        }
+        return cardNumber;
     }
 }

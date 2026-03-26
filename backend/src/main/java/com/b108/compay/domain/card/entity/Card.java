@@ -75,5 +75,7 @@ public class Card {
         this.isAutoPaymentConsented = isAutoPaymentConsented;
         this.autoPaymentConsentedAt = autoPaymentConsentedAt;
         this.status = CardStatus.ACTIVE;
+        this.isAutoPaymentConsented = isAutoPaymentConsented != null ? isAutoPaymentConsented : false;
+        this.autoPaymentConsentedAt = autoPaymentConsentedAt;
     }
 }

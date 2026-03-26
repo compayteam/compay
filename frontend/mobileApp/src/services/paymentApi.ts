@@ -1,5 +1,6 @@
 /**
  * 결제 관련 API 서비스
+ * axiosInstance의 baseURL = "ip주소/api/v2"
  *
  * [TODO: JWT 구현 후 수정 필요]
  * - 현재 employeeId를 쿼리 파라미터로 직접 전달합니다.
@@ -7,10 +8,7 @@
  *   employeeId 파라미터를 제거해야 합니다.
  */
 
-import env from '../config/env';
-
-// 백엔드 서버 기본 URL
-const BASE_URL = env.API_BASE_URL;
+import axiosInstance from '../api/axiosInstance';
 
 // ─────────────────────────────────────────────────
 // 타입 정의: 백엔드 DTO 매핑
@@ -46,7 +44,6 @@ type GetPaymentHistoryParams = {
   /**
    * 직원 ID
    * [TODO: JWT 구현 후 제거] 현재는 쿼리 파라미터로 전달
-   * 값이 없으면 기본값 1을 사용합니다.
    */
   employeeId?: number;
   from?: string;   // YYYY-MM-DD 형식
@@ -59,37 +56,20 @@ type GetPaymentHistoryParams = {
 export async function getPaymentHistory(
   params: GetPaymentHistoryParams = {},
 ): Promise<PaymentHistoryListResponse> {
-  // [TODO: JWT 구현 후] employeeId 파라미터 제거, Authorization 헤더 추가
-  const employeeId = params.employeeId ?? 1; // 없으면 1 디폴트
-  const page = params.page ?? 0;
-  const size = params.size ?? 20;
-
-  const query = new URLSearchParams({
-    employeeId: String(employeeId),
-    page: String(page),
-    size: String(size),
-  });
-
-  if (params.from) {
-    query.set('from', params.from);
-  }
-  if (params.to) {
-    query.set('to', params.to);
-  }
-  if (params.categoryId != null) {
-    query.set('categoryId', String(params.categoryId));
-  }
-
-  const response = await fetch(`${BASE_URL}/payments/?${query.toString()}`);
-
-  if (!response.ok) {
-    throw new Error(`결제 내역 조회 실패: ${response.status} ${response.statusText}`);
-  }
-
-  const json = await response.json();
-
-  // ApiResponse<PaymentHistoryListResponseDto> 형식에서 data 필드 추출
-  return json.data as PaymentHistoryListResponse;
+  const response = await axiosInstance.get<{ data: PaymentHistoryListResponse }>(
+    '/payments/',
+    {
+      params: {
+        employeeId: params.employeeId ?? 1, // [TODO: JWT 구현 후 제거]
+        page: params.page ?? 0,
+        size: params.size ?? 20,
+        ...(params.from && { from: params.from }),
+        ...(params.to && { to: params.to }),
+        ...(params.categoryId != null && { categoryId: params.categoryId }),
+      },
+    },
+  );
+  return response.data.data;
 }
 
 // ─────────────────────────────────────────────────
@@ -126,29 +106,12 @@ export type PaymentDetailResponse = {
 
 export async function getPaymentDetail(
   transactionIds: number[],
-  employeeId: number = 1 // [TODO: JWT 구현 후] 현재는 하드코딩
+  employeeId: number = 1, // [TODO: JWT 구현 후 제거]
 ): Promise<PaymentDetailResponse> {
-  // [TODO: JWT 기반 인증 적용 시 변경 사항]
-  // 1. 파라미터에서 employeeId를 제거하고(백엔드에서도 제거), 토큰을 Authorization 헤더에 실어 보냅니다.
-  // 2. Redux Store나 AsyncStorage에서 토큰을 가져오는 방식 예시:
-  //    import { store } from '../store';
-  //    const token = store.getState().auth.accessToken;
-  //    // 또는 const token = await AsyncStorage.getItem('accessToken');
-  //
-  //    const headers = { Authorization: `Bearer ${token}` };
-  //    const response = await fetch(`${BASE_URL}/api/v2/payments/${idsParam}`, { headers });
-
   const idsParam = transactionIds.join(',');
-  const query = new URLSearchParams({
-    employeeId: String(employeeId),
-  });
-
-  const response = await fetch(`${BASE_URL}/payments/${idsParam}?${query.toString()}`);
-
-  if (!response.ok) {
-    throw new Error(`결제 상세 내역 조회 실패: ${response.status} ${response.statusText}`);
-  }
-
-  const json = await response.json();
-  return json.data as PaymentDetailResponse;
+  const response = await axiosInstance.get<{ data: PaymentDetailResponse }>(
+    `/payments/${idsParam}`,
+    { params: { employeeId } },
+  );
+  return response.data.data;
 }
