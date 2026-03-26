@@ -44,8 +44,11 @@ public class Card {
     @Column(name = "status", nullable = false)
     private CardStatus status = CardStatus.ACTIVE;
 
+    @Column(name = "card_number", length = 255)
+    private String cardNumber;
+
     @Column(name = "is_auto_payment_consented", nullable = false)
-    private Boolean isAutoPaymentConsented = false;
+    private boolean isAutoPaymentConsented = false;
 
     @Column(name = "auto_payment_consented_at")
     private LocalDateTime autoPaymentConsentedAt;
@@ -61,13 +64,16 @@ public class Card {
     @Builder
     public Card(Long departmentId, Long employeeId, String cardName,
             String cardNumberEnc, String expiryDateEnc, String cvcEnc,
-            Boolean isAutoPaymentConsented, LocalDateTime autoPaymentConsentedAt) {
+            String cardNumber, boolean isAutoPaymentConsented, LocalDateTime autoPaymentConsentedAt) {
         this.departmentId = departmentId;
         this.employeeId = employeeId;
         this.cardName = cardName;
         this.cardNumberEnc = cardNumberEnc;
         this.expiryDateEnc = expiryDateEnc;
         this.cvcEnc = cvcEnc;
+        this.cardNumber = cardNumber;
+        this.isAutoPaymentConsented = isAutoPaymentConsented;
+        this.autoPaymentConsentedAt = autoPaymentConsentedAt;
         this.status = CardStatus.ACTIVE;
         this.isAutoPaymentConsented = isAutoPaymentConsented != null ? isAutoPaymentConsented : false;
         this.autoPaymentConsentedAt = autoPaymentConsentedAt;
