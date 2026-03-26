@@ -1,29 +1,37 @@
 package com.b108.compay.domain.payment.service;
 
 import com.b108.compay.domain.card.entity.Card;
-import com.b108.compay.domain.card.entity.CardStatus;
 import com.b108.compay.domain.card.repository.CardRepository;
 import com.b108.compay.domain.employee.entity.Employee;
 import com.b108.compay.domain.employee.repository.EmployeeRepository;
 import com.b108.compay.domain.payment.dto.*;
-import com.b108.compay.domain.payment.entity.*;
-import com.b108.compay.domain.payment.repository.*;
+import com.b108.compay.domain.payment.entity.Merchant;
+import com.b108.compay.domain.payment.entity.PaymentRequest;
+import com.b108.compay.domain.payment.entity.SpendingLimit;
+import com.b108.compay.domain.payment.entity.RequestStatus;
+import com.b108.compay.domain.payment.entity.Transaction;
+import com.b108.compay.domain.payment.entity.TransactionStatus;
+import com.b108.compay.domain.payment.repository.CategoryRepository;
+import com.b108.compay.domain.payment.repository.MerchantRepository;
+import com.b108.compay.domain.payment.repository.PaymentRequestRepository;
+import com.b108.compay.domain.payment.repository.FdsLogRepository;
+import com.b108.compay.domain.payment.repository.SpendingLimitRepository;
+import com.b108.compay.domain.payment.repository.TransactionRepository;
+import com.b108.compay.domain.payment.entity.FdsLog;
+import com.b108.compay.domain.payment.entity.FdsDetectionType;
+import com.b108.compay.domain.payment.entity.FdsSeverity;
 import com.b108.compay.global.exception.CustomException;
 import com.b108.compay.global.exception.ErrorCode;
 import com.b108.compay.global.exception.FdsBlockedException;
 import com.b108.compay.global.external.fds.AiFdsClient;
-import com.b108.compay.global.external.ssafy.SsafyFintechClient;
+import com.b108.compay.domain.member.dto.SsafyCardDto;
 import com.b108.compay.domain.member.service.SsafyCardService;
 import com.b108.compay.domain.member.service.SsafyMemberService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.client.RestTemplate;
 
 import java.time.LocalDateTime;
 import java.util.*;
@@ -37,74 +45,132 @@ public class PaymentService {
     private final PaymentRequestRepository paymentRequestRepository;
     private final TransactionRepository transactionRepository;
     private final SpendingLimitRepository spendingLimitRepository;
-    private final MerchantCategoryRepository merchantCategoryRepository;
+    private final MerchantRepository merchantRepository;
     private final CardRepository cardRepository;
     private final CategoryRepository categoryRepository;
     private final EmployeeRepository employeeRepository;
     private final AiFdsClient aiFdsClient;
-    private final SsafyFintechClient ssafyFintechClient;
     private final SsafyMemberService ssafyMemberService;
     private final SsafyCardService ssafyCardService;
-    private final PaymentRuleEngine paymentRuleEngine;
+    private final FdsLogRepository fdsLogRepository;
 
     // POS 결제 요청 처리 (QR 스캔 시)
-    @Transactional
     public PosPaymentResponseDto requestPaymentByPos(PosPaymentRequestDto dto) {
-        // QR ID에서 사원 정보 추출
+        // 1. qr 코드를 인식하여 결제 로직이 시작되면 바로 PENDING 상태로 request 테이블에 insert 한다. (별도 트랜잭션)
+        PaymentRequest request = createInitialRequest(dto);
+
+        try {
+            // 2. 이상 결제 탐지 로직 (FDS)
+            String fdsResult = performFdsCheck(request, dto.getQrId());
+
+            // 이상 결제 감지 시 로그 기록
+            if ("BLOCK".equals(fdsResult) || "REQUIRES_ADDITIONAL_AUTH".equals(fdsResult)) {
+                logToFds(request, request.getEmployeeId(), fdsResult);
+            }
+
+            // 3. BLOCK인 경우 CANCELED 상태로 업데이트 및 is_fds_flagged 활성화 후 종료
+            if ("BLOCK".equals(fdsResult)) {
+                updateRequestBlock(request.getId());
+                throw new FdsBlockedException();
+            }
+
+            // 4. REQUIRES_ADDITIONAL_AUTH인 경우 flagged 처리
+            boolean isRequiresAdditionalAuth = "REQUIRES_ADDITIONAL_AUTH".equals(fdsResult);
+            if (isRequiresAdditionalAuth) {
+                updateRequestFdsFlag(request.getId());
+                return new PosPaymentResponseDto(request.getId(), true);
+            }
+
+            // 5. PASS인 경우 실제 결제 진행
+            // (잔액 검증 로직은 createPendingTransactions 내부에 포함되어 있음)
+            createPendingTransactions(request, request.getEmployeeId());
+            processCardPayments(request, request.getEmployeeId());
+
+            return new PosPaymentResponseDto(request.getId(), false);
+
+        } catch (FdsBlockedException e) {
+            throw e;
+        } catch (Exception e) {
+            log.error("Payment processing failed for request {}: {}", request.getId(), e.getMessage());
+            updateRequestStatus(request.getId(), RequestStatus.CANCELED);
+            throw e;
+        }
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public PaymentRequest createInitialRequest(PosPaymentRequestDto dto) {
         Long employeeId = paymentQrService.getEmployeeIdFromQr(dto.getQrId());
+        Merchant merchant = merchantRepository.findById(dto.getMerchantId())
+                .orElseThrow(() -> new CustomException(ErrorCode.INVALID_PARAMETER));
 
-        // MCC 코드를 통해 카테고리 매핑
-        merchantCategoryRepository.findByCode(dto.getMccCode())
-                .orElseThrow(() -> new CustomException(ErrorCode.UNSUPPORTED_AUTH_TYPE));
-
-        // TODO: MCC -> CategoryId 매핑 로직 (현재는 임시로 "1" 고정)
-        String categoryId = "1";
-
-        // 결제 요청(Pending) 생성
         PaymentRequest request = new PaymentRequest(
                 employeeId,
-                dto.getMerchantId(),
-                categoryId,
+                merchant.getId(),
+                1L, // MVP: 식대
                 dto.getAmount());
+        return paymentRequestRepository.save(request);
+    }
 
-        // Rule Engine Check (요청 시점)
-        RuleResult ruleResult = paymentRuleEngine.evaluateAtRequest(
-                dto.getAmount(),
-                dto.getMccCode(),
-                String.valueOf(dto.getMerchantId()),
-                null, null, null, null, null
-        );
-
-        boolean isFdsFlagged = false;
-        if (ruleResult == RuleResult.BLOCK) {
-            throw new CustomException(ErrorCode.FORBIDDEN); // 강제 거절
-        } else if (ruleResult == RuleResult.REQUIRES_ADDITIONAL_AUTH) {
-        if ("BLOCKED".equals(fdsResult)) {
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void updateRequestStatus(Long requestId, RequestStatus status) {
+        PaymentRequest request = paymentRequestRepository.findById(requestId).orElseThrow();
+        if (status == RequestStatus.CANCELED) {
             request.cancel();
-            paymentRequestRepository.save(request);
-            throw new FdsBlockedException();
+        } else if (status == RequestStatus.COMPLETED) {
+            request.complete();
         }
-
-        boolean isFdsFlagged = "SUSPICIOUS".equals(fdsResult);
-        if (isFdsFlagged) {
-            request.flagFds();
-            isFdsFlagged = true;
-        }
-
         paymentRequestRepository.save(request);
+    }
 
-        // Transaction 선 생성 (PENDING 상태)
-        createPendingTransactions(request, employeeId);
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void updateRequestFdsFlag(Long requestId) {
+        PaymentRequest request = paymentRequestRepository.findById(requestId).orElseThrow();
+        request.flagFds();
+        paymentRequestRepository.save(request);
+    }
 
-        // PASS인 경우 즉시 실제 결제 진행
-        if ("PASS".equals(fdsResult)) {
-            processCardPayments(request, employeeId);
-        }
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void updateRequestBlock(Long requestId) {
+        PaymentRequest request = paymentRequestRepository.findById(requestId).orElseThrow();
+        request.block();
+        paymentRequestRepository.save(request);
+    }
 
-        return new PosPaymentResponseDto(request.getId(), isFdsFlagged);
+    private String performFdsCheck(PaymentRequest request, String qrId) {
+        FdsCheckResponseDto fdsResponse = aiFdsClient.checkRule(
+                FdsCheckRequestDto.builder()
+                        .body(FdsCheckRequestDto.Body.builder()
+                                .employeeId(request.getEmployeeId())
+                                .qrId(qrId)
+                                .merchantId(request.getMerchantId())
+                                .amount(request.getTotalAmount())
+                                .approvedAt(LocalDateTime.now().toString())
+                                .paymentMethod("QR")
+                                .currency("KRW")
+                                .build())
+                        .build()
+        );
+        return (fdsResponse != null && fdsResponse.getData() != null) ? fdsResponse.getData().getResult() : "PASS";
+    }
+
+    private void logToFds(PaymentRequest request, Long employeeId, String fdsResult) {
+        // FDS 로그 기록 (transactionId 없이 requestId로 기록)
+        fdsLogRepository.save(FdsLog.builder()
+                .requestId(request.getId())
+                .employeeId(employeeId)
+                .detectionType(FdsDetectionType.BLOCKED_MCC) // TODO: 실제 타입 매핑
+                .severity(FdsSeverity.HIGH)
+                .amount(request.getTotalAmount())
+                .description("FDS " + fdsResult + " detected at merchant " + request.getMerchantId())
+                .latitude(request.getLatitude())
+                .longitude(request.getLongitude())
+                .build());
     }
 
     private void createPendingTransactions(PaymentRequest request, Long employeeId) {
+        Employee employee = employeeRepository.findById(employeeId)
+                .orElseThrow(() -> new CustomException(ErrorCode.EMPLOYEE_NOT_FOUND));
+
         SpendingLimit limit = spendingLimitRepository
                 .findByIdEmployeeIdAndIdCategoryId(employeeId, request.getCategoryId())
                 .orElseThrow(() -> new CustomException(ErrorCode.PAYMENT_AUTH_INVALID));
@@ -112,13 +178,12 @@ public class PaymentService {
         Long amountToPay = request.getTotalAmount();
         Long remainingDaily = Math.max(0L, limit.getDailyLimit() - limit.getDailyUsed());
 
-        List<Card> corporateCards = cardRepository.findByEmployeeId(employeeId).stream()
-                .filter(c -> c.getDepartmentId() != null)
-                .toList();
-        List<Card> personalCards = cardRepository.findByEmployeeIdAndDepartmentIdIsNull(employeeId);
+        // 법인카드 조회 (현재 사용자의 부서 번호와 일치하는 카드)
+        Card corporateCard = cardRepository.findFirstByDepartmentIdAndEmployeeIdIsNull(employee.getDepartmentId())
+                .orElseThrow(() -> new CustomException(ErrorCode.PAYMENT_AUTH_INVALID));
 
-        if (corporateCards.isEmpty()) throw new CustomException(ErrorCode.PAYMENT_AUTH_INVALID);
-        Card corporateCard = corporateCards.get(0);
+        // 개인카드 조회 (현재 사용자의 개인 카드)
+        List<Card> personalCards = cardRepository.findByEmployeeIdAndDepartmentIdIsNull(employeeId);
         Card personalCard = personalCards.isEmpty() ? null : personalCards.get(0);
 
         List<Transaction> transactions = new ArrayList<>();
@@ -158,30 +223,62 @@ public class PaymentService {
         Employee employee = employeeRepository.findById(employeeId)
                 .orElseThrow(() -> new CustomException(ErrorCode.EMPLOYEE_NOT_FOUND));
 
-        for (Transaction tx : transactions) {
-            Card card = cardRepository.findById(tx.getCardId())
-                    .orElseThrow(() -> new CustomException(ErrorCode.INVALID_CARD_INFO));
+        // 가맹점 정보 조회
+        Merchant merchant = merchantRepository.findById(request.getMerchantId())
+                .orElseThrow(() -> new CustomException(ErrorCode.INVALID_PARAMETER));
 
-            // 법인카드는 관리자 이메일, 개인카드는 사용자 이메일 사용
-            String email = tx.getIsPersonal() ? employee.getEmail() : "test100@compay.com";
-            String userKey = ssafyFintechClient.searchUserKey(email);
-
-            // 실제 카드 결제 요청
-            ssafyFintechClient.payCard(userKey, card.getCardNumberEnc(), "123", request.getMerchantId(), tx.getAmount());
-
-            tx.complete();
-        }
-        transactionRepository.saveAll(transactions);
-
-        // 한도 차감
-        SpendingLimit limit = spendingLimitRepository
-                .findByIdEmployeeIdAndIdCategoryId(employeeId, request.getCategoryId())
-                .orElseThrow(() -> new CustomException(ErrorCode.PAYMENT_AUTH_INVALID));
-        limit.use(request.getTotalAmount());
-        spendingLimitRepository.save(limit);
-
+        // 기존 요청 상태를 COMPLETED로 변경 (Update)
         request.complete();
         paymentRequestRepository.save(request);
+
+        List<Transaction> completedTransactions = new ArrayList<>();
+        try {
+            for (Transaction tx : transactions) {
+                Card card = cardRepository.findById(tx.getCardId())
+                        .orElseThrow(() -> new CustomException(ErrorCode.INVALID_CARD_INFO));
+
+                // 법인카드는 관리자 이메일, 개인카드는 사용자 이메일 사용
+                String email = tx.getIsPersonal() ? employee.getEmail() : "compay@compay.com";
+                String userKey = ssafyMemberService.searchMember(email).getUserKey();
+
+                // 실제 카드 결제 요청
+                SsafyCardDto.TransactionRecord record = ssafyCardService.payCard(userKey, card.getCardNumberEnc(), card.getCvcEnc(), merchant.getId().toString(), tx.getAmount());
+
+                // 새로운 COMPLETED 트랜잭션 생성 (동일한 request_id 사용)
+                completedTransactions.add(Transaction.createCompletedCopy(tx, request.getId(), record.getTransactionUniqueNo()));
+            }
+            transactionRepository.saveAll(completedTransactions);
+
+            // 싸피 api로부터 결제 요청에 대한 응답을 받으면(결제가 정상적으로 되면) request 테이블에는 해당 결제건의 데이터를 COMPLETED 상태로 업데이트한다.
+            request.complete();
+            paymentRequestRepository.save(request);
+
+            // 한도 차감
+            SpendingLimit limit = spendingLimitRepository
+                    .findByIdEmployeeIdAndIdCategoryId(employeeId, request.getCategoryId())
+                    .orElseThrow(() -> new CustomException(ErrorCode.PAYMENT_AUTH_INVALID));
+            limit.use(request.getTotalAmount());
+            spendingLimitRepository.save(limit);
+
+        } catch (Exception e) {
+            log.error("SSAFY API payment failed: {}", e.getMessage());
+            // 만약 싸피 api 결제 요청이 실패하면 transaction 테이블에는 CANCELLED 상태로 insert, request 테이블에서는 CANCELLED 상태로 업데이트한다.
+            for (Transaction tx : transactions) {
+                completedTransactions.add(Transaction.builder()
+                        .requestId(request.getId())
+                        .cardId(tx.getCardId())
+                        .amount(tx.getAmount())
+                        .status(TransactionStatus.CANCELED)
+                        .isPersonal(tx.getIsPersonal())
+                        .build());
+            }
+            transactionRepository.saveAll(completedTransactions);
+
+            request.cancel();
+            paymentRequestRepository.save(request);
+
+            throw new CustomException(ErrorCode.SSAFY_Q1000); // 결제 실패 처리
+        }
     }
 
     @Transactional(readOnly = true)
@@ -189,7 +286,7 @@ public class PaymentService {
         List<SpendingLimit> limits = spendingLimitRepository.findByIdEmployeeId(employeeId);
 
         // 카테고리 이름 매핑을 위해 전체 카테고리 정보 조회
-        Map<String, String> categoryMap = new HashMap<>();
+        Map<Long, String> categoryMap = new HashMap<>();
         categoryRepository.findAll().forEach(cat -> categoryMap.put(cat.getId(), cat.getName()));
 
         List<BalanceResponseDto.CategoryBalanceDto> categoryBalances = limits.stream()
@@ -220,7 +317,36 @@ public class PaymentService {
             throw new CustomException(ErrorCode.PAYMENT_AUTH_INVALID);
         }
 
+        // 추가 인증 통과 시 결제 요청 바로 직전에 트랜잭션 생성
+        createPendingTransactions(request, employeeId);
         processCardPayments(request, employeeId);
+    }
+
+    @Transactional
+    public void rejectPayment(Long employeeId, Long requestId) {
+        PaymentRequest request = paymentRequestRepository.findById(requestId)
+                .orElseThrow(() -> new CustomException(ErrorCode.TRANSACTION_NOT_FOUND));
+
+        if (!request.getEmployeeId().equals(employeeId)) {
+            throw new CustomException(ErrorCode.PAYMENT_AUTH_INVALID);
+        }
+
+        request.cancel();
+        paymentRequestRepository.save(request);
+
+        // 연결된 트랜잭션들도 CANCELLED로 업데이트 (선택 사항이지만 유관)
+        List<Transaction> transactions = transactionRepository.findByRequestId(requestId);
+        List<Transaction> canceledTxs = new ArrayList<>();
+        for (Transaction tx : transactions) {
+            canceledTxs.add(Transaction.builder()
+                    .requestId(request.getId())
+                    .cardId(tx.getCardId())
+                    .amount(tx.getAmount())
+                    .status(TransactionStatus.CANCELED)
+                    .isPersonal(tx.getIsPersonal())
+                    .build());
+        }
+        transactionRepository.saveAll(canceledTxs);
     }
 
     @Transactional
@@ -233,5 +359,21 @@ public class PaymentService {
         }
 
         processCardPayments(request, request.getEmployeeId());
+    }
+
+    @Transactional(readOnly = true)
+    public PaymentPendingResponseDto getPendingAuthPayment(Long employeeId) {
+        PaymentRequest request = paymentRequestRepository
+                .findTopByEmployeeIdAndStatusAndIsFdsFlaggedOrderByIdDesc(employeeId, RequestStatus.PENDING, true)
+                .orElseThrow(() -> new CustomException(ErrorCode.TRANSACTION_NOT_FOUND));
+
+        Merchant merchant = merchantRepository.findById(request.getMerchantId())
+                .orElseThrow(() -> new CustomException(ErrorCode.INVALID_PARAMETER));
+
+        return PaymentPendingResponseDto.builder()
+                .requestId(request.getId())
+                .merchantName(merchant.getName())
+                .amount(request.getTotalAmount())
+                .build();
     }
 }
