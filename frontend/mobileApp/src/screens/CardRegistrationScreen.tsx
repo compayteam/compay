@@ -12,8 +12,12 @@ import {
   Keyboard,
   ScrollView,
 } from 'react-native';
+import { useSelector } from 'react-redux';
+import { RootState } from '../store';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import SecureKeypad from '../components/SecureKeypad';
+import AutoPaymentConsentModal from '../components/AutoPaymentConsentModal';
+import { registerPersonalCard } from '../services/cardApi';
 
 interface CardRegistrationScreenProps {
   onSuccess: () => void;
@@ -23,6 +27,7 @@ type FieldType = 'cardNumber' | 'expiry' | 'cvc' | 'password';
 
 export default function CardRegistrationScreen({ onSuccess }: CardRegistrationScreenProps) {
   const insets = useSafeAreaInsets();
+  const employeeId = useSelector((state: RootState) => state.auth.employeeId);
 
   const [focusedField, setFocusedField] = useState<FieldType>('cardNumber');
   const [isSecureKeyboardVisible, setIsSecureKeyboardVisible] = useState(false);
@@ -35,6 +40,7 @@ export default function CardRegistrationScreen({ onSuccess }: CardRegistrationSc
 
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [isModalVisible, setIsModalVisible] = useState(false);
 
   const cardNumberRef = useRef<TextInput>(null);
   const expiryRef = useRef<TextInput>(null);
@@ -125,16 +131,46 @@ export default function CardRegistrationScreen({ onSuccess }: CardRegistrationSc
   };
 
   const handleRegister = () => {
-    if (cardNumber.replace(/-/g, '').length < 15 || expiry.length < 5 || cvc.length < 3 || cardPassword.length < 2) {
-      setErrorMsg('모든 정보를 정확하게 입력해주세요.');
+    // 1. 모든 필드 유효성 검사
+    if (cardNumber.replace(/-/g, '').length < 16) {
+      setErrorMsg('카드 번호 16자리를 입력해주세요.');
       return;
     }
-    setIsLoading(true);
+    if (expiry.length < 5) {
+      setErrorMsg('유효기간을 MM/YY 형식으로 입력해주세요.');
+      return;
+    }
+    if (cvc.length < 3) {
+      setErrorMsg('CVC 3자리를 입력해주세요.');
+      return;
+    }
+    if (cardPassword.length < 2) {
+      setErrorMsg('비밀번호 앞 2자리를 입력해주세요.');
+      return;
+    }
+    // 2. 유효성 통과 시 동의 모달 노출
     setErrorMsg('');
-    setTimeout(() => {
-      setIsLoading(false);
+    setIsModalVisible(true);
+  };
+
+  const handleModalConfirm = async () => {
+    setIsLoading(true);
+    try {
+      await registerPersonalCard({
+        cardNumber,
+        expiry,
+        cvc,
+        password: cardPassword,
+        isAutoPaymentConsented: true,
+      }, employeeId ? parseInt(employeeId) : 1);
+      setIsModalVisible(false);
       onSuccess();
-    }, 1200);
+    } catch (e: any) {
+      setIsModalVisible(false);
+      setErrorMsg(e?.response?.data?.message ?? '카드 등록에 실패했습니다. 다시 시도해주세요.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -263,7 +299,7 @@ export default function CardRegistrationScreen({ onSuccess }: CardRegistrationSc
             <TouchableOpacity
               style={[
                 styles.submitButton,
-                (cardNumber.length < 15 || expiry.length < 5 || cvc.length < 3 || cardPassword.length < 2) && styles.submitButtonDisabled
+                (cardNumber.replace(/-/g, '').length < 16 || expiry.length < 5 || cvc.length < 3 || cardPassword.length < 2) && styles.submitButtonDisabled
               ]}
               onPress={handleRegister}
               disabled={isLoading}
@@ -288,6 +324,14 @@ export default function CardRegistrationScreen({ onSuccess }: CardRegistrationSc
           resetTrigger={keypadResetTrigger}
         />
       )}
+
+      {/* 자동결제 동의 모달 */}
+      <AutoPaymentConsentModal
+        visible={isModalVisible}
+        isLoading={isLoading}
+        onConfirm={handleModalConfirm}
+        onCancel={() => setIsModalVisible(false)}
+      />
     </View>
   );
 }

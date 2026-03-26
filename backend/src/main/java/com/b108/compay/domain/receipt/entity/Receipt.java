@@ -2,6 +2,7 @@ package com.b108.compay.domain.receipt.entity;
 
 import jakarta.persistence.*;
 import lombok.AccessLevel;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.CreationTimestamp;
@@ -28,8 +29,10 @@ public class Receipt {
     @Column(name = "image_url", length = 500)
     private String imageUrl;
 
-    @Column(name = "ocr_status", length = 50)
-    private String ocrStatus;
+    @Enumerated(EnumType.STRING)
+    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.NAMED_ENUM)
+    @Column(name = "ocr_status")
+    private OcrStatus ocrStatus;
 
     @Column(name = "store_name", length = 100)
     private String storeName;
@@ -56,7 +59,18 @@ public class Receipt {
         Receipt receipt = new Receipt();
         receipt.requestId = requestId;
         receipt.imageUrl = imageUrl;
-        receipt.ocrStatus = "PENDING";
+        receipt.ocrStatus = OcrStatus.PENDING;
         return receipt;
+    }
+
+    @Builder
+    public Receipt(Long requestId, String imageUrl, String storeName, Long receiptTotalAmount, LocalDateTime receiptDate, OcrStatus ocrStatus, String ocrRawData) {
+        this.requestId = requestId;
+        this.imageUrl = imageUrl;
+        this.storeName = storeName;
+        this.receiptTotalAmount = receiptTotalAmount;
+        this.receiptDate = receiptDate;
+        this.ocrStatus = ocrStatus != null ? ocrStatus : OcrStatus.SUCCESS;
+        this.ocrRawData = ocrRawData;
     }
 }

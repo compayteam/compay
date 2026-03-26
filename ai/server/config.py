@@ -2,7 +2,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     # Kafka Configuration
-    KAFKA_BROKER_URL: str = "localhost:9092"
+    KAFKA_BROKER_URL: str = "192.168.0.2:9092"
     KAFKA_CONSUME_TOPIC: str = "payment.completed"
     
     # Redis Configuration

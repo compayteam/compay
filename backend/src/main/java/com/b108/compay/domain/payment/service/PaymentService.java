@@ -41,8 +41,8 @@ public class PaymentService {
         merchantCategoryRepository.findByCode(dto.getMccCode())
                 .orElseThrow(() -> new CustomException(ErrorCode.UNSUPPORTED_AUTH_TYPE));
 
-        // TODO: MCC -> CategoryId 매핑 로직 (현재는 임시로 1L 고정)
-        Long categoryId = 1L;
+        // TODO: MCC -> CategoryId 매핑 로직 (현재는 임시로 "1" 고정)
+        String categoryId = "1";
 
         // 결제 요청(Pending) 생성
         PaymentRequest request = new PaymentRequest(
@@ -76,7 +76,7 @@ public class PaymentService {
         List<SpendingLimit> limits = spendingLimitRepository.findByIdEmployeeId(employeeId);
         
         // 카테고리 이름 매핑을 위해 전체 카테고리 정보 조회
-        Map<Long, String> categoryMap = new HashMap<>();
+        Map<String, String> categoryMap = new HashMap<>();
         categoryRepository.findAll().forEach(cat -> categoryMap.put(cat.getId(), cat.getName()));
 
         List<BalanceResponseDto.CategoryBalanceDto> categoryBalances = limits.stream()
@@ -214,4 +214,51 @@ public class PaymentService {
         request.complete();
     }
 
+    private boolean checkFdsWithAiModel(PosPaymentRequestDto dto, Long employeeId, String categoryId) {
+        try {
+            RestTemplate restTemplate = new RestTemplate();
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+
+            Map<String, Object> transactionData = new HashMap<>();
+            transactionData.put("transaction_id", 0);
+            transactionData.put("employee_id", employeeId);
+            transactionData.put("card_id", 0);
+            transactionData.put("merchant_id", dto.getMerchantId());
+            transactionData.put("merchant_name", "");
+            transactionData.put("amount", dto.getAmount());
+            transactionData.put("approved_at", LocalDateTime.now().toString());
+            transactionData.put("status", "PENDING");
+            transactionData.put("category_id", categoryId);
+            transactionData.put("is_personal", false);
+
+            Map<String, Object> receiptData = new HashMap<>();
+            receiptData.put("receipt_id", 0);
+            receiptData.put("ocr_status", "PENDING");
+            receiptData.put("payment_amount", dto.getAmount());
+            receiptData.put("created_at", LocalDateTime.now().toString());
+
+            Map<String, Object> requestBody = new HashMap<>();
+            requestBody.put("event_id", UUID.randomUUID().toString());
+            requestBody.put("occurred_at", LocalDateTime.now().toString());
+            requestBody.put("transaction", transactionData);
+            requestBody.put("receipt", receiptData);
+
+            HttpEntity<Map<String, Object>> request = new HttpEntity<>(requestBody, headers);
+            // TODO: AI 서버 주소 (환경 변수 또는 프로퍼티 참조 권장)
+            String aiUrl = "http://localhost:8000/predict";
+
+            ResponseEntity<Map> response = restTemplate.postForEntity(aiUrl, request, Map.class);
+            if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+                Object predObj = response.getBody().get("prediction");
+                if (predObj instanceof Number) {
+                    return ((Number) predObj).intValue() == 1;
+                }
+            }
+        } catch (Exception e) {
+            // AI 서버 오류 시 기존 Rule-based(10만원 이상) 로 fallback
+            return dto.getAmount() >= 100000;
+        }
+        return false;
+    }
 }

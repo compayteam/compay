@@ -24,7 +24,7 @@ public class Merchant {
     private String businessNumber;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "mcc_id")
+    @JoinColumn(name = "mcc_id", columnDefinition = "varchar(30)")
     private MerchantCategory merchantCategory;
 
     @Column(length = 255)
