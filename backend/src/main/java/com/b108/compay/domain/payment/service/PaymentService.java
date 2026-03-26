@@ -11,8 +11,12 @@ import com.b108.compay.global.exception.CustomException;
 import com.b108.compay.global.exception.ErrorCode;
 import com.b108.compay.global.exception.FdsBlockedException;
 import com.b108.compay.global.external.fds.AiFdsClient;
+<<<<<<< HEAD
 import com.b108.compay.domain.member.service.SsafyCardService;
 import com.b108.compay.domain.member.service.SsafyMemberService;
+=======
+import com.b108.compay.global.external.ssafy.SsafyFintechClient;
+>>>>>>> b3984bb (feat: 결제 로직 수정)
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
