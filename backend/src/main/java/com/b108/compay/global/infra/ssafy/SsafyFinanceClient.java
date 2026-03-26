@@ -25,15 +25,13 @@ public class SsafyFinanceClient {
     private String apiKey;
 
     /**
-     * SSAFY 금융 API POST 호출 (DTO 버전)
+     * SSAFY 금융 API POST 호출 (구버전 - Header 없음)
      */
     public <T> T post(String path, Object requestBody, Class<T> responseType) {
-        // requestBody를 Map으로 변환하여 apiKey 주입
         Map<String, Object> bodyMap = objectMapper.convertValue(requestBody, Map.class);
         bodyMap.put("apiKey", apiKey);
 
         try {
-            // 응답을 일단 JsonNode로 받아서 responseCode 확인
             JsonNode responseNode = ssafyRestClient.post()
                     .uri(path)
                     .body(bodyMap)
@@ -44,15 +42,56 @@ public class SsafyFinanceClient {
                 ssafyErrorMapper.mapAndThrow(responseNode.get("responseCode").asText());
             }
 
-            // 정상 응답 DTO 매핑
             return objectMapper.treeToValue(responseNode, responseType);
-
         } catch (HttpStatusCodeException e) {
             ssafyErrorMapper.mapAndThrowByContent(e.getResponseBodyAsString());
             throw new CustomException(ErrorCode.SSAFY_Q1000);
         } catch (CustomException e) {
             throw e;
         } catch (Exception e) {
+            throw new CustomException(ErrorCode.SSAFY_Q1000);
+        }
+    }
+
+    /**
+     * SSAFY 금융 API POST 호출 (공통 Header 포함 버전)
+     */
+    public <T> T postWithHeader(String path, String apiName, Object requestBody, String userKey, Class<T> responseType) {
+        // 공통 헤더 생성
+        SsafyHeader header = SsafyHeader.create(apiName, apiKey, userKey);
+
+        // 요청 바디 구성 (Header + Body)
+        Map<String, Object> bodyMap = new HashMap<>();
+        bodyMap.put("Header", header);
+        
+        if (requestBody != null) {
+            Map<String, Object> dataFields = objectMapper.convertValue(requestBody, Map.class);
+            bodyMap.putAll(dataFields);
+        }
+
+        try {
+            JsonNode responseNode = ssafyRestClient.post()
+                    .uri(path)
+                    .body(bodyMap)
+                    .retrieve()
+                    .body(JsonNode.class);
+
+            // 헤더 내의 응답 코드 확인 (H0000이 아니면 에러)
+            if (responseNode != null && responseNode.has("Header")) {
+                JsonNode headerNode = responseNode.get("Header");
+                String resCode = headerNode.get("responseCode").asText();
+                if (!"H0000".equals(resCode)) {
+                    // Header 응답 메시지를 CustomException으로 매핑하거나 던짐
+                    throw new RuntimeException("SSAFY API Error: " + headerNode.get("responseMessage").asText());
+                }
+            }
+
+            return objectMapper.treeToValue(responseNode, responseType);
+        } catch (HttpStatusCodeException e) {
+            ssafyErrorMapper.mapAndThrowByContent(e.getResponseBodyAsString());
+            throw new CustomException(ErrorCode.SSAFY_Q1000);
+        } catch (Exception e) {
+            if (e instanceof RuntimeException) throw (RuntimeException) e;
             throw new CustomException(ErrorCode.SSAFY_Q1000);
         }
     }
