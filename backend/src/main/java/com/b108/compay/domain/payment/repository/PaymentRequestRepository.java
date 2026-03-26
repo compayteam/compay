@@ -18,6 +18,7 @@ public interface PaymentRequestRepository extends JpaRepository<PaymentRequest, 
               SELECT
                   r.request_id,
                   r.merchant_id,
+                  r.category_id,
                   r.total_amount,
                   r.status,
                   MAX(CASE WHEN t.is_personal = false THEN t.transaction_id END) AS corp_transaction_id,
@@ -28,13 +29,13 @@ public interface PaymentRequestRepository extends JpaRepository<PaymentRequest, 
                        LEFT JOIN transaction AS t ON r.request_id = t.request_id
               WHERE r.employee_id = :employeeId
                 AND r.status = 'COMPLETED'
-              GROUP BY r.request_id
+              GROUP BY r.request_id, r.category_id
           )
           -- 2단계: 집계된 가상 테이블을 바탕으로 필터링 및 조인 수행
           SELECT
               ra.request_id AS requestId,
               m.name AS merchantName,
-              mc.name AS categoryName,
+              c.name AS categoryName,
               ra.total_amount AS amount,
               ra.status AS status,
               ra.corp_transaction_id as corpTransactionId,
@@ -43,10 +44,10 @@ public interface PaymentRequestRepository extends JpaRepository<PaymentRequest, 
               ra.is_fds_flagged
           FROM RequestAgg ra
                    JOIN merchant AS m ON ra.merchant_id = m.merchant_id
-                   JOIN merchant_category AS mc ON m.mcc_id = mc.mcc_id
+                   JOIN category AS c ON ra.category_id = c.category_id
           WHERE (CAST(:from AS timestamptz) IS NULL OR ra.max_approved_at >= CAST(:from AS timestamptz))
             AND (CAST(:to   AS timestamptz) IS NULL OR ra.max_approved_at <= CAST(:to   AS timestamptz))
-            AND (:categoryId IS NULL OR mc.mcc_id = :categoryId)
+            AND (:categoryId IS NULL OR :categoryId = '' OR ra.category_id = CAST(:categoryId AS BIGINT))
           ORDER BY ra.max_approved_at DESC;
           """,
             countQuery = """

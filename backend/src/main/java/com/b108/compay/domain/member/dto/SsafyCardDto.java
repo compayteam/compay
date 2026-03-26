@@ -90,8 +90,8 @@ public class SsafyCardDto {
     public static class TransactionRequest {
         private String cardNo;
         private String cvc;
-        private String merchantName;
-        private Long paymentAmount;
+        private String merchantId;
+        private Long paymentBalance;
     }
 
     @Getter
@@ -112,8 +112,8 @@ public class SsafyCardDto {
     public static class TransactionRecord {
         private Long transactionUniqueNo;
         private String cardNo;
-        private String merchantName;
-        private Long paymentAmount;
+        private String merchantId;
+        private Long paymentBalance;
         private String transactionDate;
         private String transactionTime;
     }

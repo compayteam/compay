@@ -38,25 +38,44 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
       """, nativeQuery = true)
   List<PaymentDetailProjection> findPaymentDetailByIds(
       @org.springframework.data.repository.query.Param("transactionIds") List<Long> transactionIds);
-
   @Query(value = """
-      SELECT COUNT(t.transaction_id) 
-      FROM transaction t 
-      JOIN request r ON t.request_id = r.request_id 
-      WHERE r.employee_id = :employeeId 
-        AND t.card_id = :cardId 
+      SELECT COUNT(t.transaction_id)
+      FROM transaction t
+      JOIN request r ON t.request_id = r.request_id
+      WHERE r.employee_id = :employeeId
+        AND t.card_id = :cardId
         AND t.created_at >= :since
       """, nativeQuery = true)
   long countRecentByEmployeeAndCard(@Param("employeeId") Long employeeId, @Param("cardId") Long cardId, @Param("since") LocalDateTime since);
 
   @Query(value = """
-      SELECT COUNT(t.transaction_id) 
-      FROM transaction t 
-      JOIN request r ON t.request_id = r.request_id 
-      WHERE r.employee_id = :employeeId 
-        AND t.card_id = :cardId 
-        AND t.amount = :amount 
+      SELECT COUNT(t.transaction_id)
+      FROM transaction t
+      JOIN request r ON t.request_id = r.request_id
+      WHERE r.employee_id = :employeeId
+        AND t.card_id = :cardId
+        AND t.amount = :amount
         AND t.created_at >= :since
       """, nativeQuery = true)
-  long countRecentSameAmountByEmployeeAndCard(@Param("employeeId") Long employeeId, @Param("cardId") Long cardId, @Param("amount") Long amount, @Param("since") LocalDateTime since);
+
+  long countRecentSameAmountByEmployeeAndCard(
+      @org.springframework.data.repository.query.Param("employeeId") Long employeeId,
+      @org.springframework.data.repository.query.Param("cardId") Long cardId,
+      @org.springframework.data.repository.query.Param("amount") Long amount,
+      @org.springframework.data.repository.query.Param("since") java.time.LocalDateTime since);
+
+  @Query(value = """
+      SELECT 
+        r.location_latitude AS latitude, 
+        r.location_longitude AS longitude, 
+        t.approved_at AS approvedAt
+      FROM transaction t
+      JOIN request r ON t.request_id = r.request_id
+      WHERE r.employee_id = :employeeId
+        AND t.status = 'APPROVED'
+      ORDER BY t.approved_at DESC
+      LIMIT 1
+      """, nativeQuery = true)
+  java.util.Optional<LastLocationProjection> findLastLocationByEmployeeId(
+      @org.springframework.data.repository.query.Param("employeeId") Long employeeId);
 }

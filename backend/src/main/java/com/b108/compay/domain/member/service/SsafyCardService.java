@@ -48,12 +48,12 @@ public class SsafyCardService {
     /**
      * 카드 결제 실행
      */
-    public SsafyCardDto.TransactionRecord payCard(String userKey, String cardNo, String cvc, String merchantName, Long amount) {
+    public SsafyCardDto.TransactionRecord payCard(String userKey, String cardNo, String cvc, String merchantId, Long amount) {
         SsafyCardDto.TransactionRequest request = SsafyCardDto.TransactionRequest.builder()
                 .cardNo(cardNo)
                 .cvc(cvc)
-                .merchantName(merchantName)
-                .paymentAmount(amount)
+                .merchantId(merchantId)
+                .paymentBalance(amount)
                 .build();
 
         SsafyCardDto.TransactionResponse response = ssafyFinanceClient.postWithHeader(

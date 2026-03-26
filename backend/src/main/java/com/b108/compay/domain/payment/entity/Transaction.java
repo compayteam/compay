@@ -10,16 +10,17 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDateTime;
+import com.github.f4b6a3.tsid.TsidCreator;
+import org.springframework.data.domain.Persistable;
 
 @Entity
 @Table(name = "transaction")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class Transaction {
+public class Transaction implements Persistable<Long> {
 
     @Id
     @Column(name = "transaction_id")
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @Column(name = "request_id", nullable = false)
@@ -57,7 +58,7 @@ public class Transaction {
         this.status = status != null ? status : TransactionStatus.PENDING;
         this.isPersonal = isPersonal != null ? isPersonal : false;
         this.transactionUniqueNo = transactionUniqueNo;
-        if (this.status == TransactionStatus.APPROVED) {
+        if (this.status == TransactionStatus.APPROVED || this.status == TransactionStatus.COMPLETED) {
             this.approvedAt = LocalDateTime.now();
         }
     }
@@ -67,12 +68,35 @@ public class Transaction {
         this.approvedAt = LocalDateTime.now();
     }
 
-    public void complete() {
-        this.status = TransactionStatus.COMPLETED;
-        this.approvedAt = LocalDateTime.now();
+    public static Transaction createCompletedCopy(Transaction pendingTx, Long newRequestId, Long transactionUniqueNo) {
+        return Transaction.builder()
+                .requestId(newRequestId)
+                .cardId(pendingTx.getCardId())
+                .amount(pendingTx.getAmount())
+                .status(TransactionStatus.COMPLETED)
+                .isPersonal(pendingTx.getIsPersonal())
+                .transactionUniqueNo(transactionUniqueNo)
+                .build();
     }
 
-    public void changeStatus(TransactionStatus status) {
-        this.status = status;
+    @Transient
+    private boolean isNew = true;
+
+    @Override
+    public boolean isNew() {
+        return isNew;
+    }
+
+    @PrePersist
+    public void prePersist() {
+        if (this.id == null) {
+            this.id = TsidCreator.getTsid().toLong();
+        }
+        this.isNew = false;
+    }
+
+    @PostLoad
+    public void postLoad() {
+        this.isNew = false;
     }
 }
