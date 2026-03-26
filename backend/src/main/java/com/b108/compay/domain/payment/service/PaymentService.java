@@ -11,7 +11,8 @@ import com.b108.compay.global.exception.CustomException;
 import com.b108.compay.global.exception.ErrorCode;
 import com.b108.compay.global.exception.FdsBlockedException;
 import com.b108.compay.global.external.fds.AiFdsClient;
-import com.b108.compay.global.external.ssafy.SsafyFintechClient;
+import com.b108.compay.domain.member.service.SsafyCardService;
+import com.b108.compay.domain.member.service.SsafyMemberService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -37,7 +38,8 @@ public class PaymentService {
     private final CategoryRepository categoryRepository;
     private final EmployeeRepository employeeRepository;
     private final AiFdsClient aiFdsClient;
-    private final SsafyFintechClient ssafyFintechClient;
+    private final SsafyMemberService ssafyMemberService;
+    private final SsafyCardService ssafyCardService;
 
     // POS 결제 요청 처리 (QR 스캔 시)
     @Transactional
@@ -160,10 +162,10 @@ public class PaymentService {
             
             // 법인카드는 관리자 이메일, 개인카드는 사용자 이메일 사용
             String email = tx.getIsPersonal() ? employee.getEmail() : "test100@compay.com";
-            String userKey = ssafyFintechClient.searchUserKey(email);
+            String userKey = ssafyMemberService.searchMember(email).getUserKey();
             
             // 실제 카드 결제 요청
-            ssafyFintechClient.payCard(userKey, card.getCardNumberEnc(), "123", request.getMerchantId(), tx.getAmount());
+            ssafyCardService.payCard(userKey, card.getCardNumberEnc(), "123", String.valueOf(request.getMerchantId()), tx.getAmount());
             
             tx.complete();
         }

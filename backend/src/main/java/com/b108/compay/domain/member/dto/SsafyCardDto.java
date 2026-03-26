@@ -1,5 +1,6 @@
 package com.b108.compay.domain.member.dto;
 
+import com.b108.compay.global.infra.ssafy.SsafyHeader;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -80,5 +81,40 @@ public class SsafyCardDto {
         private String cardExpiryDate;
         private String withdrawalAccountNo;
         private String withdrawalDate;
+    }
+
+    @Getter
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Builder
+    public static class TransactionRequest {
+        private String cardNo;
+        private String cvc;
+        private String merchantName;
+        private Long paymentAmount;
+    }
+
+    @Getter
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Builder
+    public static class TransactionResponse {
+        @JsonProperty("Header")
+        private SsafyHeader header;
+        @JsonProperty("REC")
+        private TransactionRecord rec;
+    }
+
+    @Getter
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Builder
+    public static class TransactionRecord {
+        private Long transactionUniqueNo;
+        private String cardNo;
+        private String merchantName;
+        private Long paymentAmount;
+        private String transactionDate;
+        private String transactionTime;
     }
 }

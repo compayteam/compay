@@ -44,4 +44,25 @@ public class SsafyCardService {
         );
         return response.getRec();
     }
+
+    /**
+     * 카드 결제 실행
+     */
+    public SsafyCardDto.TransactionRecord payCard(String userKey, String cardNo, String cvc, String merchantName, Long amount) {
+        SsafyCardDto.TransactionRequest request = SsafyCardDto.TransactionRequest.builder()
+                .cardNo(cardNo)
+                .cvc(cvc)
+                .merchantName(merchantName)
+                .paymentAmount(amount)
+                .build();
+
+        SsafyCardDto.TransactionResponse response = ssafyFinanceClient.postWithHeader(
+                "/edu/creditCard/createCreditCardTransaction",
+                "createCreditCardTransaction",
+                request,
+                userKey,
+                SsafyCardDto.TransactionResponse.class
+        );
+        return response.getRec();
+    }
 }
