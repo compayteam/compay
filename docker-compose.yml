@@ -28,6 +28,18 @@ services:
       - compay-net
     restart: always
 
+  # POS Web Settings
+  pos-web:
+    image: shyunnnn/compay-pos:latest
+    container_name: compay-pos
+    ports:
+      - "127.0.0.1:14500:14500"
+    env_file:
+      - .env
+    networks:
+      - compay-net
+    restart: always
+
 networks:
   compay-net:
     name: compay-net
