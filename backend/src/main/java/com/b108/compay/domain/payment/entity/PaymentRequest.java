@@ -63,6 +63,10 @@ public class PaymentRequest implements Persistable<Long> {
         this.isFdsFlagged = true;
     }
 
+    public void cancel() {
+        this.status = RequestStatus.CANCELLED;
+    }
+
     @Transient
     private boolean isNew = true;
 

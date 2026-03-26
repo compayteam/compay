@@ -44,6 +44,7 @@ public enum ErrorCode {
     // 카드 관련
     CONSENT_REQUIRED(HttpStatus.BAD_REQUEST, "개인카드 사용 동의가 필요합니다."),
     INVALID_CARD_INFO(HttpStatus.BAD_REQUEST, "카드 정보가 올바르지 않습니다."),
+    FDS_BLOCKED(HttpStatus.FORBIDDEN, "정책상 허용되지 않는 결제입니다."),
 
     // 공통
     INVALID_PARAMETER(HttpStatus.BAD_REQUEST, "요청 값이 올바르지 않습니다.");
