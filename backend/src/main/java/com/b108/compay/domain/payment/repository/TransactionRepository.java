@@ -72,7 +72,7 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
       FROM transaction t
       JOIN request r ON t.request_id = r.request_id
       WHERE r.employee_id = :employeeId
-        AND t.status = 'APPROVED'
+        AND (t.status = 'APPROVED' OR t.status = 'COMPLETED')
       ORDER BY t.approved_at DESC
       LIMIT 1
       """, nativeQuery = true)

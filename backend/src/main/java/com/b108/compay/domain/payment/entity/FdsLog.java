@@ -1,5 +1,6 @@
 package com.b108.compay.domain.payment.entity;
 
+import com.github.f4b6a3.tsid.TsidCreator;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Builder;
@@ -8,6 +9,7 @@ import lombok.NoArgsConstructor;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
+import org.springframework.data.domain.Persistable;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -17,7 +19,7 @@ import com.github.f4b6a3.tsid.TsidCreator;
 @Table(name = "fds_log")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class FdsLog {
+public class FdsLog implements Persistable<Long> {
 
     @Id
     @Column(name = "fds_log_id")
@@ -39,7 +41,7 @@ public class FdsLog {
     @Column(name = "severity", nullable = false)
     private FdsSeverity severity = FdsSeverity.LOW;
 
-    @Column(name = "description", columnDefinition = "TEXT")
+    @Column(name = "description")
     private String description;
 
     @Column(name = "amount", nullable = false)
@@ -56,8 +58,7 @@ public class FdsLog {
     private LocalDateTime createdAt;
 
     @Builder
-    public FdsLog(Long transactionId, Long employeeId, FdsDetectionType detectionType, FdsSeverity severity,
-                  String description, Long amount, BigDecimal latitude, BigDecimal longitude) {
+    public FdsLog(Long transactionId, Long employeeId, FdsDetectionType detectionType, FdsSeverity severity, String description, Long amount, BigDecimal latitude, BigDecimal longitude) {
         this.transactionId = transactionId;
         this.employeeId = employeeId;
         this.detectionType = detectionType;
@@ -68,10 +69,24 @@ public class FdsLog {
         this.longitude = longitude;
     }
 
+    @Transient
+    private boolean isNew = true;
+
+    @Override
+    public boolean isNew() {
+        return isNew;
+    }
+
     @PrePersist
     public void prePersist() {
         if (this.id == null) {
             this.id = TsidCreator.getTsid().toLong();
         }
+        this.isNew = false;
+    }
+
+    @PostLoad
+    public void postLoad() {
+        this.isNew = false;
     }
 }
