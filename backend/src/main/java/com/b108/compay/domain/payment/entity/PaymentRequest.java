@@ -28,8 +28,8 @@ public class PaymentRequest implements Persistable<Long> {
     @Column(name = "merchant_id", nullable = false)
     private Long merchantId;
 
-    @Column(name = "category_id", nullable = false)
-    private Long categoryId;
+    @Column(name = "category_id", nullable = false, length = 30)
+    private String categoryId;
 
     @Column(name = "total_amount", nullable = false)
     private Long totalAmount;
@@ -48,7 +48,7 @@ public class PaymentRequest implements Persistable<Long> {
     @Column(name = "is_fds_flagged", nullable = false)
     private Boolean isFdsFlagged = false;
 
-    public PaymentRequest(Long employeeId, Long merchantId, Long categoryId, Long totalAmount) {
+    public PaymentRequest(Long employeeId, Long merchantId, String categoryId, Long totalAmount) {
         this.employeeId = employeeId;
         this.merchantId = merchantId;
         this.categoryId = categoryId;

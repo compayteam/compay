@@ -6,7 +6,7 @@ public interface PaymentDetailProjection {
     Long getRequestId();
     Long getMerchantId();
     String getMerchantName();
-    Long getMccId();
+    String getMccId();
     
     Long getEmployeeId();
     String getEmployeeName();

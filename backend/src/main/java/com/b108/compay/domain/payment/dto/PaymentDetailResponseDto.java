@@ -29,7 +29,7 @@ public class PaymentDetailResponseDto {
         private String merchantName;
 
         @JsonProperty("mcc_id")
-        private Long mccId;
+        private String mccId;
     }
 
     @Getter

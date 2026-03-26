@@ -46,8 +46,8 @@ public class PaymentService {
         merchantCategoryRepository.findByCode(dto.getMccCode())
                 .orElseThrow(() -> new CustomException(ErrorCode.UNSUPPORTED_AUTH_TYPE));
 
-        // TODO: MCC -> CategoryId 매핑 로직 (현재는 임시로 1L 고정)
-        Long categoryId = 1L;
+        // TODO: MCC -> CategoryId 매핑 로직 (현재는 임시로 "1" 고정)
+        String categoryId = "1";
 
         // 결제 요청(Pending) 생성
         PaymentRequest request = new PaymentRequest(
@@ -71,7 +71,7 @@ public class PaymentService {
         List<SpendingLimit> limits = spendingLimitRepository.findByIdEmployeeId(employeeId);
         
         // 카테고리 이름 매핑을 위해 전체 카테고리 정보 조회
-        Map<Long, String> categoryMap = new HashMap<>();
+        Map<String, String> categoryMap = new HashMap<>();
         categoryRepository.findAll().forEach(cat -> categoryMap.put(cat.getId(), cat.getName()));
 
         List<BalanceResponseDto.CategoryBalanceDto> categoryBalances = limits.stream()
@@ -188,7 +188,7 @@ public class PaymentService {
         request.complete();
     }
 
-    private boolean checkFdsWithAiModel(PosPaymentRequestDto dto, Long employeeId, Long categoryId) {
+    private boolean checkFdsWithAiModel(PosPaymentRequestDto dto, Long employeeId, String categoryId) {
         try {
             RestTemplate restTemplate = new RestTemplate();
             HttpHeaders headers = new HttpHeaders();
