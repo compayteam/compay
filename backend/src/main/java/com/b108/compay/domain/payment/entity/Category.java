@@ -15,8 +15,8 @@ import lombok.NoArgsConstructor;
 public class Category {
 
     @Id
-    @Column(name = "category_id")
-    private Long id;
+    @Column(name = "category_id", length = 30)
+    private String id;
 
     @Column(nullable = false, length = 100)
     private String name;
@@ -24,7 +24,7 @@ public class Category {
     @Column(name = "category_code", nullable = false, length = 50)
     private String categoryCode;
 
-    public Category(Long id, String name, String categoryCode) {
+    public Category(String id, String name, String categoryCode) {
         this.id = id;
         this.name = name;
         this.categoryCode = categoryCode;

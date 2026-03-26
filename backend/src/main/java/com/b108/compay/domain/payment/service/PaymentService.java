@@ -49,8 +49,8 @@ public class PaymentService {
         merchantCategoryRepository.findByCode(dto.getMccCode())
                 .orElseThrow(() -> new CustomException(ErrorCode.UNSUPPORTED_AUTH_TYPE));
 
-        // TODO: MCC -> CategoryId 매핑 로직 (현재는 임시로 1L 고정)
-        Long categoryId = 1L;
+        // TODO: MCC -> CategoryId 매핑 로직 (현재는 임시로 "1" 고정)
+        String categoryId = "1";
 
         // FDS Check (AI 서버 연동)
         FdsCheckResponseDto fdsResponse = aiFdsClient.checkRule(
@@ -183,7 +183,9 @@ public class PaymentService {
     @Transactional(readOnly = true)
     public BalanceResponseDto getBalances(Long employeeId) {
         List<SpendingLimit> limits = spendingLimitRepository.findByIdEmployeeId(employeeId);
-        Map<Long, String> categoryMap = new HashMap<>();
+        
+        // 카테고리 이름 매핑을 위해 전체 카테고리 정보 조회
+        Map<String, String> categoryMap = new HashMap<>();
         categoryRepository.findAll().forEach(cat -> categoryMap.put(cat.getId(), cat.getName()));
 
         List<BalanceResponseDto.CategoryBalanceDto> categoryBalances = limits.stream()
@@ -226,6 +228,123 @@ public class PaymentService {
             throw new CustomException(ErrorCode.FORBIDDEN);
         }
 
-        processCardPayments(request, request.getEmployeeId());
+        executePaymentLogic(request, request.getEmployeeId());
+    }
+
+    private void executePaymentLogic(PaymentRequest request, Long employeeId) {
+        // 해당 카테고리 잔액 확인
+        SpendingLimit limit = spendingLimitRepository
+                .findByIdEmployeeIdAndIdCategoryId(employeeId, request.getCategoryId())
+                .orElseThrow(() -> new CustomException(ErrorCode.PAYMENT_AUTH_INVALID));
+
+        Long amountToPay = request.getTotalAmount();
+        Long remainingLimit = limit.getRemainingMonthly();
+
+        // 카드 정보 조회 (임시로 첫 번째 카드들을 각각 법인/개인으로 간주)
+        List<Card> cards = cardRepository.findByEmployeeId(employeeId);
+        if (cards.isEmpty()) {
+            throw new CustomException(ErrorCode.PAYMENT_AUTH_INVALID);
+        }
+
+        // 법인카드와 개인카드 구분 로직 필요. (임시로 상위 2장 사용)
+        Card corporateCard = cards.get(0);
+        Card personalCard = cards.size() > 1 ? cards.get(1) : null;
+
+        // 카드 상태 확인
+        if (corporateCard.getStatus() != CardStatus.ACTIVE) {
+            throw new CustomException(ErrorCode.INVALID_PASSKEY); // 적절한 '카드가 활성 상태가 아님' 에러 필요
+        }
+
+        List<Transaction> transactions = new ArrayList<>();
+
+        if (remainingLimit >= amountToPay) {
+            // 전액 법인카드 결제
+            transactions.add(Transaction.builder()
+                    .requestId(request.getId())
+                    .cardId(corporateCard.getId())
+                    .amount(amountToPay)
+                    .status(TransactionStatus.APPROVED)
+                    .isPersonal(false)
+                    .build());
+            limit.use(amountToPay);
+        } else {
+            // 복합 결제 실행
+            if (remainingLimit > 0) {
+                // 남은 잔액만큼 법인카드 결제
+                transactions.add(Transaction.builder()
+                        .requestId(request.getId())
+                        .cardId(corporateCard.getId())
+                        .amount(remainingLimit)
+                        .status(TransactionStatus.APPROVED)
+                        .isPersonal(false)
+                        .build());
+                limit.use(remainingLimit);
+                amountToPay -= remainingLimit;
+            }
+
+            // 나머지 금액 개인카드 결제
+            if (personalCard == null || personalCard.getStatus() != CardStatus.ACTIVE) {
+                throw new CustomException(ErrorCode.INVALID_PASSKEY); // 개인카드 없거나 정지 상태
+            }
+
+            transactions.add(Transaction.builder()
+                    .requestId(request.getId())
+                    .cardId(personalCard.getId())
+                    .amount(amountToPay)
+                    .status(TransactionStatus.APPROVED)
+                    .isPersonal(true)
+                    .build());
+        }
+
+        transactionRepository.saveAll(transactions);
+        request.complete();
+    }
+
+    private boolean checkFdsWithAiModel(PosPaymentRequestDto dto, Long employeeId, String categoryId) {
+        try {
+            RestTemplate restTemplate = new RestTemplate();
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+
+            Map<String, Object> transactionData = new HashMap<>();
+            transactionData.put("transaction_id", 0);
+            transactionData.put("employee_id", employeeId);
+            transactionData.put("card_id", 0);
+            transactionData.put("merchant_id", dto.getMerchantId());
+            transactionData.put("merchant_name", "");
+            transactionData.put("amount", dto.getAmount());
+            transactionData.put("approved_at", LocalDateTime.now().toString());
+            transactionData.put("status", "PENDING");
+            transactionData.put("category_id", categoryId);
+            transactionData.put("is_personal", false);
+
+            Map<String, Object> receiptData = new HashMap<>();
+            receiptData.put("receipt_id", 0);
+            receiptData.put("ocr_status", "PENDING");
+            receiptData.put("payment_amount", dto.getAmount());
+            receiptData.put("created_at", LocalDateTime.now().toString());
+
+            Map<String, Object> requestBody = new HashMap<>();
+            requestBody.put("event_id", UUID.randomUUID().toString());
+            requestBody.put("occurred_at", LocalDateTime.now().toString());
+            requestBody.put("transaction", transactionData);
+            requestBody.put("receipt", receiptData);
+
+            HttpEntity<Map<String, Object>> request = new HttpEntity<>(requestBody, headers);
+            // TODO: AI 서버 주소 (환경 변수 또는 프로퍼티 참조 권장)
+            String aiUrl = "http://localhost:8000/predict";
+
+            ResponseEntity<Map> response = restTemplate.postForEntity(aiUrl, request, Map.class);
+            if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+                Object predObj = response.getBody().get("prediction");
+                if (predObj instanceof Number) {
+                    return ((Number) predObj).intValue() == 1;
+                }
+            }
+        } catch (Exception e) {
+            // AI 서버 오류 시 기존 Rule-based(10만원 이상) 로 fallback
+            return dto.getAmount() >= 100000;
+        }
+        return false;
     }
 }

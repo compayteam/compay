@@ -45,7 +45,7 @@ public class SpendingLimit {
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
 
-    public SpendingLimit(Long employeeId, Long categoryId, Long dailyLimit, Long monthlyLimit) {
+    public SpendingLimit(Long employeeId, String categoryId, Long dailyLimit, Long monthlyLimit) {
         this.id = new SpendingLimitId(employeeId, categoryId);
         this.dailyLimit = dailyLimit;
         this.monthlyLimit = monthlyLimit;
@@ -80,10 +80,10 @@ public class SpendingLimit {
         @Column(name = "employee_id")
         private Long employeeId;
 
-        @Column(name = "category_id")
-        private Long categoryId;
+        @Column(name = "category_id", length = 30)
+        private String categoryId;
 
-        public SpendingLimitId(Long employeeId, Long categoryId) {
+        public SpendingLimitId(Long employeeId, String categoryId) {
             this.employeeId = employeeId;
             this.categoryId = categoryId;
         }

@@ -34,7 +34,7 @@ public class PaymentHistoryService {
             Long employeeId,
             LocalDate from,
             LocalDate to,
-            Long categoryId,
+            String categoryId,
             int page,
             int size
     ) {
