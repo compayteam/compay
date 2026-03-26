@@ -18,6 +18,9 @@ load_dotenv()
 
 router = APIRouter()
 
+class OCRUrlRequest(BaseModel):
+    image_url: str
+
 
 GMS_API_KEY = settings.gms_api_key
 GMS_API_URL = settings.gms_api_url
@@ -168,21 +171,37 @@ def normalize_items(items: Any) -> list[dict[str, Any]]:
 
 
 def build_prompt() -> str:
-    return (
-        "이미지에 있는 모든 텍스트를 먼저 최대한 충실하게 추출하고, "
-        "추출된 내용을 바탕으로 아래 스키마에 맞는 JSON 객체만 반환해줘. "
-        "설명 문장, 마크다운, 코드블록 없이 JSON만 반환해.\n\n"
-        "[컬럼 목록]\n"
-        "- merchant_name: 가맹점명\n"
-        "- receipt_total_amount: 영수증 총액\n"
-        "- payment_amount: 승인/결제 금액\n"
-        "- access_date: 승인 일시 (YYYY-MM-DD HH:MM:SS)\n"
-        "- access_num: 승인 번호\n"
-        "- card_last4: 결제 카드 뒤 4자리\n"
-        "- location: 가맹점 주소\n"
-        "- items: 품목 리스트 (각각 item_name, unit_price, quantity, price 포함)\n"
-        "- raw_text: 이미지에서 추출한 전체 텍스트\n\n"
-        "값을 찾을 수 없으면 null을 넣어."
+    return ("""
+        First, extract all text from the image as accurately as possible, focusing on Korean characters and numeric values. Based only on the extracted text, return a JSON object according to the schema below.
+
+        Strict Instructions:
+
+        Do not include any explanatory sentences, Markdown formatting, or code blocks. Return only the raw JSON.
+
+        Do not infer or create any information that is not present in the image. If a value is missing or cannot be found, use null.
+
+        Ensure the access_date is formatted as YYYY-MM-DD HH:MM:SS.
+
+        [JSON Schema]
+
+        merchant_name: Name of the store or business.
+
+        receipt_total_amount: Total amount shown on the receipt.
+
+        payment_amount: The actual amount charged/approved.
+
+        access_date: Date and time of approval (YYYY-MM-DD HH:MM:SS).
+
+        access_num: Approval number.
+
+        card_last4: Last 4 digits of the payment card.
+
+        location: Full address of the merchant.
+
+        items: An array of objects, each containing item_name, unit_price, quantity, and price.
+
+        raw_text: The full, unprocessed text extracted from the image.
+        """
     )
 
 
@@ -260,31 +279,30 @@ async def extract_text_from_image(file: UploadFile = File(...)):
 
     headers = {
         "Content-Type": "application/json",
-        "Authorization": f"Bearer {GMS_API_KEY}",
+        "x-goog-api-key": GMS_API_KEY,
     }
 
     payload = {
-        "model": GMS_MODEL,
-        "response_format": {"type": "json_object"},
-        "messages": [
+        "contents": [
             {
-                "role": "user",
-                "content": [
+                "parts": [
                     {
-                        "type": "text",
-                        "text": build_prompt(),
+                        "text": build_prompt()
                     },
                     {
-                        "type": "image_url",
-                        "image_url": {
-                            "url": f"data:{content_type_str};base64,{base64_image}"
-                        },
-                    },
-                ],
+                        "inline_data": {
+                            "mime_type": content_type_str,
+                            "data": base64_image
+                        }
+                    }
+                ]
             }
         ],
-        "max_tokens": 1500,
-        "temperature": 0.1,
+        "generationConfig": {
+            "responseMimeType": "application/json",
+            "temperature": 0.1,
+            "maxOutputTokens": 1024
+        }
     }
 
     timeout = httpx.Timeout(REQUEST_TIMEOUT_SECONDS)
@@ -296,7 +314,7 @@ async def extract_text_from_image(file: UploadFile = File(...)):
         response.raise_for_status()
         result_data = response.json()
 
-        extracted_text = result_data["choices"][0]["message"]["content"]
+        extracted_text = result_data["candidates"][0]["content"]["parts"][0]["text"]
         import logging as _logging
         _logging.getLogger("ocr").info(f"Raw model response: {extracted_text[:500]}")
         raw_log_data = parse_json_safely(extracted_text)
@@ -346,3 +364,124 @@ async def extract_text_from_image(file: UploadFile = File(...)):
             status_code=500,
             detail=f"An unexpected error occurred: {str(e)}"
         ) from e
+
+# 파일 맨 아래에 아래 엔드포인트를 통째로 추가하세요
+@router.post("/ocr/url", response_model=OCRResponse, tags=["OCR"])
+async def extract_text_from_url(request: OCRUrlRequest):
+    """
+    S3 등의 이미지 URL을 입력받아 다운로드한 뒤 OCR을 수행하는 엔드포인트
+    """
+    # 1. URL에서 이미지 다운로드
+    try:
+        async with httpx.AsyncClient() as client:
+            img_response = await client.get(request.image_url, timeout=15.0)
+            img_response.raise_for_status()
+            image_bytes = img_response.content
+            
+            # Content-Type 추론 (기본값 설정)
+            content_type_str = img_response.headers.get("Content-Type", "image/jpeg")
+    except Exception as e:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Failed to download image from URL: {str(e)}"
+        )
+
+    # 용량 체크
+    if len(image_bytes) > MAX_FILE_SIZE_BYTES:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Downloaded file size exceeds limit ({MAX_FILE_SIZE_BYTES // (1024 * 1024)}MB)."
+        )
+
+    base64_image = base64.b64encode(image_bytes).decode("utf-8")
+
+    # 2. 이미지 압축 (기존 로직 동일)
+    try:
+        from PIL import Image
+        img = Image.open(io.BytesIO(image_bytes))
+        img = img.convert("RGB")
+        for max_side, quality in [(1024, 70), (800, 60), (640, 50), (512, 40)]:
+            w, h = img.size
+            if max(w, h) > max_side:
+                scale = max_side / max(w, h)
+                resized = img.resize((int(w * scale), int(h * scale)), Image.LANCZOS)
+            else:
+                resized = img
+            buf = io.BytesIO()
+            resized.save(buf, format="JPEG", quality=quality)
+            compressed_bytes = buf.getvalue()
+            
+            if len(compressed_bytes) < 90_000:
+                image_bytes = compressed_bytes
+                content_type_str = "image/jpg"
+                base64_image = base64.b64encode(image_bytes).decode("utf-8")
+                break
+        else:
+            image_bytes = compressed_bytes
+            content_type_str = "image/jpg"
+            base64_image = base64.b64encode(image_bytes).decode("utf-8")
+    except ImportError:
+        pass
+    except Exception as img_err:
+        import logging as _log
+        _log.getLogger("ocr").warning(f"Image compression failed: {img_err}. Sending original.")
+
+    # 3. GMS Vision API 호출 (기존 로직 동일)
+    headers = {
+        "Content-Type": "application/json",
+        "x-goog-api-key": GMS_API_KEY,
+    }
+
+    payload = {
+        "contents": [
+            {
+                "parts": [
+                    {
+                        "text": build_prompt()
+                    },
+                    {
+                        "inline_data": {
+                            "mime_type": content_type_str,
+                            "data": base64_image
+                        }
+                    }
+                ]
+            }
+        ],
+        "generationConfig": {
+            "responseMimeType": "application/json",
+            "temperature": 0.1,
+            "maxOutputTokens": 1024
+        }
+    }
+
+    timeout = httpx.Timeout(REQUEST_TIMEOUT_SECONDS)
+
+    try:
+        async with httpx.AsyncClient(timeout=timeout) as client:
+            response = await client.post(GMS_API_URL, headers=headers, json=payload)
+
+        response.raise_for_status()
+        result_data = response.json()
+
+        extracted_text = result_data["candidates"][0]["content"]["parts"][0]["text"]
+        raw_log_data = parse_json_safely(extracted_text)
+        normalized_log_data = normalize_log_data(raw_log_data)
+
+        log_data = OCRLogData(**normalized_log_data)
+        ai_data = OCRAIData(
+            merchant_name=log_data.merchant_name,
+            receipt_total_amount=log_data.receipt_total_amount,
+            payment_amount=log_data.payment_amount,
+            access_date=log_data.access_date,
+            access_num=log_data.access_num,
+            card_last4=log_data.card_last4,
+            location=log_data.location,
+        )
+
+        return OCRResponse(status="success", log_data=log_data, ai_data=ai_data)
+
+    except httpx.HTTPStatusError as e:
+        raise HTTPException(status_code=e.response.status_code, detail=f"OCR API request failed: {e.response.text}") from e
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"An unexpected error occurred: {str(e)}") from e
