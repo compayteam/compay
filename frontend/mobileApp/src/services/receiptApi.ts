@@ -64,13 +64,14 @@ export async function uploadImageToS3(
   fileUri: string,
   mimeType: string = 'image/jpeg',
 ): Promise<void> {
-  const response = await fetch(fileUri);
-  const blob = await response.blob();
-
   const s3Response = await fetch(presignedUrl, {
     method: 'PUT',
     headers: { 'Content-Type': mimeType },
-    body: blob,
+    body: {
+      uri: fileUri,
+      type: mimeType,
+      name: 'receipt.jpg',
+    } as any,
   });
 
   if (!s3Response.ok) {
