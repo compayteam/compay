@@ -64,7 +64,7 @@ public class Card {
     @Builder
     public Card(Long departmentId, Long employeeId, String cardName,
             String cardNumberEnc, String expiryDateEnc, String cvcEnc,
-            String cardNumber, boolean isAutoPaymentConsented, LocalDateTime autoPaymentConsentedAt) {
+            String cardNumber, Boolean isAutoPaymentConsented, LocalDateTime autoPaymentConsentedAt) {
         this.departmentId = departmentId;
         this.employeeId = employeeId;
         this.cardName = cardName;
