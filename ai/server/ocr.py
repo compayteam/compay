@@ -171,21 +171,37 @@ def normalize_items(items: Any) -> list[dict[str, Any]]:
 
 
 def build_prompt() -> str:
-    return (
-        "이미지에 있는 모든 텍스트를 먼저 최대한 충실하게 추출하고, "
-        "추출된 내용을 바탕으로 아래 스키마에 맞는 JSON 객체만 반환해줘. "
-        "설명 문장, 마크다운, 코드블록 없이 JSON만 반환해.\n\n"
-        "[컬럼 목록]\n"
-        "- merchant_name: 가맹점명\n"
-        "- receipt_total_amount: 영수증 총액\n"
-        "- payment_amount: 승인/결제 금액\n"
-        "- access_date: 승인 일시 (YYYY-MM-DD HH:MM:SS)\n"
-        "- access_num: 승인 번호\n"
-        "- card_last4: 결제 카드 뒤 4자리\n"
-        "- location: 가맹점 주소\n"
-        "- items: 품목 리스트 (각각 item_name, unit_price, quantity, price 포함)\n"
-        "- raw_text: 이미지에서 추출한 전체 텍스트\n\n"
-        "값을 찾을 수 없으면 null을 넣어."
+    return ("""
+        First, extract all text from the image as accurately as possible, focusing on Korean characters and numeric values. Based only on the extracted text, return a JSON object according to the schema below.
+
+        Strict Instructions:
+
+        Do not include any explanatory sentences, Markdown formatting, or code blocks. Return only the raw JSON.
+
+        Do not infer or create any information that is not present in the image. If a value is missing or cannot be found, use null.
+
+        Ensure the access_date is formatted as YYYY-MM-DD HH:MM:SS.
+
+        [JSON Schema]
+
+        merchant_name: Name of the store or business.
+
+        receipt_total_amount: Total amount shown on the receipt.
+
+        payment_amount: The actual amount charged/approved.
+
+        access_date: Date and time of approval (YYYY-MM-DD HH:MM:SS).
+
+        access_num: Approval number.
+
+        card_last4: Last 4 digits of the payment card.
+
+        location: Full address of the merchant.
+
+        items: An array of objects, each containing item_name, unit_price, quantity, and price.
+
+        raw_text: The full, unprocessed text extracted from the image.
+        """
     )
 
 
@@ -263,31 +279,29 @@ async def extract_text_from_image(file: UploadFile = File(...)):
 
     headers = {
         "Content-Type": "application/json",
-        "Authorization": f"Bearer {GMS_API_KEY}",
+        "x-goog-api-key": GMS_API_KEY,
     }
 
     payload = {
-        "model": GMS_MODEL,
-        "response_format": {"type": "json_object"},
-        "messages": [
+        "contents": [
             {
-                "role": "user",
-                "content": [
+                "parts": [
                     {
-                        "type": "text",
-                        "text": build_prompt(),
+                        "text": build_prompt()
                     },
                     {
-                        "type": "image_url",
-                        "image_url": {
-                            "url": f"data:{content_type_str};base64,{base64_image}"
-                        },
-                    },
-                ],
+                        "inline_data": {
+                            "mime_type": content_type_str,
+                            "data": base64_image
+                        }
+                    }
+                ]
             }
         ],
-        "max_tokens": 1500,
-        "temperature": 0.1,
+        "generationConfig": {
+            "responseMimeType": "application/json",
+            "temperature": 0.1
+        }
     }
 
     timeout = httpx.Timeout(REQUEST_TIMEOUT_SECONDS)
@@ -299,7 +313,7 @@ async def extract_text_from_image(file: UploadFile = File(...)):
         response.raise_for_status()
         result_data = response.json()
 
-        extracted_text = result_data["choices"][0]["message"]["content"]
+        extracted_text = result_data["candidates"][0]["content"]["parts"][0]["text"]
         import logging as _logging
         _logging.getLogger("ocr").info(f"Raw model response: {extracted_text[:500]}")
         raw_log_data = parse_json_safely(extracted_text)
@@ -414,23 +428,29 @@ async def extract_text_from_url(request: OCRUrlRequest):
     # 3. GMS Vision API 호출 (기존 로직 동일)
     headers = {
         "Content-Type": "application/json",
-        "Authorization": f"Bearer {GMS_API_KEY}",
+        "x-goog-api-key": GMS_API_KEY,
     }
 
     payload = {
-        "model": GMS_MODEL,
-        "response_format": {"type": "json_object"},
-        "messages": [
+        "contents": [
             {
-                "role": "user",
-                "content": [
-                    {"type": "text", "text": build_prompt()},
-                    {"type": "image_url", "image_url": {"url": f"data:{content_type_str};base64,{base64_image}"}},
-                ],
+                "parts": [
+                    {
+                        "text": build_prompt()
+                    },
+                    {
+                        "inline_data": {
+                            "mime_type": content_type_str,
+                            "data": base64_image
+                        }
+                    }
+                ]
             }
         ],
-        "max_tokens": 1500,
-        "temperature": 0.1,
+        "generationConfig": {
+            "responseMimeType": "application/json",
+            "temperature": 0.1
+        }
     }
 
     timeout = httpx.Timeout(REQUEST_TIMEOUT_SECONDS)
@@ -442,7 +462,7 @@ async def extract_text_from_url(request: OCRUrlRequest):
         response.raise_for_status()
         result_data = response.json()
 
-        extracted_text = result_data["choices"][0]["message"]["content"]
+        extracted_text = result_data["candidates"][0]["content"]["parts"][0]["text"]
         raw_log_data = parse_json_safely(extracted_text)
         normalized_log_data = normalize_log_data(raw_log_data)
 

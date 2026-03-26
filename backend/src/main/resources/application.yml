@@ -48,3 +48,7 @@ aws:
   s3:
     bucket: ${S3_BUCKET_NAME}
     presigned-url-expiration: 300  # 초 단위 (5분)
+
+ocr:
+  fastapi:
+    url: http://localhost:8000

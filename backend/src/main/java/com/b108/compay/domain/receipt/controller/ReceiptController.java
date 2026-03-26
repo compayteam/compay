@@ -1,6 +1,8 @@
 package com.b108.compay.domain.receipt.controller;
 
 import com.b108.compay.domain.receipt.dto.DownloadUrlResponseDto;
+import com.b108.compay.domain.receipt.dto.OcrRequestDto;
+import com.b108.compay.domain.receipt.dto.OcrResponseDto;
 import com.b108.compay.domain.receipt.dto.PresignedUrlResponseDto;
 import com.b108.compay.domain.receipt.dto.ReceiptSaveRequestDto;
 import com.b108.compay.domain.receipt.service.ReceiptService;
@@ -45,9 +47,9 @@ public class ReceiptController {
 
     @Operation(summary = "OCR 정보 추출", description = "이미지 업로드 후 발급받은 S3 URL을 바탕으로 OCR을 수행합니다.")
     @PostMapping("/extract")
-    public ApiResponse<com.b108.compay.domain.receipt.dto.OcrResponseDto> extractReceipt(
-            @Valid @RequestBody com.b108.compay.domain.receipt.dto.OcrRequestDto dto) {
-        com.b108.compay.domain.receipt.dto.OcrResponseDto response = receiptService.extractReceiptInfo(dto);
+    public ApiResponse<OcrResponseDto> extractReceipt(
+            @Valid @RequestBody OcrRequestDto dto) {
+        OcrResponseDto response = receiptService.extractReceiptInfo(dto);
         return ApiResponse.success("OCR 정보가 추출되었습니다.", response);
     }
 

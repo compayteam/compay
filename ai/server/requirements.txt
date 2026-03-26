@@ -8,4 +8,7 @@ scikit-learn==1.7.2
 lightgbm==4.5.0
 python-multipart
 Pillow>=10.0.0
+aiokafka>=0.8.0
+pydantic-settings>=2.0.0
+redis>=4.5.0
 httpx
