@@ -21,7 +21,7 @@ public class SsafyFinanceClient {
     private final SsafyErrorMapper ssafyErrorMapper;
     private final ObjectMapper objectMapper;
 
-    @Value("${ssafy.api-key}")
+    @Value("${ssafy.api-key:}")
     private String apiKey;
 
     /**
