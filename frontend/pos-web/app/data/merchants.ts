@@ -1,335 +1,215 @@
 import type { Merchant } from "../types/pos";
 
+const now = new Date().toISOString();
+
 export const merchants: Merchant[] = [
   {
-    id: 1101,
-    name: "달빛포차",
-    category: "FDS",
-    mccCode: "5813",
-    address: "서울시 마포구 홍익로 12",
-    ownerName: "김도윤",
-    receipts: [
-      {
-        id: "fds-01",
-        datetime: "2026-03-22T00:35:00+09:00",
-        items: [
-          { name: "소주", price: 5000 },
-          { name: "감바스", price: 18000 },
-        ],
-      },
-      {
-        id: "fds-02",
-        datetime: "2026-03-23T01:10:00+09:00",
-        items: [
-          { name: "맥주", price: 6000 },
-          { name: "닭강정", price: 17000 },
-        ],
-      },
-    ],
-  },
-  {
-    id: 1102,
-    name: "야시장주점",
-    category: "FDS",
-    mccCode: "5813",
-    address: "서울시 종로구 수표로 55",
-    ownerName: "이수민",
-    receipts: [
-      {
-        id: "fds-03",
-        datetime: "2026-03-21T23:50:00+09:00",
-        items: [
-          { name: "하이볼", price: 9000 },
-          { name: "모둠꼬치", price: 22000 },
-        ],
-      },
-      {
-        id: "fds-04",
-        datetime: "2026-03-20T00:20:00+09:00",
-        items: [
-          { name: "생맥주", price: 5500 },
-          { name: "치즈볼", price: 12000 },
-        ],
-      },
-    ],
-  },
-  {
-    id: 1103,
-    name: "심야막걸리",
-    category: "FDS",
-    mccCode: "5813",
-    address: "서울시 강남구 봉은사로 102",
-    ownerName: "박지우",
-    receipts: [
-      {
-        id: "fds-05",
-        datetime: "2026-03-19T00:48:00+09:00",
-        items: [
-          { name: "막걸리", price: 8000 },
-          { name: "파전", price: 16000 },
-        ],
-      },
-      {
-        id: "fds-06",
-        datetime: "2026-03-18T01:05:00+09:00",
-        items: [
-          { name: "동동주", price: 9000 },
-          { name: "해물파전", price: 19000 },
-        ],
-      },
-    ],
-  },
-  {
-    id: 1104,
-    name: "밤샘호프",
-    category: "FDS",
-    mccCode: "5813",
-    address: "서울시 성동구 왕십리로 20",
-    ownerName: "정하은",
-    receipts: [
-      {
-        id: "fds-07",
-        datetime: "2026-03-23T02:15:00+09:00",
-        items: [
-          { name: "흑맥주", price: 7000 },
-          { name: "치킨", price: 21000 },
-        ],
-      },
-      {
-        id: "fds-08",
-        datetime: "2026-03-22T00:05:00+09:00",
-        items: [
-          { name: "라거", price: 6500 },
-          { name: "감자튀김", price: 11000 },
-        ],
-      },
-    ],
-  },
-  {
-    id: 1105,
-    name: "새벽포장마차",
-    category: "FDS",
-    mccCode: "5813",
-    address: "서울시 용산구 한강대로 40",
-    ownerName: "최민재",
-    receipts: [
-      {
-        id: "fds-09",
-        datetime: "2026-03-17T00:12:00+09:00",
-        items: [
-          { name: "소맥", price: 7000 },
-          { name: "오뎅탕", price: 15000 },
-        ],
-      },
-      {
-        id: "fds-10",
-        datetime: "2026-03-16T01:30:00+09:00",
-        items: [
-          { name: "맥주", price: 6000 },
-          { name: "계란말이", price: 13000 },
-        ],
-      },
-    ],
-  },
-  {
-    id: 2101,
-    name: "장터국밥",
+    id: 16419,
+    name: "이마트 은평점",
     category: "NORMAL",
-    mccCode: "5812",
-    address: "서울시 중구 퇴계로 18",
-    ownerName: "한지훈",
+    mccCode: "CG-4fa85f6425ad1d3",
+    address: "서울시 은평구 은평로 111",
+    ownerName: "장마트",
     receipts: [
-      {
-        id: "nor-01",
-        datetime: "2026-03-22T12:10:00+09:00",
-        items: [
-          { name: "국밥", price: 9000 },
-          { name: "공기밥", price: 1000 },
-        ],
-      },
-      {
-        id: "nor-02",
-        datetime: "2026-03-22T12:45:00+09:00",
-        items: [
-          { name: "순대국밥", price: 10000 },
-        ],
-      },
-      {
-        id: "nor-03",
-        datetime: "2026-03-23T13:05:00+09:00",
-        items: [
-          { name: "돼지국밥", price: 9500 },
-          { name: "김치", price: 0 },
-        ],
-      },
-      {
-        id: "nor-04",
-        datetime: "2026-03-23T13:40:00+09:00",
-        items: [
-          { name: "내장국밥", price: 11000 },
-        ],
-      },
-    ],
+      { id: "16419-01", datetime: now, items: [{ name: "신선식품", price: 35000 }, { name: "생수", price: 5000 }] }
+    ]
   },
   {
-    id: 2102,
-    name: "시장식당",
+    id: 16420,
+    name: "롯데마트 강변점",
     category: "NORMAL",
-    mccCode: "5812",
-    address: "서울시 서대문구 통일로 199",
-    ownerName: "김예린",
+    mccCode: "CG-4fa85f6425ad1d3",
+    address: "서울시 광진구 광나루로 56길 85",
+    ownerName: "박롯데",
     receipts: [
-      {
-        id: "nor-05",
-        datetime: "2026-03-21T11:40:00+09:00",
-        items: [
-          { name: "제육볶음", price: 9500 },
-          { name: "공기밥", price: 1000 },
-        ],
-      },
-      {
-        id: "nor-06",
-        datetime: "2026-03-21T12:20:00+09:00",
-        items: [
-          { name: "된장찌개", price: 8500 },
-        ],
-      },
-      {
-        id: "nor-07",
-        datetime: "2026-03-22T12:05:00+09:00",
-        items: [
-          { name: "김치찌개", price: 9000 },
-          { name: "계란말이", price: 6000 },
-        ],
-      },
-      {
-        id: "nor-08",
-        datetime: "2026-03-22T13:15:00+09:00",
-        items: [
-          { name: "불고기백반", price: 11000 },
-        ],
-      },
-    ],
+      { id: "16420-01", datetime: now, items: [{ name: "가공식품", price: 42000 }] }
+    ]
   },
   {
-    id: 2103,
-    name: "한강분식",
+    id: 16421,
+    name: "코스트코",
     category: "NORMAL",
-    mccCode: "5812",
-    address: "서울시 영등포구 여의나루로 77",
-    ownerName: "오세진",
+    mccCode: "CG-4fa85f6425ad1d3",
+    address: "서울시 서초구 양재동 217",
+    ownerName: "정코스트",
     receipts: [
-      {
-        id: "nor-09",
-        datetime: "2026-03-20T12:05:00+09:00",
-        items: [
-          { name: "떡볶이", price: 4500 },
-          { name: "순대", price: 5000 },
-        ],
-      },
-      {
-        id: "nor-10",
-        datetime: "2026-03-20T12:30:00+09:00",
-        items: [
-          { name: "김밥", price: 3500 },
-          { name: "어묵", price: 3000 },
-        ],
-      },
-      {
-        id: "nor-11",
-        datetime: "2026-03-21T11:55:00+09:00",
-        items: [
-          { name: "라면", price: 4500 },
-          { name: "주먹밥", price: 3000 },
-        ],
-      },
-      {
-        id: "nor-12",
-        datetime: "2026-03-21T13:10:00+09:00",
-        items: [
-          { name: "우동", price: 5000 },
-        ],
-      },
-    ],
+      { id: "16421-01", datetime: now, items: [{ name: "창고형멤버십상품", price: 156000 }] }
+    ]
   },
   {
-    id: 2104,
-    name: "바른백반",
+    id: 16434,
+    name: "스타벅스 서울역점",
     category: "NORMAL",
-    mccCode: "5812",
-    address: "서울시 송파구 올림픽로 120",
-    ownerName: "정유나",
+    mccCode: "CG-9ca85f66311a23d",
+    address: "서울시 중구 한강대로 405",
+    ownerName: "김벅스",
     receipts: [
-      {
-        id: "nor-13",
-        datetime: "2026-03-22T11:50:00+09:00",
-        items: [
-          { name: "불백", price: 10500 },
-          { name: "미소된장국", price: 0 },
-        ],
-      },
-      {
-        id: "nor-14",
-        datetime: "2026-03-22T12:35:00+09:00",
-        items: [
-          { name: "고등어구이", price: 11000 },
-        ],
-      },
-      {
-        id: "nor-15",
-        datetime: "2026-03-23T12:20:00+09:00",
-        items: [
-          { name: "오징어볶음", price: 10000 },
-          { name: "공기밥", price: 1000 },
-        ],
-      },
-      {
-        id: "nor-16",
-        datetime: "2026-03-23T13:00:00+09:00",
-        items: [
-          { name: "닭갈비", price: 11500 },
-        ],
-      },
-    ],
+      { id: "16434-01", datetime: now, items: [{ name: "카페라떼", price: 5000 }] }
+    ]
   },
   {
-    id: 2105,
-    name: "오늘한끼",
+    id: 16435,
+    name: "버거킹 신촌점",
     category: "NORMAL",
-    mccCode: "5812",
-    address: "서울시 강서구 마곡중앙로 33",
-    ownerName: "문하린",
+    mccCode: "CG-9ca85f66311a23d",
+    address: "서울시 서대문구 신촌로 99",
+    ownerName: "박와퍼",
     receipts: [
-      {
-        id: "nor-17",
-        datetime: "2026-03-19T12:15:00+09:00",
-        items: [
-          { name: "돈까스", price: 9800 },
-          { name: "샐러드", price: 4000 },
-        ],
-      },
-      {
-        id: "nor-18",
-        datetime: "2026-03-19T12:50:00+09:00",
-        items: [
-          { name: "카레라이스", price: 9000 },
-        ],
-      },
-      {
-        id: "nor-19",
-        datetime: "2026-03-20T12:25:00+09:00",
-        items: [
-          { name: "비빔밥", price: 9500 },
-          { name: "된장국", price: 0 },
-        ],
-      },
-      {
-        id: "nor-20",
-        datetime: "2026-03-20T13:05:00+09:00",
-        items: [
-          { name: "육개장", price: 10000 },
-        ],
-      },
-    ],
+      { id: "16435-01", datetime: now, items: [{ name: "와퍼세트", price: 9500 }] }
+    ]
   },
+  {
+    id: 16436,
+    name: "24시 아이스크림 할인점",
+    category: "NORMAL",
+    mccCode: "CG-9ca85f66311a23d",
+    address: "서울시 관악구 남부순환로 123",
+    ownerName: "이빙과",
+    receipts: [
+      { id: "16436-01", datetime: now, items: [{ name: "콘아이스크림", price: 1200 }] }
+    ]
+  },
+  {
+    id: 39151,
+    name: "코스트코",
+    category: "NORMAL",
+    mccCode: "CG-4fa85f6425ad1d3",
+    address: "경기도 광명시 일직로 40",
+    ownerName: "최코스트",
+    receipts: [
+      { id: "39151-01", datetime: now, items: [{ name: "대용량피자", price: 18500 }] }
+    ]
+  },
+  {
+    id: 39152,
+    name: "빽다방 한밭대점",
+    category: "NORMAL",
+    mccCode: "CG-9ca85f66311a23d",
+    address: "대전광역시 유성구 학하서로 123",
+    ownerName: "백종원",
+    receipts: [
+      { id: "39152-01", datetime: now, items: [{ name: "앗메리카노", price: 2000 }] }
+    ]
+  },
+  {
+    id: 39153,
+    name: "고급 주점 (룸싸롱)",
+    category: "FDS",
+    mccCode: "CG-9ca85f66311a23d",
+    address: "서울시 강남구 언주로 123",
+    ownerName: "홍술집",
+    receipts: [
+      { id: "39153-01", datetime: now, items: [{ name: "고급양주", price: 1500000 }] }
+    ]
+  },
+  {
+    id: 39154,
+    name: "빠(스탠드)",
+    category: "FDS",
+    mccCode: "CG-9ca85f66311a23d",
+    address: "서울시 마포구 신촌로 45",
+    ownerName: "김스탠",
+    receipts: [
+      { id: "39154-01", datetime: now, items: [{ name: "칵테일", price: 250000 }] }
+    ]
+  },
+  {
+    id: 39155,
+    name: "클럽(나이트클럽)",
+    category: "FDS",
+    mccCode: "CG-9ca85f66311a23d",
+    address: "서울시 강남구 도산대로 77",
+    ownerName: "이클럽",
+    receipts: [
+      { id: "39155-01", datetime: now, items: [{ name: "샴페인셋트", price: 3000000 }] }
+    ]
+  },
+  {
+    id: 39156,
+    name: "외국인전용유흥음식점",
+    category: "FDS",
+    mccCode: "CG-9ca85f66311a23d",
+    address: "인천광역시 중구 운서로 1",
+    ownerName: "박유흥",
+    receipts: [
+      { id: "39156-01", datetime: now, items: [{ name: "유흥주점비용", price: 800000 }] }
+    ]
+  },
+  {
+    id: 39157,
+    name: "생맥주집",
+    category: "FDS",
+    mccCode: "CG-9ca85f66311a23d",
+    address: "서울시 송파구 백제고분로 12",
+    ownerName: "한맥주",
+    receipts: [
+      { id: "39157-01", datetime: now, items: [{ name: "생맥주10000cc", price: 120000 }] }
+    ]
+  },
+  {
+    id: 39158,
+    name: "기타유흥주점",
+    category: "FDS",
+    mccCode: "CG-9ca85f66311a23d",
+    address: "서울시 영등포구 경인로 88",
+    ownerName: "유기타",
+    receipts: [
+      { id: "39158-01", datetime: now, items: [{ name: "주점계산", price: 450000 }] }
+    ]
+  },
+  {
+    id: 39159,
+    name: "단란주점",
+    category: "FDS",
+    mccCode: "CG-9ca85f66311a23d",
+    address: "서울시 성동구 성수동 2가 311",
+    ownerName: "강단란",
+    receipts: [
+      { id: "39159-01", datetime: now, items: [{ name: "단란노래비", price: 200000 }] }
+    ]
+  },
+  {
+    id: 39160,
+    name: "서양식주점",
+    category: "FDS",
+    mccCode: "CG-9ca85f66311a23d",
+    address: "서울시 강남구 선릉로 123",
+    ownerName: "박와인",
+    receipts: [
+      { id: "39160-01", datetime: now, items: [{ name: "와인플래터", price: 350000 }] }
+    ]
+  },
+  {
+    id: 39161,
+    name: "토속주점",
+    category: "FDS",
+    mccCode: "CG-9ca85f66311a23d",
+    address: "서울시 서초구 서초동 123",
+    ownerName: "이민속",
+    receipts: [
+      { id: "39161-01", datetime: now, items: [{ name: "전모듬", price: 150000 }] }
+    ]
+  },
+  {
+    id: 39162,
+    name: "소주방",
+    category: "FDS",
+    mccCode: "CG-9ca85f66311a23d",
+    address: "서울시 마포구 독막로 12",
+    ownerName: "소주방",
+    receipts: [
+      { id: "39162-01", datetime: now, items: [{ name: "소주10병셋트", price: 100000 }] }
+    ]
+  },
+  {
+    id: 39163,
+    name: "홀덤펍",
+    category: "FDS",
+    mccCode: "CG-9ca85f66311a23d",
+    address: "서울시 동작구 노량진로 123",
+    ownerName: "안홀덤",
+    receipts: [
+      { id: "39163-01", datetime: now, items: [{ name: "홀덤게임참가비", price: 500000 }] }
+    ]
+  }
 ];

@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { MerchantList } from "./components/MerchantList";
 import { PaymentStatus } from "./components/PaymentStatus";
+import { PaymentResultModal } from "./components/PaymentResultModal";
 import { QrScanner } from "./components/QrScanner";
 import { ReceiptList } from "./components/ReceiptList";
 import { ReceiptModal } from "./components/ReceiptModal";
@@ -197,6 +198,56 @@ export default function Home() {
                 <p className="text-base text-ink">{lastQrId}</p>
               </div>
             )}
+
+            <div className="panel bg-surface/50 border-dashed">
+              <p className="text-xs font-semibold text-muted mb-3 flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
+                개발용 팝업 테스트
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  className="ghost-btn text-xs py-2 bg-white"
+                  onClick={() =>
+                    setPaymentState({
+                      status: "success",
+                      qrId: "TEST-QR-NORMAL",
+                      transactionId: "TX-NORMAL-12345",
+                      isFdsFlagged: false,
+                    })
+                  }
+                >
+                  성공 (정상)
+                </button>
+                <button
+                  type="button"
+                  className="ghost-btn text-xs py-2 bg-white text-danger border-danger/30 hover:bg-danger/5"
+                  onClick={() =>
+                    setPaymentState({
+                      status: "success",
+                      qrId: "TEST-QR-FDS",
+                      transactionId: "TX-FDS-67890",
+                      isFdsFlagged: true,
+                    })
+                  }
+                >
+                  성공 (FDS)
+                </button>
+                <button
+                  type="button"
+                  className="ghost-btn text-xs py-2 col-span-2 bg-white"
+                  onClick={() =>
+                    setPaymentState({
+                      status: "error",
+                      qrId: "TEST-QR-ERROR",
+                      message: "시스템 통신 오류가 발생했습니다. (테스트)",
+                    })
+                  }
+                >
+                  실패 테스트
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -206,6 +257,11 @@ export default function Home() {
         merchant={selectedMerchant}
         receipt={selectedReceipt}
         onClose={() => setIsReceiptOpen(false)}
+      />
+
+      <PaymentResultModal
+        state={paymentState}
+        onClose={() => setPaymentState({ status: "idle" })}
       />
     </div>
   );
