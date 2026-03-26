@@ -35,12 +35,38 @@ export async function getPresignedUrlForUpload(
 export async function saveReceiptToDb(
   requestId: number,
   imageUrl: string,
+  storeName: string,
+  receiptTotalAmount: number,
+  receiptDate: string,
+  ocrRawDataJson: string
 ): Promise<number> {
   const response = await axiosInstance.post<{ data: number }>(
     '/receipts',
-    { request_id: requestId, image_url: imageUrl },
+    { 
+      request_id: requestId, 
+      image_url: imageUrl,
+      storeName,
+      receiptTotalAmount,
+      receiptDate,
+      ocrRawDataJson
+    },
   );
   return response.data.data; // receiptId 반환
+}
+
+/**
+ * 영수증 OCR 정보 추출
+ * POST /api/v2/receipts/extract
+ */
+export async function extractReceiptInfo(
+  requestId: number,
+  imageUrl: string,
+) {
+  const response = await axiosInstance.post(
+    '/receipts/extract',
+    { request_id: requestId, image_url: imageUrl },
+  );
+  return response.data.data;
 }
 
 /**
