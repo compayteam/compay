@@ -37,6 +37,7 @@ public class PaymentService {
     private final TransactionRepository transactionRepository;
     private final SpendingLimitRepository spendingLimitRepository;
     private final MerchantCategoryRepository merchantCategoryRepository;
+    private final MerchantRepository merchantRepository;
     private final CardRepository cardRepository;
     private final CategoryRepository categoryRepository;
     private final EmployeeRepository employeeRepository;
@@ -50,11 +51,13 @@ public class PaymentService {
         // QR ID에서 사원 정보 추출
         Long employeeId = paymentQrService.getEmployeeIdFromQr(dto.getQrId());
 
-        // MCC 코드를 통해 카테고리 매핑
+        Merchant merchant = merchantRepository.findById(dto.getMerchantId())
+                .orElseThrow(() -> new CustomException(ErrorCode.INVALID_PARAMETER));
+
         merchantCategoryRepository.findByCode(dto.getMccCode())
                 .orElseThrow(() -> new CustomException(ErrorCode.UNSUPPORTED_AUTH_TYPE));
 
-        // TODO: MCC -> CategoryId 매핑 로직 (현재는 임시로 "1" 고정)
+        // MVP 단계: '식대' 카테고리로 고정 (ID: 1)
         String categoryId = "1";
 
         // FDS Check (AI 서버 연동)
@@ -77,7 +80,7 @@ public class PaymentService {
         // 결제 요청(Pending) 생성
         PaymentRequest request = new PaymentRequest(
                 employeeId,
-                dto.getMerchantId(),
+                merchant.getId(),
                 categoryId,
                 dto.getAmount());
 
@@ -106,6 +109,9 @@ public class PaymentService {
     }
 
     private void createPendingTransactions(PaymentRequest request, Long employeeId) {
+        Employee employee = employeeRepository.findById(employeeId)
+                .orElseThrow(() -> new CustomException(ErrorCode.EMPLOYEE_NOT_FOUND));
+
         SpendingLimit limit = spendingLimitRepository
                 .findByIdEmployeeIdAndIdCategoryId(employeeId, request.getCategoryId())
                 .orElseThrow(() -> new CustomException(ErrorCode.PAYMENT_AUTH_INVALID));
@@ -113,13 +119,12 @@ public class PaymentService {
         Long amountToPay = request.getTotalAmount();
         Long remainingDaily = Math.max(0L, limit.getDailyLimit() - limit.getDailyUsed());
 
-        List<Card> corporateCards = cardRepository.findByEmployeeId(employeeId).stream()
-                .filter(c -> c.getDepartmentId() != null)
-                .toList();
-        List<Card> personalCards = cardRepository.findByEmployeeIdAndDepartmentIdIsNull(employeeId);
+        // 법인카드 조회 (현재 사용자의 부서 번호와 일치하는 카드)
+        Card corporateCard = cardRepository.findFirstByDepartmentIdAndEmployeeIdIsNull(employee.getDepartmentId())
+                .orElseThrow(() -> new CustomException(ErrorCode.PAYMENT_AUTH_INVALID));
 
-        if (corporateCards.isEmpty()) throw new CustomException(ErrorCode.PAYMENT_AUTH_INVALID);
-        Card corporateCard = corporateCards.get(0);
+        // 개인카드 조회 (현재 사용자의 개인 카드)
+        List<Card> personalCards = cardRepository.findByEmployeeIdAndDepartmentIdIsNull(employeeId);
         Card personalCard = personalCards.isEmpty() ? null : personalCards.get(0);
 
         List<Transaction> transactions = new ArrayList<>();
@@ -159,30 +164,37 @@ public class PaymentService {
         Employee employee = employeeRepository.findById(employeeId)
                 .orElseThrow(() -> new CustomException(ErrorCode.EMPLOYEE_NOT_FOUND));
 
+        // 가맹점 정보 조회
+        Merchant merchant = merchantRepository.findById(request.getMerchantId())
+                .orElseThrow(() -> new CustomException(ErrorCode.INVALID_PARAMETER));
+
+        // 새로운 COMPLETED 요청 생성 (Immutable/Insert-only)
+        PaymentRequest completedRequest = PaymentRequest.createCompletedCopy(request);
+        paymentRequestRepository.save(completedRequest);
+
+        List<Transaction> completedTransactions = new ArrayList<>();
         for (Transaction tx : transactions) {
             Card card = cardRepository.findById(tx.getCardId())
                     .orElseThrow(() -> new CustomException(ErrorCode.INVALID_CARD_INFO));
-            
+
             // 법인카드는 관리자 이메일, 개인카드는 사용자 이메일 사용
             String email = tx.getIsPersonal() ? employee.getEmail() : "test100@compay.com";
             String userKey = ssafyMemberService.searchMember(email).getUserKey();
-            
-            // 실제 카드 결제 요청
-            ssafyCardService.payCard(userKey, card.getCardNumberEnc(), "123", String.valueOf(request.getMerchantId()), tx.getAmount());
-            
-            tx.complete();
+
+            // 실제 카드 결제 요청 (가맹점 이름 사용)
+            ssafyCardService.payCard(userKey, card.getCardNumberEnc(), "123", merchant.getName(), tx.getAmount());
+
+            // 새로운 COMPLETED 트랜잭션 생성
+            completedTransactions.add(Transaction.createCompletedCopy(tx, completedRequest.getId()));
         }
-        transactionRepository.saveAll(transactions);
-        
+        transactionRepository.saveAll(completedTransactions);
+
         // 한도 차감
         SpendingLimit limit = spendingLimitRepository
                 .findByIdEmployeeIdAndIdCategoryId(employeeId, request.getCategoryId())
                 .orElseThrow(() -> new CustomException(ErrorCode.PAYMENT_AUTH_INVALID));
         limit.use(request.getTotalAmount());
         spendingLimitRepository.save(limit);
-        
-        request.complete();
-        paymentRequestRepository.save(request);
     }
 
     @Transactional(readOnly = true)
@@ -268,7 +280,7 @@ public class PaymentService {
                     .requestId(request.getId())
                     .cardId(corporateCard.getId())
                     .amount(amountToPay)
-                    .status(TransactionStatus.APPROVED)
+                    .status(TransactionStatus.COMPLETED)
                     .isPersonal(false)
                     .build());
             limit.use(amountToPay);
@@ -280,7 +292,7 @@ public class PaymentService {
                         .requestId(request.getId())
                         .cardId(corporateCard.getId())
                         .amount(remainingLimit)
-                        .status(TransactionStatus.APPROVED)
+                        .status(TransactionStatus.COMPLETED)
                         .isPersonal(false)
                         .build());
                 limit.use(remainingLimit);
@@ -296,13 +308,22 @@ public class PaymentService {
                     .requestId(request.getId())
                     .cardId(personalCard.getId())
                     .amount(amountToPay)
-                    .status(TransactionStatus.APPROVED)
+                    .status(TransactionStatus.COMPLETED)
                     .isPersonal(true)
                     .build());
         }
 
         transactionRepository.saveAll(transactions);
-        request.complete();
+
+        // 새로운 COMPLETED 요청 생성 (Immutable/Insert-only)
+        PaymentRequest completedRequest = PaymentRequest.createCompletedCopy(request);
+        paymentRequestRepository.save(completedRequest);
+
+        List<Transaction> completedTransactions = new ArrayList<>();
+        for (Transaction tx : transactions) {
+            completedTransactions.add(Transaction.createCompletedCopy(tx, completedRequest.getId()));
+        }
+        transactionRepository.saveAll(completedTransactions);
     }
 
     private boolean checkFdsWithAiModel(PosPaymentRequestDto dto, Long employeeId, String categoryId) {

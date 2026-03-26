@@ -53,7 +53,7 @@ public class Transaction {
         this.amount = amount;
         this.status = status != null ? status : TransactionStatus.PENDING;
         this.isPersonal = isPersonal != null ? isPersonal : false;
-        if (this.status == TransactionStatus.APPROVED) {
+        if (this.status == TransactionStatus.APPROVED || this.status == TransactionStatus.COMPLETED) {
             this.approvedAt = LocalDateTime.now();
         }
     }
@@ -63,8 +63,13 @@ public class Transaction {
         this.approvedAt = LocalDateTime.now();
     }
 
-    public void complete() {
-        this.status = TransactionStatus.COMPLETED;
-        this.approvedAt = LocalDateTime.now();
+    public static Transaction createCompletedCopy(Transaction pendingTx, Long newRequestId) {
+        return Transaction.builder()
+                .requestId(newRequestId)
+                .cardId(pendingTx.getCardId())
+                .amount(pendingTx.getAmount())
+                .status(TransactionStatus.COMPLETED)
+                .isPersonal(pendingTx.getIsPersonal())
+                .build();
     }
 }
