@@ -7,4 +7,5 @@ joblib==1.4.2
 scikit-learn==1.7.2
 lightgbm==4.5.0
 python-multipart
+Pillow>=10.0.0
 httpx
