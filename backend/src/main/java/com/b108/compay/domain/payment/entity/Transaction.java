@@ -62,4 +62,9 @@ public class Transaction {
         this.status = TransactionStatus.APPROVED;
         this.approvedAt = LocalDateTime.now();
     }
+
+    public void complete() {
+        this.status = TransactionStatus.COMPLETED;
+        this.approvedAt = LocalDateTime.now();
+    }
 }
