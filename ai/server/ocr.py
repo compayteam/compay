@@ -300,7 +300,8 @@ async def extract_text_from_image(file: UploadFile = File(...)):
         ],
         "generationConfig": {
             "responseMimeType": "application/json",
-            "temperature": 0.1
+            "temperature": 0.1,
+            "maxOutputTokens": 1024
         }
     }
 
@@ -449,7 +450,8 @@ async def extract_text_from_url(request: OCRUrlRequest):
         ],
         "generationConfig": {
             "responseMimeType": "application/json",
-            "temperature": 0.1
+            "temperature": 0.1,
+            "maxOutputTokens": 1024
         }
     }
 

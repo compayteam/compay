@@ -56,6 +56,28 @@ export async function getPresignedUrlForDownload(
   return response.data.data;
 }
 
+export type OcrResult = {
+  store_name?: string;
+  receipt_total_amount?: number;
+  receipt_date?: string;
+  items?: { item_name?: string; unit_price?: number; quantity?: number; price?: number }[];
+  [key: string]: unknown;
+};
+
+/**
+ * OCR 분석 요청
+ * POST /api/v2/receipts/ocr  (Spring → FastAPI 중계)
+ * ⚠️ AI 처리 시간이 길어 timeout을 60초로 설정 (기본 10초 오버라이드)
+ */
+export async function extractReceiptOcr(imageUrl: string): Promise<OcrResult> {
+  const response = await axiosInstance.post<{ data: OcrResult }>(
+    '/receipts/ocr',
+    { image_url: imageUrl },
+    { timeout: 60000 }, // OCR 전용 60초 timeout
+  );
+  return response.data.data;
+}
+
 /**
  * S3에 직접 이미지 업로드 (PUT)
  * S3 Presigned URL은 외부 URL이므로 axiosInstance 대신 기본 fetch 사용
