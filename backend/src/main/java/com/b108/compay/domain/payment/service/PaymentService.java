@@ -6,12 +6,21 @@ import com.b108.compay.domain.card.repository.CardRepository;
 import com.b108.compay.domain.employee.entity.Employee;
 import com.b108.compay.domain.employee.repository.EmployeeRepository;
 import com.b108.compay.domain.payment.dto.*;
-import com.b108.compay.domain.payment.entity.*;
-import com.b108.compay.domain.payment.repository.*;
+import com.b108.compay.domain.payment.entity.Merchant;
+import com.b108.compay.domain.payment.entity.PaymentRequest;
+import com.b108.compay.domain.payment.entity.SpendingLimit;
+import com.b108.compay.domain.payment.entity.Transaction;
+import com.b108.compay.domain.payment.entity.TransactionStatus;
+import com.b108.compay.domain.payment.repository.CategoryRepository;
+import com.b108.compay.domain.payment.repository.MerchantRepository;
+import com.b108.compay.domain.payment.repository.PaymentRequestRepository;
+import com.b108.compay.domain.payment.repository.SpendingLimitRepository;
+import com.b108.compay.domain.payment.repository.TransactionRepository;
 import com.b108.compay.global.exception.CustomException;
 import com.b108.compay.global.exception.ErrorCode;
 import com.b108.compay.global.exception.FdsBlockedException;
 import com.b108.compay.global.external.fds.AiFdsClient;
+import com.b108.compay.domain.member.dto.SsafyCardDto;
 import com.b108.compay.domain.member.service.SsafyCardService;
 import com.b108.compay.domain.member.service.SsafyMemberService;
 import lombok.RequiredArgsConstructor;
@@ -36,7 +45,6 @@ public class PaymentService {
     private final PaymentRequestRepository paymentRequestRepository;
     private final TransactionRepository transactionRepository;
     private final SpendingLimitRepository spendingLimitRepository;
-    private final MerchantCategoryRepository merchantCategoryRepository;
     private final MerchantRepository merchantRepository;
     private final CardRepository cardRepository;
     private final CategoryRepository categoryRepository;
@@ -54,11 +62,8 @@ public class PaymentService {
         Merchant merchant = merchantRepository.findById(dto.getMerchantId())
                 .orElseThrow(() -> new CustomException(ErrorCode.INVALID_PARAMETER));
 
-        merchantCategoryRepository.findByCode(dto.getMccCode())
-                .orElseThrow(() -> new CustomException(ErrorCode.UNSUPPORTED_AUTH_TYPE));
-
         // MVP 단계: '식대' 카테고리로 고정 (ID: 1)
-        String categoryId = "1";
+        Long categoryId = 1L;
 
         // FDS Check (AI 서버 연동)
         FdsCheckResponseDto fdsResponse = aiFdsClient.checkRule(
@@ -178,14 +183,14 @@ public class PaymentService {
                     .orElseThrow(() -> new CustomException(ErrorCode.INVALID_CARD_INFO));
 
             // 법인카드는 관리자 이메일, 개인카드는 사용자 이메일 사용
-            String email = tx.getIsPersonal() ? employee.getEmail() : "test100@compay.com";
+            String email = tx.getIsPersonal() ? employee.getEmail() : "compay@compay.com";
             String userKey = ssafyMemberService.searchMember(email).getUserKey();
 
-            // 실제 카드 결제 요청 (가맹점 이름 사용)
-            ssafyCardService.payCard(userKey, card.getCardNumberEnc(), "123", merchant.getName(), tx.getAmount());
-
+            // 실제 카드 결제 요청
+            SsafyCardDto.TransactionRecord record = ssafyCardService.payCard(userKey, card.getCardNumberEnc(), card.getCvcEnc(), merchant.getId().toString(), tx.getAmount());
+            
             // 새로운 COMPLETED 트랜잭션 생성 (동일한 request_id 사용)
-            completedTransactions.add(Transaction.createCompletedCopy(tx, request.getId()));
+            completedTransactions.add(Transaction.createCompletedCopy(tx, request.getId(), record.getTransactionUniqueNo()));
         }
         transactionRepository.saveAll(completedTransactions);
 
@@ -202,7 +207,7 @@ public class PaymentService {
         List<SpendingLimit> limits = spendingLimitRepository.findByIdEmployeeId(employeeId);
         
         // 카테고리 이름 매핑을 위해 전체 카테고리 정보 조회
-        Map<String, String> categoryMap = new HashMap<>();
+        Map<Long, String> categoryMap = new HashMap<>();
         categoryRepository.findAll().forEach(cat -> categoryMap.put(cat.getId(), cat.getName()));
 
         List<BalanceResponseDto.CategoryBalanceDto> categoryBalances = limits.stream()
@@ -321,56 +326,8 @@ public class PaymentService {
 
         List<Transaction> completedTransactions = new ArrayList<>();
         for (Transaction tx : transactions) {
-            completedTransactions.add(Transaction.createCompletedCopy(tx, request.getId()));
+            completedTransactions.add(Transaction.createCompletedCopy(tx, request.getId(), null));
         }
         transactionRepository.saveAll(completedTransactions);
-    }
-
-    private boolean checkFdsWithAiModel(PosPaymentRequestDto dto, Long employeeId, String categoryId) {
-        try {
-            RestTemplate restTemplate = new RestTemplate();
-            HttpHeaders headers = new HttpHeaders();
-            headers.setContentType(MediaType.APPLICATION_JSON);
-
-            Map<String, Object> transactionData = new HashMap<>();
-            transactionData.put("transaction_id", 0);
-            transactionData.put("employee_id", employeeId);
-            transactionData.put("card_id", 0);
-            transactionData.put("merchant_id", dto.getMerchantId());
-            transactionData.put("merchant_name", "");
-            transactionData.put("amount", dto.getAmount());
-            transactionData.put("approved_at", LocalDateTime.now().toString());
-            transactionData.put("status", "PENDING");
-            transactionData.put("category_id", categoryId);
-            transactionData.put("is_personal", false);
-
-            Map<String, Object> receiptData = new HashMap<>();
-            receiptData.put("receipt_id", 0);
-            receiptData.put("ocr_status", "PENDING");
-            receiptData.put("payment_amount", dto.getAmount());
-            receiptData.put("created_at", LocalDateTime.now().toString());
-
-            Map<String, Object> requestBody = new HashMap<>();
-            requestBody.put("event_id", UUID.randomUUID().toString());
-            requestBody.put("occurred_at", LocalDateTime.now().toString());
-            requestBody.put("transaction", transactionData);
-            requestBody.put("receipt", receiptData);
-
-            HttpEntity<Map<String, Object>> request = new HttpEntity<>(requestBody, headers);
-            // TODO: AI 서버 주소 (환경 변수 또는 프로퍼티 참조 권장)
-            String aiUrl = "http://localhost:8000/predict";
-
-            ResponseEntity<Map> response = restTemplate.postForEntity(aiUrl, request, Map.class);
-            if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
-                Object predObj = response.getBody().get("prediction");
-                if (predObj instanceof Number) {
-                    return ((Number) predObj).intValue() == 1;
-                }
-            }
-        } catch (Exception e) {
-            // AI 서버 오류 시 기존 Rule-based(10만원 이상) 로 fallback
-            return dto.getAmount() >= 100000;
-        }
-        return false;
     }
 }

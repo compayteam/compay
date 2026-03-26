@@ -63,4 +63,19 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
       @org.springframework.data.repository.query.Param("cardId") Long cardId,
       @org.springframework.data.repository.query.Param("amount") Long amount,
       @org.springframework.data.repository.query.Param("since") java.time.LocalDateTime since);
+
+  @Query(value = """
+      SELECT 
+        r.location_latitude AS latitude, 
+        r.location_longitude AS longitude, 
+        t.approved_at AS approvedAt
+      FROM transaction t
+      JOIN request r ON t.request_id = r.request_id
+      WHERE r.employee_id = :employeeId
+        AND t.status = 'APPROVED'
+      ORDER BY t.approved_at DESC
+      LIMIT 1
+      """, nativeQuery = true)
+  java.util.Optional<LastLocationProjection> findLastLocationByEmployeeId(
+      @org.springframework.data.repository.query.Param("employeeId") Long employeeId);
 }

@@ -1,5 +1,7 @@
 package com.b108.compay.global.infra.ssafy;
 
+import lombok.extern.slf4j.Slf4j;
+
 import com.b108.compay.global.exception.CustomException;
 import com.b108.compay.global.exception.ErrorCode;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -13,6 +15,7 @@ import org.springframework.web.client.RestClient;
 import java.util.HashMap;
 import java.util.Map;
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class SsafyFinanceClient {
@@ -44,11 +47,13 @@ public class SsafyFinanceClient {
 
             return objectMapper.treeToValue(responseNode, responseType);
         } catch (HttpStatusCodeException e) {
+            log.error("SSAFY API HttpStatusCodeException: {} - {}", e.getStatusCode(), e.getResponseBodyAsString());
             ssafyErrorMapper.mapAndThrowByContent(e.getResponseBodyAsString());
             throw new CustomException(ErrorCode.SSAFY_Q1000);
         } catch (CustomException e) {
             throw e;
         } catch (Exception e) {
+            log.error("SSAFY API Unhandled Exception: {}", e.getMessage(), e);
             throw new CustomException(ErrorCode.SSAFY_Q1000);
         }
     }
@@ -88,9 +93,11 @@ public class SsafyFinanceClient {
 
             return objectMapper.treeToValue(responseNode, responseType);
         } catch (HttpStatusCodeException e) {
+            log.error("SSAFY API (Header) HttpStatusCodeException: {} - {}", e.getStatusCode(), e.getResponseBodyAsString());
             ssafyErrorMapper.mapAndThrowByContent(e.getResponseBodyAsString());
             throw new CustomException(ErrorCode.SSAFY_Q1000);
         } catch (Exception e) {
+            log.error("SSAFY API (Header) Unhandled Exception: {}", e.getMessage(), e);
             if (e instanceof RuntimeException) throw (RuntimeException) e;
             throw new CustomException(ErrorCode.SSAFY_Q1000);
         }
