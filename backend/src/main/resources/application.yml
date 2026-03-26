@@ -50,5 +50,14 @@ aws:
     presigned-url-expiration: 300 # 초 단위 (5분)
 # SSAFY 금융 API 설정
 ssafy:
-  api-key: ${SSAFY_API_KEY}
+  api-key: ${SSAFY_API_KEY:}
   base-url: "https://finopenapi.ssafy.io/ssafy/api/v1"
+
+# AI/OCR 서비스 설정
+ai:
+  fds:
+    url: ${AI_FDS_URL:http://localhost:8000/predict}
+
+ocr:
+  fastapi:
+    url: ${OCR_FASTAPI_URL:http://localhost:8000}

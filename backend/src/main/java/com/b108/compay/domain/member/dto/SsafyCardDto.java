@@ -1,9 +1,6 @@
 package com.b108.compay.domain.member.dto;
 
-<<<<<<< HEAD
 import com.b108.compay.global.infra.ssafy.SsafyHeader;
-=======
->>>>>>> 5a04beb (feat: 카드 관련 api)
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
