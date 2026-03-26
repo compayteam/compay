@@ -147,7 +147,7 @@ CREATE TABLE IF NOT EXISTS transaction (
     card_id BIGINT NOT NULL,
     amount BIGINT NOT NULL,
     status transaction_status NOT NULL DEFAULT 'PENDING',
-    approved_at TIMESTAMP NOT NULL,
+    approved_at TIMESTAMP,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     is_personal BOOLEAN NOT NULL DEFAULT FALSE,
     transaction_unique_no BIGINT
