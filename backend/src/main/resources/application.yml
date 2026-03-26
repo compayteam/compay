@@ -16,7 +16,7 @@ spring:
   jpa:
     hibernate:
       # ddl-auto: validate
-      ddl-auto: none  # 스키마는 ComPay_Schema.sql로 관리
+      ddl-auto: none # 스키마는 ComPay_Schema.sql로 관리
     show-sql: true
     properties:
       hibernate:
@@ -47,4 +47,8 @@ aws:
   region: ${AWS_REGION:ap-southeast-2}
   s3:
     bucket: ${S3_BUCKET_NAME}
-    presigned-url-expiration: 300  # 초 단위 (5분)
+    presigned-url-expiration: 300 # 초 단위 (5분)
+# SSAFY 금융 API 설정
+ssafy:
+  api-key: ${SSAFY_API_KEY}
+  base-url: "https://finopenapi.ssafy.io/ssafy/api/v1"
