@@ -2,6 +2,7 @@
 // axiosInstance의 baseURL = "ip주소/api/v2"
 
 import axiosInstance from '../api/axiosInstance';
+import { Image } from 'react-native-compressor';
 
 export type PresignedUrlResponse = {
   presigned_url: string;
@@ -64,11 +65,19 @@ export async function uploadImageToS3(
   fileUri: string,
   mimeType: string = 'image/jpeg',
 ): Promise<void> {
+  // 1. 이미지 압축 (원본 비율 유지, 가로세로 최대 1024px, 품질 70%)
+  const compressedUri = await Image.compress(fileUri, {
+    compressionMethod: 'manual',
+    maxWidth: 1024,
+    quality: 0.7,
+  });
+
+  // 2. S3 업로드 (수정해주신 방식 그대로 적용)
   const s3Response = await fetch(presignedUrl, {
     method: 'PUT',
     headers: { 'Content-Type': mimeType },
     body: {
-      uri: fileUri,
+      uri: compressedUri, // 여기에 압축된 파일 경로를 쏙 넣어줍니다
       type: mimeType,
       name: 'receipt.jpg',
     } as any,
