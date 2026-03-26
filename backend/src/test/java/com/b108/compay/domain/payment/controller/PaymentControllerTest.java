@@ -69,7 +69,7 @@ class PaymentControllerTest {
         given(paymentQrService.generateQr(eq(employeeId), any(PaymentQrRequestDto.class)))
                 .willReturn(response);
 
-        mockMvc.perform(post("/api/v1/payments/qr")
+        mockMvc.perform(post("/api/v2/payments/qr")
                         .param("employeeId", employeeId.toString())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
@@ -88,7 +88,7 @@ class PaymentControllerTest {
         given(paymentQrService.generateQr(eq(employeeId), any(PaymentQrRequestDto.class)))
                 .willThrow(new CustomException(ErrorCode.PAYMENT_AUTH_INVALID));
 
-        mockMvc.perform(post("/api/v1/payments/qr")
+        mockMvc.perform(post("/api/v2/payments/qr")
                         .param("employeeId", employeeId.toString())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
@@ -124,7 +124,7 @@ class PaymentControllerTest {
                 eq(employeeId), isNull(), isNull(), isNull(), eq(0), eq(20)))
                 .willReturn(response);
 
-        mockMvc.perform(get("/api/v1/payments/")
+        mockMvc.perform(get("/api/v2/payments/")
                         .param("employeeId", employeeId.toString()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.message").value("결제 내역 조회에 성공했습니다."))
@@ -153,12 +153,12 @@ class PaymentControllerTest {
                 eq(employeeId),
                 eq(LocalDate.of(2026, 3, 1)),
                 eq(LocalDate.of(2026, 3, 31)),
-                eq(2L),
+                eq("2"),
                 eq(0),
                 eq(20)))
                 .willReturn(response);
 
-        mockMvc.perform(get("/api/v1/payments/")
+        mockMvc.perform(get("/api/v2/payments/")
                         .param("employeeId", employeeId.toString())
                         .param("from", "2026-03-01")
                         .param("to", "2026-03-31")
@@ -170,7 +170,7 @@ class PaymentControllerTest {
     @Test
     @DisplayName("잘못된 날짜 형식 입력 시 400 반환")
     void getTransactionHistory_InvalidDateFormat_Returns400() throws Exception {
-        mockMvc.perform(get("/api/v1/payments/")
+        mockMvc.perform(get("/api/v2/payments/")
                         .param("employeeId", "1")
                         .param("from", "2026/03/01")) // 잘못된 형식
                 .andExpect(status().isBadRequest());
@@ -186,7 +186,7 @@ class PaymentControllerTest {
                 isNull(), eq(0), eq(20)))
                 .willThrow(new CustomException(ErrorCode.INVALID_PARAMETER));
 
-        mockMvc.perform(get("/api/v1/payments/")
+        mockMvc.perform(get("/api/v2/payments/")
                         .param("employeeId", "1")
                         .param("from", "2026-03-31")
                         .param("to", "2026-03-01"))

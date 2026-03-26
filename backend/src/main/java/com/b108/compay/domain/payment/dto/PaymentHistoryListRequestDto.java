@@ -19,5 +19,5 @@ public class PaymentHistoryListRequestDto {
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate to;
 
-    private Long categoryId;
+    private String categoryId;
 }

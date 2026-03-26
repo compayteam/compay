@@ -7,6 +7,6 @@ import org.springframework.stereotype.Repository;
 import java.util.Optional;
 
 @Repository
-public interface MerchantCategoryRepository extends JpaRepository<MerchantCategory, Long> {
+public interface MerchantCategoryRepository extends JpaRepository<MerchantCategory, String> {
     Optional<MerchantCategory> findByCode(String code);
 }

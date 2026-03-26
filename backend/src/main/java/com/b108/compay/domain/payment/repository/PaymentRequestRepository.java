@@ -46,7 +46,7 @@ public interface PaymentRequestRepository extends JpaRepository<PaymentRequest, 
                    JOIN merchant_category AS mc ON m.mcc_id = mc.mcc_id
           WHERE (CAST(:from AS timestamptz) IS NULL OR ra.max_approved_at >= CAST(:from AS timestamptz))
             AND (CAST(:to   AS timestamptz) IS NULL OR ra.max_approved_at <= CAST(:to   AS timestamptz))
-            AND (CAST(:categoryId AS bigint) IS NULL OR mc.mcc_id = CAST(:categoryId AS bigint))
+            AND (:categoryId IS NULL OR mc.mcc_id = :categoryId)
           ORDER BY ra.max_approved_at DESC;
           """,
             countQuery = """
@@ -61,7 +61,7 @@ public interface PaymentRequestRepository extends JpaRepository<PaymentRequest, 
             @Param("employeeId") Long employeeId,
             @Param("from") OffsetDateTime from,
             @Param("to") OffsetDateTime to,
-            @Param("categoryId") Long categoryId,
+            @Param("categoryId") String categoryId,
             Pageable pageable
     );
 }
