@@ -55,7 +55,7 @@ public class FdsKafkaProducerService {
             return;
         }
 
-        // FDS는 결제건 전체를 대상으로 평가하므로, 대표 트랜잭션 정보(또는 전체 합산)를 전달. 
+        // FDS는 결제건 전체를 대상으로 평가하므로, 대표 트랜잭션 정보(또는 전체 합산)를 전달.
         // 본 로직에서는 주 결제 트랜잭션을 기준으로 패싱합니다.
         Transaction transaction = transactions.get(0);
 
