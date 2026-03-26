@@ -27,8 +27,19 @@ public class SsafyMemberService {
 
         validateEmployeeEmail(employee);
 
+        return registerMemberByEmail(employee.getEmail());
+    }
+
+    /**
+     * 이메일(userId)로 SSAFY 금융 회원 등록 (엔티티 없이 등록 가능)
+     */
+    public SsafyMemberDto.Response registerMemberByEmail(String email) {
+        if (email == null || email.isBlank()) {
+            throw new CustomException(ErrorCode.INVALID_PARAMETER);
+        }
+
         SsafyMemberDto.Request request = SsafyMemberDto.Request.builder()
-                .userId(employee.getEmail())
+                .userId(email)
                 .build();
 
         return ssafyFinanceClient.post("/member", request, SsafyMemberDto.Response.class);

@@ -6,9 +6,6 @@ import com.b108.compay.domain.employee.entity.Employee;
 import com.b108.compay.domain.employee.repository.EmployeeRepository;
 import com.b108.compay.domain.member.dto.SsafyCardDto;
 import com.b108.compay.domain.member.dto.SsafyDemandDepositDto;
-import com.b108.compay.domain.member.dto.SsafyMemberDto;
-import com.b108.compay.global.exception.CustomException;
-import com.b108.compay.global.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -31,6 +28,7 @@ public class SsafyInitializationService {
     private static final String DEFAULT_DEPOSIT_PRODUCT_NAME = "싸피 대금융 수시입출금";
     private static final String DEFAULT_CARD_PRODUCT_NAME = "싸피 대금융 카드";
     private static final Long INITIAL_DEPOSIT_AMOUNT = 1000000L;
+    private static final String ADMIN_EMAIL = "compay@compay.com";
 
     /**
      * 전체 자동화 워크플로우 실행
@@ -45,16 +43,112 @@ public class SsafyInitializationService {
         String cardProductUniqueNo = createCardProduct();
         log.info("Card Product Initialized: {}", cardProductUniqueNo);
 
-        // 3. 모든 사원 온보딩
+        // 3. 모든 사원 정보 조회
         List<Employee> employees = employeeRepository.findAll();
+
+        // 4. 부서별 법인카드 초기화 (부서당 1개)
+        employees.stream()
+                .map(Employee::getDepartmentId)
+                .distinct()
+                .forEach(deptId -> {
+                    try {
+                        registerCorporateCard(deptId, depositProductUniqueNo, cardProductUniqueNo);
+                        log.info("Successfully initialized corporate card for department: {}", deptId);
+                    } catch (Exception e) {
+                        log.error("Failed to initialize corporate card for dept: {}. Error: {}", deptId, e.getMessage());
+                    }
+                });
+
+        // 5. 사원별 개인카드 초기화 (사원당 1개)
         for (Employee employee : employees) {
             try {
-                processEmployeeOnboarding(employee, depositProductUniqueNo, cardProductUniqueNo);
-                log.info("Successfully onboarded employee: {}", employee.getLoginId());
+                registerPersonalCard(employee, depositProductUniqueNo, cardProductUniqueNo);
+                log.info("Successfully onboarded personal card for employee: {}", employee.getLoginId());
             } catch (Exception e) {
-                log.error("Failed to onboard employee: {}. Error: {}", employee.getLoginId(), e.getMessage());
+                log.error("Failed to onboard personail card for employee: {}. Error: {}", employee.getLoginId(), e.getMessage());
             }
         }
+    }
+
+    private void registerCorporateCard(Long departmentId, String depositProductUniqueNo, String cardProductUniqueNo) {
+        // 이미 해당 부서의 법인카드가 있는지 확인
+        if (cardRepository.findFirstByDepartmentIdAndEmployeeIdIsNull(departmentId).isPresent()) {
+            return;
+        }
+
+        // 1. 어드민 계정 userKey 조회 (없으면 생성)
+        String userKey = getOrCreateUserKey(ADMIN_EMAIL);
+
+        // 2. 계좌 개설 및 입금
+        String accountNo = createAccountAndDeposit(userKey, depositProductUniqueNo);
+
+        // 3. 카드 발급
+        SsafyCardDto.CardRecord cardRecord = ssafyCardService.createCard(userKey, cardProductUniqueNo, accountNo);
+
+        // 4. 로컬 DB 저장 (employee_id = null)
+        Card card = Card.builder()
+                .departmentId(departmentId)
+                .employeeId(null)
+                .cardName("[법인] " + cardRecord.getCardName())
+                .cardNumberEnc(cardRecord.getCardNo())
+                .expiryDateEnc(cardRecord.getCardExpiryDate())
+                .cvcEnc(cardRecord.getCvc())
+                .cardNumber(cardRecord.getCardNo())
+                .isAutoPaymentConsented(true)
+                .autoPaymentConsentedAt(LocalDateTime.now())
+                .build();
+        cardRepository.save(card);
+    }
+
+    private void registerPersonalCard(Employee employee, String depositProductUniqueNo, String cardProductUniqueNo) {
+        // 이미 해당 사원의 개인카드가 있는지 확인
+        if (!cardRepository.findByEmployeeIdAndDepartmentIdIsNull(employee.getEmployeeId()).isEmpty()) {
+            return;
+        }
+
+        // 1. 사원 계정 userKey 조회 (없으면 생성)
+        String userKey = getOrCreateUserKey(employee.getEmail());
+
+        // 2. 계좌 개설 및 입금
+        String accountNo = createAccountAndDeposit(userKey, depositProductUniqueNo);
+
+        // 3. 카드 발급
+        SsafyCardDto.CardRecord cardRecord = ssafyCardService.createCard(userKey, cardProductUniqueNo, accountNo);
+
+        // 4. 로컬 DB 저장 (department_id = null)
+        Card card = Card.builder()
+                .departmentId(null)
+                .employeeId(employee.getEmployeeId())
+                .cardName("[개인] " + cardRecord.getCardName())
+                .cardNumberEnc(cardRecord.getCardNo())
+                .expiryDateEnc(cardRecord.getCardExpiryDate())
+                .cvcEnc(cardRecord.getCvc())
+                .cardNumber(cardRecord.getCardNo())
+                .isAutoPaymentConsented(true)
+                .autoPaymentConsentedAt(LocalDateTime.now())
+                .build();
+        cardRepository.save(card);
+    }
+
+    private String getOrCreateUserKey(String email) {
+        try {
+            return ssafyMemberService.searchMember(email).getUserKey();
+        } catch (Exception e) {
+            // 회원 정보가 없으면 신규 등록
+            ssafyMemberService.registerMemberByEmail(email);
+            return ssafyMemberService.searchMember(email).getUserKey();
+        }
+    }
+
+    private String createAccountAndDeposit(String userKey, String depositProductUniqueNo) {
+        // 1. 계좌 개설
+        SsafyDemandDepositDto.AccountRecord account = ssafyDemandDepositService.createAccount(userKey, depositProductUniqueNo);
+        String accountNo = account.getAccountNo();
+
+        // 2. 초기 입금 (100만원)
+        ssafyDemandDepositService.deposit(userKey, accountNo, INITIAL_DEPOSIT_AMOUNT, "초기 자금 지원");
+
+        return accountNo;
     }
 
     private String getOrCreateDepositProduct() {
@@ -87,42 +181,5 @@ public class SsafyInitializationService {
                 ))
                 .build();
         return ssafyCardService.createCardProduct(request);
-    }
-
-    private void processEmployeeOnboarding(Employee employee, String depositProductUniqueNo, String cardProductUniqueNo) {
-        // 1. 회원 가입 (이미 가입된 경우 무시)
-        try {
-            ssafyMemberService.registerMember(employee.getLoginId());
-        } catch (CustomException e) {
-            if (e.getErrorCode() != ErrorCode.ALREADY_EXISTS_EMAIL) throw e;
-        }
-
-        // 2. userKey 조회
-        SsafyMemberDto.Response member = ssafyMemberService.searchMember(employee.getEmail());
-        String userKey = member.getUserKey();
-
-        // 3. 계좌 개설
-        SsafyDemandDepositDto.AccountRecord account = ssafyDemandDepositService.createAccount(userKey, depositProductUniqueNo);
-        String accountNo = account.getAccountNo();
-
-        // 4. 입금 (100만원)
-        ssafyDemandDepositService.deposit(userKey, accountNo, INITIAL_DEPOSIT_AMOUNT, "초기 자금 지원");
-
-        // 5. 카드 발급
-        SsafyCardDto.CardRecord cardRecord = ssafyCardService.createCard(userKey, cardProductUniqueNo, accountNo);
-
-        // 6. 로컬 DB 저장
-        Card card = Card.builder()
-                .employeeId(employee.getEmployeeId())
-                .departmentId(employee.getDepartmentId())
-                .cardName(cardRecord.getCardName())
-                .cardNumberEnc(cardRecord.getCardNo()) // 암호화된 값으로 취급 (예제에서는 평문을 넣지만 실제로는 암호화 로직 필요)
-                .expiryDateEnc(cardRecord.getCardExpiryDate())
-                .cvcEnc(cardRecord.getCvc())
-                .cardNumber(cardRecord.getCardNo()) // 추가된 cardNumber 필드
-                .isAutoPaymentConsented(true)
-                .autoPaymentConsentedAt(LocalDateTime.now())
-                .build();
-        cardRepository.save(card);
     }
 }
