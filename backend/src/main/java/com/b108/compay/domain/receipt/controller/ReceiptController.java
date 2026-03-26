@@ -43,6 +43,14 @@ public class ReceiptController {
         return ApiResponse.success("영수증이 저장되었습니다.", receiptId);
     }
 
+    @Operation(summary = "OCR 정보 추출", description = "이미지 업로드 후 발급받은 S3 URL을 바탕으로 OCR을 수행합니다.")
+    @PostMapping("/extract")
+    public ApiResponse<com.b108.compay.domain.receipt.dto.OcrResponseDto> extractReceipt(
+            @Valid @RequestBody com.b108.compay.domain.receipt.dto.OcrRequestDto dto) {
+        com.b108.compay.domain.receipt.dto.OcrResponseDto response = receiptService.extractReceiptInfo(dto);
+        return ApiResponse.success("OCR 정보가 추출되었습니다.", response);
+    }
+
     @Operation(summary = "영수증 이미지 다운로드 URL 발급",
                description = "requestId 기준으로 S3에 저장된 영수증 이미지를 직접 다운로드할 수 있는 Pre-Signed URL을 발급합니다.")
     @GetMapping("/{requestId}/presigned-url")

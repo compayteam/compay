@@ -2,6 +2,7 @@ package com.b108.compay.domain.receipt.entity;
 
 import jakarta.persistence.*;
 import lombok.AccessLevel;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.CreationTimestamp;
@@ -60,5 +61,16 @@ public class Receipt {
         receipt.imageUrl = imageUrl;
         receipt.ocrStatus = OcrStatus.PENDING;
         return receipt;
+    }
+
+    @Builder
+    public Receipt(Long requestId, String imageUrl, String storeName, Long receiptTotalAmount, LocalDateTime receiptDate, OcrStatus ocrStatus, String ocrRawData) {
+        this.requestId = requestId;
+        this.imageUrl = imageUrl;
+        this.storeName = storeName;
+        this.receiptTotalAmount = receiptTotalAmount;
+        this.receiptDate = receiptDate;
+        this.ocrStatus = ocrStatus != null ? ocrStatus : OcrStatus.SUCCESS;
+        this.ocrRawData = ocrRawData;
     }
 }
