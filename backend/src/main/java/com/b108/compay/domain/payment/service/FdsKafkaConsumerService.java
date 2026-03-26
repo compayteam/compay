@@ -41,11 +41,12 @@ public class FdsKafkaConsumerService {
                 log.warn("[KafkaConsumer] 잘못된 데이터 형식: {}", message);
                 return;
             }
-            
+
             Long transactionId = Long.parseLong(txIdStr);
             int prediction = fraudResult.path("prediction").asInt();
             String riskLevel = fraudResult.path("risk_level").asText();
             double fraudScore = fraudResult.path("fraud_score").asDouble();
+            long receiptId = fraudResult.path("receipt_id").asLong();
 
             // 트랜잭션 및 결제 요청 내역 조회 (FDS 로그 저장을 위한 부가 정보 추출)
             Transaction transaction = transactionRepository.findById(transactionId).orElse(null);
@@ -63,7 +64,7 @@ public class FdsKafkaConsumerService {
             // FDS 판단 결과 처리
             if (prediction == 1 || "HIGH".equalsIgnoreCase(riskLevel)) {
                 log.warn("[FDS ALERT] 이상거래 감지! TxID: {}, Score: {}", txIdStr, fraudScore);
-                
+
                 // DB fds_log 테이블에 저장
                 FdsLog fdsLog = FdsLog.builder()
                         .transactionId(transactionId)
@@ -75,7 +76,7 @@ public class FdsKafkaConsumerService {
                         .latitude(paymentRequest.getLatitude())
                         .longitude(paymentRequest.getLongitude())
                         .build();
-                        
+
                 fdsLogRepository.save(fdsLog);
                 log.info("[KafkaConsumer] fds_log 테이블에 이상거래 데이터 영속화 완료 (txId: {})", transactionId);
 

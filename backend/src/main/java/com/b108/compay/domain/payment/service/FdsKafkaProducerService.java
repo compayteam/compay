@@ -55,7 +55,7 @@ public class FdsKafkaProducerService {
             return;
         }
 
-        // FDS는 결제건 전체를 대상으로 평가하므로, 대표 트랜잭션 정보(또는 전체 합산)를 전달.
+        // FDS는 결제건 전체를 대상으로 평가하므로, 대표 트랜잭션 정보(또는 전체 합산)를 전달. 
         // 본 로직에서는 주 결제 트랜잭션을 기준으로 패싱합니다.
         Transaction transaction = transactions.get(0);
 
@@ -67,17 +67,14 @@ public class FdsKafkaProducerService {
             transactionData.put("merchant_id", request.getMerchantId());
             transactionData.put("merchant_name", ""); // 추후 상점명 매핑 필요 시 추가
             transactionData.put("amount", transaction.getAmount());
-            transactionData.put("approved_at",
-                    transaction.getApprovedAt() != null ? transaction.getApprovedAt().toString()
-                            : LocalDateTime.now().toString());
+            transactionData.put("approved_at", transaction.getApprovedAt() != null ? transaction.getApprovedAt().toString() : LocalDateTime.now().toString());
             transactionData.put("status", transaction.getStatus().name());
             transactionData.put("category_id", request.getCategoryId());
             transactionData.put("is_personal", transaction.getIsPersonal());
 
             Map<String, Object> receiptData = new HashMap<>();
             receiptData.put("receipt_id", receipt.getId());
-            receiptData.put("ocr_status",
-                    receipt.getOcrStatus() != null ? receipt.getOcrStatus().toString() : "PENDING");
+            receiptData.put("ocr_status", receipt.getOcrStatus());
             receiptData.put("store_name", receipt.getStoreName());
             receiptData.put("receipt_total_amount", receipt.getReceiptTotalAmount());
             if (receipt.getReceiptTotalAmount() != null) {
@@ -101,8 +98,7 @@ public class FdsKafkaProducerService {
                 }
             }
 
-            receiptData.put("created_at", receipt.getCreatedAt() != null ? receipt.getCreatedAt().toString()
-                    : LocalDateTime.now().toString());
+            receiptData.put("created_at", receipt.getCreatedAt() != null ? receipt.getCreatedAt().toString() : LocalDateTime.now().toString());
 
             Map<String, Object> requestBody = new HashMap<>();
             requestBody.put("event_id", UUID.randomUUID().toString());
