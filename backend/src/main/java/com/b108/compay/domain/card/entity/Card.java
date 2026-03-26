@@ -76,7 +76,6 @@ public class Card {
         this.expiryDateEnc = expiryDateEnc;
         this.cvcEnc = cvcEnc;
         this.cardNumber = cardNumber;
-        this.isAutoPaymentConsented = isAutoPaymentConsented;
         this.autoPaymentConsentedAt = autoPaymentConsentedAt;
         this.status = CardStatus.ACTIVE;
         this.isAutoPaymentConsented = isAutoPaymentConsented != null ? isAutoPaymentConsented : false;
