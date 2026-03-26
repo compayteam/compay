@@ -168,9 +168,9 @@ public class PaymentService {
         Merchant merchant = merchantRepository.findById(request.getMerchantId())
                 .orElseThrow(() -> new CustomException(ErrorCode.INVALID_PARAMETER));
 
-        // 새로운 COMPLETED 요청 생성 (Immutable/Insert-only)
-        PaymentRequest completedRequest = PaymentRequest.createCompletedCopy(request);
-        paymentRequestRepository.save(completedRequest);
+        // 기존 요청 상태를 COMPLETED로 변경 (Update)
+        request.complete();
+        paymentRequestRepository.save(request);
 
         List<Transaction> completedTransactions = new ArrayList<>();
         for (Transaction tx : transactions) {
@@ -184,8 +184,8 @@ public class PaymentService {
             // 실제 카드 결제 요청 (가맹점 이름 사용)
             ssafyCardService.payCard(userKey, card.getCardNumberEnc(), "123", merchant.getName(), tx.getAmount());
 
-            // 새로운 COMPLETED 트랜잭션 생성
-            completedTransactions.add(Transaction.createCompletedCopy(tx, completedRequest.getId()));
+            // 새로운 COMPLETED 트랜잭션 생성 (동일한 request_id 사용)
+            completedTransactions.add(Transaction.createCompletedCopy(tx, request.getId()));
         }
         transactionRepository.saveAll(completedTransactions);
 
@@ -315,13 +315,13 @@ public class PaymentService {
 
         transactionRepository.saveAll(transactions);
 
-        // 새로운 COMPLETED 요청 생성 (Immutable/Insert-only)
-        PaymentRequest completedRequest = PaymentRequest.createCompletedCopy(request);
-        paymentRequestRepository.save(completedRequest);
+        // 기존 요청 상태를 COMPLETED로 변경 (Update)
+        request.complete();
+        paymentRequestRepository.save(request);
 
         List<Transaction> completedTransactions = new ArrayList<>();
         for (Transaction tx : transactions) {
-            completedTransactions.add(Transaction.createCompletedCopy(tx, completedRequest.getId()));
+            completedTransactions.add(Transaction.createCompletedCopy(tx, request.getId()));
         }
         transactionRepository.saveAll(completedTransactions);
     }
