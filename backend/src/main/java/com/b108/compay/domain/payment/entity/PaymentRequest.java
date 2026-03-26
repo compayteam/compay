@@ -55,16 +55,26 @@ public class PaymentRequest implements Persistable<Long> {
         this.totalAmount = totalAmount;
     }
 
-    public void complete() {
-        this.status = RequestStatus.COMPLETED;
-    }
-
     public void flagFds() {
         this.isFdsFlagged = true;
     }
 
     public void cancel() {
         this.status = RequestStatus.CANCELLED;
+    }
+
+    public static PaymentRequest createCompletedCopy(PaymentRequest pendingRequest) {
+        PaymentRequest completed = new PaymentRequest(
+                pendingRequest.getEmployeeId(),
+                pendingRequest.getMerchantId(),
+                pendingRequest.getCategoryId(),
+                pendingRequest.getTotalAmount()
+        );
+        completed.status = RequestStatus.COMPLETED;
+        completed.latitude = pendingRequest.getLatitude();
+        completed.longitude = pendingRequest.getLongitude();
+        completed.isFdsFlagged = pendingRequest.getIsFdsFlagged();
+        return completed;
     }
 
     @Transient

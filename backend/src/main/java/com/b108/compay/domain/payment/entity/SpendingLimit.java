@@ -9,6 +9,7 @@ import org.hibernate.annotations.UpdateTimestamp;
 
 import java.io.Serializable;
 import java.time.LocalDateTime;
+import java.util.Objects;
 
 @Entity
 @Table(name = "spending_limit")
@@ -93,13 +94,13 @@ public class SpendingLimit {
             if (this == o) return true;
             if (o == null || getClass() != o.getClass()) return false;
             SpendingLimitId that = (SpendingLimitId) o;
-            return java.util.Objects.equals(employeeId, that.employeeId) &&
-                   java.util.Objects.equals(categoryId, that.categoryId);
+            return Objects.equals(employeeId, that.employeeId) &&
+                   Objects.equals(categoryId, that.categoryId);
         }
 
         @Override
         public int hashCode() {
-            return java.util.Objects.hash(employeeId, categoryId);
+            return Objects.hash(employeeId, categoryId);
         }
     }
 }
