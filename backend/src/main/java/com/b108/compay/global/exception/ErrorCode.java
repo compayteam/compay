@@ -54,14 +54,6 @@ public enum ErrorCode {
     SSAFY_Q1000(HttpStatus.INTERNAL_SERVER_ERROR, "서버 에러입니다."),
     SSAFY_Q1001(HttpStatus.BAD_REQUEST, "요청 본문의 형식이 잘못되었습니다. JSON 형식 또는 데이터 타입을 확인해 주세요."),
 
-    // SSAFY 관련
-    ALREADY_EXISTS_EMAIL(HttpStatus.BAD_REQUEST, "이미 존재하는 아이디입니다."),
-    MISSING_PARAMETER(HttpStatus.BAD_REQUEST, "아이디 입력이 필요합니다."),
-    SSAFY_E4001(HttpStatus.BAD_REQUEST, "빈 데이터이거나 형식에 맞지 않는 데이터입니다."),
-    SSAFY_E4004(HttpStatus.BAD_REQUEST, "존재하지 않는 API KEY입니다."),
-    SSAFY_Q1000(HttpStatus.INTERNAL_SERVER_ERROR, "서버 에러입니다."),
-    SSAFY_Q1001(HttpStatus.BAD_REQUEST, "요청 본문의 형식이 잘못되었습니다. JSON 형식 또는 데이터 타입을 확인해 주세요."),
-
     // 공통
     INVALID_PARAMETER(HttpStatus.BAD_REQUEST, "요청 값이 올바르지 않습니다.");
 
