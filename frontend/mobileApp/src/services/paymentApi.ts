@@ -25,6 +25,7 @@ export type TransactionItem = {
   corp_transaction_id: string | null;
   personal_transaction_id: string | null;
   approved_at: string; // ISO 8601 형식 (OffsetDateTime)
+  is_receipt_required: boolean | null;
 };
 
 export type PaymentHistoryListResponse = {

@@ -123,7 +123,12 @@ function TransactionRow({
   // 대소문자 구분 없이 비교하고, FDS(이상거래)가 감지되지 않았을 때만 승인으로 처리
   // 백엔드 반영 전이라 값이 undefined일 수도 있으므로 !== true로 검사
   const isApproved =
-    item.status?.toUpperCase() === 'COMPLETED' && item.is_fds_flagged !== true;
+    item.status?.toUpperCase() === 'COMPLETED';
+  // && item.is_fds_flagged !== true;
+
+  const isFdsFlagged = item.is_fds_flagged;
+
+  const isReceiptRequired = item.is_receipt_required;
 
   return (
     <TouchableOpacity
@@ -149,16 +154,26 @@ function TransactionRow({
         activeOpacity={0.8}
         style={[
           styles.statusButton,
-          isApproved ? styles.statusButtonApproved : styles.statusButtonReview,
+          isReceiptRequired
+            ? styles.statusButtonReceiptRequired
+            : isFdsFlagged
+              ? styles.statusButtonReview
+              : isApproved
+                ? styles.statusButtonApproved
+                : styles.statusButtonReview,
         ]}>
         <Text
           style={[
             styles.statusButtonText,
-            isApproved
-              ? styles.statusButtonTextApproved
-              : styles.statusButtonTextReview,
+            isReceiptRequired
+              ? styles.statusButtonTextReceiptRequired
+              : isFdsFlagged
+                ? styles.statusButtonTextReview
+                : isApproved
+                  ? styles.statusButtonTextApproved
+                  : styles.statusButtonTextReview,
           ]}>
-          {isApproved ? '승인' : '검토'}
+          {isReceiptRequired ? '영수증' : isFdsFlagged ? '이상거래' : isApproved ? '승인' : '거절'}
         </Text>
       </TouchableOpacity>
     </TouchableOpacity>
@@ -353,6 +368,8 @@ const COLORS = {
   reviewBorder: '#FF6B6B',
   reviewText: '#FF6B6B',
   approvedText: '#FFFFFF',
+  receiptRequired: '#FDB022',     // 피그마에서 자주 쓰는 예쁜 노란색
+  receiptRequiredText: '#101828',
   text: '#101828',
   subText: '#667085',
   bg: '#EEEEEE',
@@ -450,6 +467,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.reviewBorder,
   },
+  statusButtonReceiptRequired: {
+    backgroundColor: COLORS.receiptRequired,
+  },
   statusButtonText: {
     fontSize: 13,
     fontWeight: '600',
@@ -459,6 +479,9 @@ const styles = StyleSheet.create({
   },
   statusButtonTextReview: {
     color: COLORS.reviewText,
+  },
+  statusButtonTextReceiptRequired: {
+    color: COLORS.receiptRequiredText,
   },
 
   // ── 구분선 ──
