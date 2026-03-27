@@ -57,19 +57,16 @@ export async function GET(
       items = row.ocr_raw_data.items || [];
     }
 
-    // 3. FDS 위험도 데이터 조회 (최신 로그 기준)
-    const fdsSql = `
+    // FDS 위험도 로그 조회 (최신 1건)
+    const fdsLogQuery = `
       SELECT severity, amount 
       FROM fds_log 
       WHERE transaction_id = $1 
       ORDER BY created_at DESC LIMIT 1
     `;
-    const fdsResult = await query<any>(fdsSql, [transactionId]);
-    const fdsLog = fdsResult.rows[0];
+    const fdsLogResult = await query<any>(fdsLogQuery, [transactionId]);
+    const fdsLog = fdsLogResult.rows[0];
     
-    // 위험도 점수 맵핑 (Demo용 로직)
-    const riskScore = fdsLog ? (fdsLog.severity === 'CRITICAL' ? 95 : fdsLog.severity === 'HIGH' ? 75 : 30) : 10;
-
     const detailData: PaymentDetail = {
       transaction_id: row.transaction_id,
       employee: {
@@ -86,7 +83,7 @@ export async function GET(
         amount: row.amount,
         currency: "KRW",
         status: row.status as any,
-        approved_at: row.approved_at.toISOString()
+        approved_at: row.approved_at ? row.approved_at.toISOString() : null
       },
       receipt: {
         items: items.length > 0 ? items : [
@@ -95,7 +92,7 @@ export async function GET(
       },
       fds: {
         is_flagged: row.is_fds_flagged,
-        risk_score: riskScore
+        severity: fdsLog ? fdsLog.severity : undefined
       }
     };
 

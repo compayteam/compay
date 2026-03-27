@@ -27,23 +27,17 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     // fds_log 테이블에는 위험도 수치(risk_score)가 없으므로 severity를 기반으로 가상의 점수를 매핑합니다.
     let sql = `
       SELECT 
-        f.fds_log_id::integer,
-        f.transaction_id::integer,
+        f.fds_log_id,
+        f.transaction_id,
         json_build_object(
-          'employee_id', e.employee_id::integer,
+          'employee_id', e.employee_id,
           'name', e.name,
           'department', d.name
         ) as employee,
         m.name as merchant_name,
-        f.amount::integer,
+        f.amount,
         f.detection_type::text as detection_type,
         f.severity::text as severity,
-        CASE f.severity::text
-          WHEN 'LOW' THEN 25
-          WHEN 'MEDIUM' THEN 50
-          WHEN 'HIGH' THEN 75
-          ELSE 0
-        END::integer as risk_score,
         f.created_at::text as detected_at
       FROM fds_log f
       LEFT JOIN transaction t ON f.transaction_id = t.transaction_id
@@ -97,13 +91,25 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     queryParams.push(size, offset);
 
     // 6. 쿼리 실행
-    const result = await query<FdsLogItem>(sql, queryParams);
+    const result = await query<any>(sql, queryParams);
+
+    // DB에서 bigint로 반환된 값을 프론트엔드 숫자 타입에 맞춰 변환합니다.
+    const mappedRows: FdsLogItem[] = result.rows.map((row) => ({
+      ...row,
+      fds_log_id: Number(row.fds_log_id),
+      transaction_id: Number(row.transaction_id),
+      employee: {
+        ...row.employee,
+        employee_id: Number(row.employee.employee_id)
+      },
+      amount: Number(row.amount)
+    }));
 
     // 7. 클라이언트가 기대하는 응답 포맷으로 조합
     const response: FdsLogListResponse = {
       message: '이상 결제 로그 조회에 성공했습니다.',
       data: {
-        content: result.rows,
+        content: mappedRows,
         page: page,
         size: size,
         total_elements: totalElements,

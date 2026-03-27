@@ -109,8 +109,17 @@ export const PaymentDetailView = ({ data }: PaymentDetailViewProps): React.React
             <span>🛡️</span> FDS 위험도 분석
           </h3>
           <div className="text-center py-4">
-            <div className={`text-4xl font-black mb-2 ${data.fds.risk_score > 70 ? 'text-red-600' : data.fds.risk_score > 30 ? 'text-amber-500' : 'text-green-600'}`}>
-              {data.fds.risk_score} <span className="text-base font-medium">/ 100</span>
+            <div className={`text-4xl font-black mb-2 ${
+              data.fds.severity === 'HIGH' || data.fds.severity === 'CRITICAL' ? 'text-red-600' : 
+              data.fds.severity === 'MEDIUM' ? 'text-amber-500' : 
+              data.fds.severity === 'LOW' ? 'text-blue-600' : 
+              'text-green-600'
+            }`}>
+              {data.fds.severity === 'CRITICAL' ? '심각' : 
+               data.fds.severity === 'HIGH' ? '위험' : 
+               data.fds.severity === 'MEDIUM' ? '주의' : 
+               data.fds.severity === 'LOW' ? '경고' : 
+               '안전'}
             </div>
             <p className={`text-sm font-medium ${data.fds.is_flagged ? 'text-red-600' : 'text-green-700'}`}>
               {data.fds.is_flagged ? '이상 징후가 감지되었습니다.' : '안전한 결제로 분석되었습니다.'}
