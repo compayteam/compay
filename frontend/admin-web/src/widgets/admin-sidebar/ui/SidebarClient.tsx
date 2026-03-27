@@ -42,6 +42,12 @@ export const SidebarClient = ({
       inactiveIcon: "/admin-icon/dashboard/inactive/employeeIcon.svg",
     },
     {
+      name: "부서별 한도 관리",
+      href: "/department-policy",
+      activeIcon: "/admin-icon/dashboard/active/briefcaseIconActive.svg",
+      inactiveIcon: "/admin-icon/dashboard/inactive/briefcaseIcon.svg",
+    },
+    {
       name: "영수증 관리",
       href: "/receipts",
       activeIcon: "/admin-icon/dashboard/active/receiptActiveIcon.svg",
