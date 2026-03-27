@@ -19,7 +19,6 @@ import org.springframework.test.context.ActiveProfiles;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -48,6 +47,12 @@ class SettlementJobIntegrationTest {
     private BatchLockManager batchLockManager;
 
     @Autowired
+    private CronJobRunRepository cronJobRunRepository;
+
+    @Autowired
+    private SettlementResultRepository settlementResultRepository;
+
+    @Autowired
     private DepartmentRepository departmentRepository;
 
     @Autowired
@@ -69,6 +74,7 @@ class SettlementJobIntegrationTest {
     void setUp() {
         // DB 초기화
         jdbcTemplate.execute("DELETE FROM fds_log");
+        jdbcTemplate.execute("DELETE FROM settlement_result");
         jdbcTemplate.execute("DELETE FROM transaction");
         jdbcTemplate.execute("DELETE FROM request");
         jdbcTemplate.execute("DELETE FROM card");
@@ -120,8 +126,14 @@ class SettlementJobIntegrationTest {
         job.setIsRunning(false);
         cronJobRepository.save(job);
 
+        CronJobRun run = new CronJobRun();
+        run.setCronJob(job);
+        run.setStatus(JobRunStatus.RUNNING);
+        run.setStartedAt(LocalDateTime.now());
+        CronJobRun savedRun = cronJobRunRepository.save(run);
+
         // BatchLockManager 모킹 - DB 락 로직 우회
-        when(batchLockManager.startJob(anyString())).thenReturn(1L);
+        when(batchLockManager.startJob(anyString())).thenReturn(savedRun.getId());
         
         // S3 모킹
         when(s3Uploader.uploadFile(any(), anyString())).thenReturn("mock-path");
@@ -146,6 +158,10 @@ class SettlementJobIntegrationTest {
         List<Transaction> transactions = transactionRepository.findAll();
         assertThat(transactions).hasSize(1);
         assertThat(transactions.get(0).getStatus()).isEqualTo(TransactionStatus.SETTLED);
+
+        List<SettlementResult> results = settlementResultRepository.findAll();
+        assertThat(results).hasSize(1);
+        assertThat(results.get(0).getStatus()).isEqualTo(TransactionStatus.SETTLED);
         
         // 2단계 검증: Tasklet(Step 2, Step 3) 정상 완료 확인
         long completedSteps = jobExecution.getStepExecutions().stream()
