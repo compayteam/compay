@@ -19,9 +19,4 @@ public class SsafyFinanceConfig {
                 .defaultHeader("Content-Type", "application/json")
                 .build();
     }
-
-    @Bean
-    public RestTemplate restTemplate() {
-        return new RestTemplate();
-    }
 }

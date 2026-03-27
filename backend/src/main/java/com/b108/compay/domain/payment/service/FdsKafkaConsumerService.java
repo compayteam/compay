@@ -63,20 +63,13 @@ public class FdsKafkaConsumerService {
                 return;
             }
 
-            // 트랜잭션 및 결제 요청 내역 조회 (FDS 로그 저장을 위한 부가 정보 추출)
-            PaymentRequest paymentRequest = paymentRequestRepository.findById(requestId).orElse(null);
-            if (paymentRequest == null) {
-                log.warn("[KafkaConsumer] 결제 요청 내역을 찾을 수 없습니다.");
-                return;
-            }
-
             // FDS 판단 결과 처리
             if (prediction == 1 || "HIGH".equalsIgnoreCase(riskLevel)) {
                 log.warn("[FDS ALERT] 이상거래 감지! TxID: {}, Score: {}", txIdStr, fraudScore);
 
                 // DB fds_log 테이블에 저장
                 FdsLog fdsLog = FdsLog.builder()
-                        .transactionId(requestId)
+                        .requestId(requestId)
                         .employeeId(paymentRequest.getEmployeeId())
                         .detectionType(FdsDetectionType.AMOUNT_ANOMALY) // AI 모델 탐지이므로 기본값 지정
                         .severity(FdsSeverity.HIGH)
