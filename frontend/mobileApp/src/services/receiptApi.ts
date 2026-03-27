@@ -35,12 +35,20 @@ export async function getPresignedUrlForUpload(
 export async function saveReceiptToDb(
   requestId: string,
   imageUrl: string,
+  ocrData: OcrResult
 ): Promise<string> {
   const response = await axiosInstance.post<{ data: string }>(
     '/receipts',
-    { request_id: requestId, image_url: imageUrl },
+    {
+      requestId: requestId,
+      imageUrl: imageUrl,
+      storeName: ocrData.store_name,
+      receiptTotalAmount: ocrData.receipt_total_amount,
+      receiptDate: ocrData.receipt_date,
+      ocrRawDataJson: JSON.stringify(ocrData)
+    }
   );
-  return response.data.data; // receiptId 반환
+  return response.data.data;
 }
 
 /**
@@ -71,9 +79,9 @@ export type OcrResult = {
  */
 export async function extractReceiptOcr(imageUrl: string): Promise<OcrResult> {
   const response = await axiosInstance.post<{ data: OcrResult }>(
-    '/receipts/ocr',
-    { image_url: imageUrl },
-    { timeout: 60000 }, // OCR 전용 60초 timeout
+    '/receipts/extract',
+    { imageUrl: imageUrl },
+    { timeout: 60000 }
   );
   return response.data.data;
 }

@@ -16,6 +16,7 @@ import {
   uploadImageToS3,
   saveReceiptToDb,
   getPresignedUrlForDownload,
+  extractReceiptOcr,
 } from '../services/receiptApi';
 import { CloseIcon } from '../assets/icons';
 import { getPaymentDetail, PaymentDetailResponse } from '../services/paymentApi';
@@ -88,8 +89,10 @@ export default function PaymentDetailModal({
       // 2. S3에 직접 업로드
       await uploadImageToS3(presigned_url, uri, mimeType);
 
+      const ocrResult = await extractReceiptOcr(image_url);
+
       // 3. 백엔드 DB에 영수증 정보 저장
-      await saveReceiptToDb(requestId, image_url);
+      await saveReceiptToDb(requestId, image_url, ocrResult);
 
       Alert.alert('성공', '영수증이 등록되었습니다.', [{ text: '확인' }]);
 
@@ -135,13 +138,13 @@ export default function PaymentDetailModal({
   const approvedAtStr =
     detailData?.payments?.[0]?.approved_at
       ? new Date(detailData.payments[0].approved_at).toLocaleString('ko-KR', {
-          year: 'numeric',
-          month: '2-digit',
-          day: '2-digit',
-          hour: '2-digit',
-          minute: '2-digit',
-          hour12: false,
-        })
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+      })
       : '-';
 
   return (
@@ -266,14 +269,14 @@ export default function PaymentDetailModal({
                 <View style={styles.receiptActionBox}>
                   {receiptImageUrl ? (
                     <View style={styles.receiptImageBox}>
-                       <Image source={{ uri: receiptImageUrl }} style={styles.receiptImage} resizeMode="contain" />
-                       <TouchableOpacity style={[styles.actionBtn, styles.closeReceiptBtn]} onPress={() => setReceiptImageUrl(null)}>
-                         <Text style={[styles.actionBtnText, styles.closeReceiptBtnText]}>영수증 닫기</Text>
-                       </TouchableOpacity>
+                      <Image source={{ uri: receiptImageUrl }} style={styles.receiptImage} resizeMode="contain" />
+                      <TouchableOpacity style={[styles.actionBtn, styles.closeReceiptBtn]} onPress={() => setReceiptImageUrl(null)}>
+                        <Text style={[styles.actionBtnText, styles.closeReceiptBtnText]}>영수증 닫기</Text>
+                      </TouchableOpacity>
                     </View>
                   ) : (
                     <TouchableOpacity style={styles.actionBtn} onPress={handleViewReceipt}>
-                       <Text style={styles.actionBtnText}>영수증 보기</Text>
+                      <Text style={styles.actionBtnText}>영수증 보기</Text>
                     </TouchableOpacity>
                   )}
                 </View>
