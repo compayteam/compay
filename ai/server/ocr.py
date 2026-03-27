@@ -182,6 +182,8 @@ def build_prompt() -> str:
 
         Ensure the access_date is formatted as YYYY-MM-DD HH:MM:SS.
 
+        Compress all consecutive line breaks (\n) and redundant whitespaces into a single space. Do not output repetitive empty lines under any circumstances.
+
         [JSON Schema]
 
         merchant_name: Name of the store or business.
