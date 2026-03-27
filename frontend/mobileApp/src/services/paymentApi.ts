@@ -115,3 +115,59 @@ export async function getPaymentDetail(
   );
   return response.data.data;
 }
+
+// ─────────────────────────────────────────────────
+// 추가 인증 대기 결제 조회
+// GET /api/v2/payments/pending-auth
+// ─────────────────────────────────────────────────
+
+export type PendingAuthResponse = {
+  requestId: string;
+  merchantName: string;
+  amount: number;
+} | null;
+
+export async function getPendingAuthPayment(
+  employeeId: number = 1, // [TODO: JWT 구현 후 제거]
+): Promise<PendingAuthResponse> {
+  const response = await axiosInstance.get<{ data: PendingAuthResponse }>(
+    '/payments/fds/pending',
+    { params: { employeeId } },
+  );
+  return response.data.data;
+}
+
+// ─────────────────────────────────────────────────
+// 결제 승인 (FDS 추가 인증 후)
+// POST /api/v2/payments/approve
+// ─────────────────────────────────────────────────
+
+export async function approvePayment(
+  requestId: string,
+  employeeId: number = 1, // [TODO: JWT 구현 후 제거]
+): Promise<void> {
+  await axiosInstance.post(
+    `/payments/approve?employeeId=${employeeId}`,
+    {
+      requestId,
+      approvalType: 'FDS',
+    },
+  );
+}
+
+// ─────────────────────────────────────────────────
+// 결제 거절 (추가 인증 실패 또는 명시적 취소)
+// POST /api/v2/payments/reject
+// ─────────────────────────────────────────────────
+
+export async function rejectPayment(
+  requestId: string,
+  employeeId: number = 1, // [TODO: JWT 구현 후 제거]
+): Promise<void> {
+  await axiosInstance.post(
+    `/payments/reject?employeeId=${employeeId}`,
+    {
+      requestId,
+    },
+  );
+}

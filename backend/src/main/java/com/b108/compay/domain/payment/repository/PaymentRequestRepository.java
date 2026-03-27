@@ -1,6 +1,7 @@
 package com.b108.compay.domain.payment.repository;
 
 import com.b108.compay.domain.payment.entity.PaymentRequest;
+import com.b108.compay.domain.payment.entity.RequestStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -9,9 +10,12 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.OffsetDateTime;
+import java.util.Optional;
 
 @Repository
 public interface PaymentRequestRepository extends JpaRepository<PaymentRequest, Long> {
+
+    Optional<PaymentRequest> findTopByEmployeeIdAndStatusAndIsFdsFlaggedOrderByIdDesc(Long employeeId, RequestStatus status, Boolean isFdsFlagged);
 
     @Query(value = """
             WITH RequestAgg AS (                                                                  -- 1단계: Request 기준으로 Transaction 데이터를 미리 집계

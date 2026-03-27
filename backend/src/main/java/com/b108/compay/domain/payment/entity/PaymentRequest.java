@@ -60,7 +60,12 @@ public class PaymentRequest implements Persistable<Long> {
     }
 
     public void cancel() {
-        this.status = RequestStatus.CANCELLED;
+        this.status = RequestStatus.CANCELED;
+    }
+
+    public void block() {
+        this.status = RequestStatus.CANCELED;
+        this.isFdsFlagged = true;
     }
 
     public void complete() {

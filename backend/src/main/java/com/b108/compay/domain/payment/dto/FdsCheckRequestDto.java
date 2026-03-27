@@ -23,7 +23,7 @@ public class FdsCheckRequestDto {
         private Long merchantId;
         private Long amount;
         private String currency;
-        private Integer mccId;
+        private Long mccId;
         private String paymentMethod;
         private String terminalId;
         private String approvedAt;

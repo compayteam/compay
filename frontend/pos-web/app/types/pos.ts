@@ -25,7 +25,7 @@ export type PaymentRequest = {
   qrId: string;
   merchantId: number;
   amount: number;
-  mccCode: string;
+  mccId: number;
 };
 
 export type PaymentResponse = {

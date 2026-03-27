@@ -24,8 +24,9 @@ public class FdsLog implements Persistable<Long> {
     @Column(name = "fds_log_id")
     private Long id;
 
-    @Column(name = "transaction_id", nullable = false)
-    private Long transactionId;
+    @Column(name = "request_id", nullable = false)
+    private Long requestId;
+
 
     @Column(name = "employee_id", nullable = false)
     private Long employeeId;
@@ -57,8 +58,8 @@ public class FdsLog implements Persistable<Long> {
     private LocalDateTime createdAt;
 
     @Builder
-    public FdsLog(Long transactionId, Long employeeId, FdsDetectionType detectionType, FdsSeverity severity, String description, Long amount, BigDecimal latitude, BigDecimal longitude) {
-        this.transactionId = transactionId;
+    public FdsLog(Long requestId, Long employeeId, FdsDetectionType detectionType, FdsSeverity severity, String description, Long amount, BigDecimal latitude, BigDecimal longitude) {
+        this.requestId = requestId;
         this.employeeId = employeeId;
         this.detectionType = detectionType;
         this.severity = severity != null ? severity : FdsSeverity.LOW;

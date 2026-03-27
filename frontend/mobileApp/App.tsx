@@ -6,6 +6,7 @@ import {
   StyleSheet,
   useWindowDimensions,
   View,
+  Alert,
 } from 'react-native';
 import {
   SafeAreaProvider,
@@ -23,7 +24,7 @@ import FirstLoginFlowScreen from './src/screens/FirstLoginFlowScreen';
 import CardRegistrationScreen from './src/screens/CardRegistrationScreen';
 import { store } from './src/store';
 import { useAppSelector } from './src/store/hooks';
-import { getPaymentHistory, TransactionItem } from './src/services/paymentApi';
+import { getPaymentHistory, TransactionItem, getPendingAuthPayment, approvePayment, rejectPayment } from './src/services/paymentApi';
 import { cardRegistered } from './src/store/slices/authSlice';
 import MyPageScreen from './src/screens/MyPageScreen';
 
@@ -63,6 +64,8 @@ function RootNavigator() {
 function AppContent() {
   const safeAreaInsets = useSafeAreaInsets();
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
+  const { isAuthenticated, employeeId: storedEmployeeId } = useAppSelector(state => state.auth);
+  const employeeId = Number(storedEmployeeId) || 1;
   const [currentScreen, setCurrentScreen] = React.useState<AppScreen>('home');
   const [targetScreen, setTargetScreen] = React.useState<AppScreen>('home');
   const [hasUnreadNotification, setHasUnreadNotification] =
@@ -81,12 +84,10 @@ function AppContent() {
   // 결제 내역 화면 전환용 독립 Animated.Value (0=숨김, 1=표시)
   const payHistoryValue = React.useRef(new Animated.Value(0)).current;
 
-  // [TODO: JWT 구현 후] employeeId를 토큰에서 추출
-  const EMPLOYEE_ID = 1;
   // 앱 로드 시 결제 내역 pre-fetch (홈 미리보기 + 전체보기 즉시 표시용)
   const [prefetchedTransactions, setPrefetchedTransactions] = React.useState<TransactionItem[]>([]);
   React.useEffect(() => {
-    getPaymentHistory({ employeeId: EMPLOYEE_ID, page: 0, size: 50 })
+    getPaymentHistory({ employeeId, page: 0, size: 50 })
       .then(res => setPrefetchedTransactions(res.content))
       .catch(() => { }); // 홈 화면에 영향 없도록 에러 무시
   }, []);
@@ -191,14 +192,19 @@ function AppContent() {
     setIsSecondFactorVisible(false);
   }, []);
 
-  const handleSecondFactorSuccess = React.useCallback((token: string) => {
-    setPaymentAuthToken(token);
+  const handleSecondFactorSuccess = React.useCallback(async (token: string) => {
     setIsSecondFactorVisible(false);
-    // 패널이 내려가는 애니메이션(약 180ms) 이후 QR 전환 시작
+
+    // [기본 분기] 패널이 내려가는 애니메이션(약 180ms) 이후 QR 전환 시작
+    setPaymentAuthToken(token);
     setTimeout(() => {
       animateToScreen('qr');
     }, 190);
-  }, [animateToScreen]);
+  }, [animateToScreen, employeeId]);
+
+  const handleFdsLimitExceeded = React.useCallback(async () => {
+    setIsSecondFactorVisible(false);
+  }, []);
 
   const orbitPivotY = screenHeight * 0.44;
 
@@ -525,6 +531,7 @@ function AppContent() {
         visible={isSecondFactorVisible}
         onClose={closeSecondFactor}
         onSuccess={handleSecondFactorSuccess}
+        onLimitExceeded={handleFdsLimitExceeded}
       />
 
       {/* 결제 내역 화면: 데이터 프리페치되므로 애니 없이 즉시 표시 */}
@@ -533,7 +540,7 @@ function AppContent() {
           style={styles.fullScreenOverlay}
         >
           <PaymentHistoryScreen
-            employeeId={EMPLOYEE_ID} // [TODO: JWT 구현 후 제거]
+            employeeId={employeeId} // [TODO: JWT 구현 후 제거]
             prefetchedData={prefetchedTransactions}
             onPressHome={() => animateToScreen('home')}
             onPressScan={() => {

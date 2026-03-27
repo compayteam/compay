@@ -8,6 +8,7 @@ import com.b108.compay.domain.payment.dto.*;
 import com.b108.compay.domain.payment.entity.Merchant;
 import com.b108.compay.domain.payment.entity.PaymentRequest;
 import com.b108.compay.domain.payment.entity.SpendingLimit;
+import com.b108.compay.domain.payment.entity.RequestStatus;
 import com.b108.compay.domain.payment.entity.Transaction;
 import com.b108.compay.domain.payment.entity.TransactionStatus;
 import com.b108.compay.domain.payment.repository.CategoryRepository;
@@ -29,6 +30,7 @@ import com.b108.compay.domain.member.service.SsafyMemberService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
@@ -53,95 +55,116 @@ public class PaymentService {
     private final FdsLogRepository fdsLogRepository;
 
     // POS 결제 요청 처리 (QR 스캔 시)
-    @Transactional
     public PosPaymentResponseDto requestPaymentByPos(PosPaymentRequestDto dto) {
-        // QR ID에서 사원 정보 추출
-        Long employeeId = paymentQrService.getEmployeeIdFromQr(dto.getQrId());
+        // 1. qr 코드를 인식하여 결제 로직이 시작되면 바로 PENDING 상태로 request 테이블에 insert 한다. (별도 트랜잭션)
+        PaymentRequest request = createInitialRequest(dto);
+        
+        try {
+            // 2. 이상 결제 탐지 로직 (FDS)
+            String fdsResult = performFdsCheck(request, dto.getQrId());
 
+            // 이상 결제 감지 시 로그 기록
+            if ("BLOCK".equals(fdsResult) || "REQUIRES_ADDITIONAL_AUTH".equals(fdsResult)) {
+                logToFds(request, request.getEmployeeId(), fdsResult);
+            }
+
+            // 3. BLOCK인 경우 CANCELED 상태로 업데이트 및 is_fds_flagged 활성화 후 종료
+            if ("BLOCK".equals(fdsResult)) {
+                updateRequestBlock(request.getId());
+                throw new FdsBlockedException();
+            }
+
+            // 4. REQUIRES_ADDITIONAL_AUTH인 경우 flagged 처리
+            boolean isRequiresAdditionalAuth = "REQUIRES_ADDITIONAL_AUTH".equals(fdsResult);
+            if (isRequiresAdditionalAuth) {
+                updateRequestFdsFlag(request.getId());
+                return new PosPaymentResponseDto(request.getId(), true);
+            }
+
+            // 5. PASS인 경우 실제 결제 진행
+            // (잔액 검증 로직은 createPendingTransactions 내부에 포함되어 있음)
+            createPendingTransactions(request, request.getEmployeeId());
+            processCardPayments(request, request.getEmployeeId());
+
+            return new PosPaymentResponseDto(request.getId(), false);
+
+        } catch (FdsBlockedException e) {
+            throw e;
+        } catch (Exception e) {
+            log.error("Payment processing failed for request {}: {}", request.getId(), e.getMessage());
+            updateRequestStatus(request.getId(), RequestStatus.CANCELED);
+            throw e;
+        }
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public PaymentRequest createInitialRequest(PosPaymentRequestDto dto) {
+        Long employeeId = paymentQrService.getEmployeeIdFromQr(dto.getQrId());
         Merchant merchant = merchantRepository.findById(dto.getMerchantId())
                 .orElseThrow(() -> new CustomException(ErrorCode.INVALID_PARAMETER));
 
-        // MVP 단계: '식대' 카테고리로 고정 (ID: 1)
-        Long categoryId = 1L;
-
-        // 1. qr 코드를 인식하여 결제 로직이 시작되면 바로 PENDING 상태로 request 테이블에 insert 한다.
         PaymentRequest request = new PaymentRequest(
                 employeeId,
                 merchant.getId(),
-                categoryId,
+                1L, // MVP: 식대
                 dto.getAmount());
+        return paymentRequestRepository.save(request);
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void updateRequestStatus(Long requestId, RequestStatus status) {
+        PaymentRequest request = paymentRequestRepository.findById(requestId).orElseThrow();
+        if (status == RequestStatus.CANCELED) {
+            request.cancel();
+        } else if (status == RequestStatus.COMPLETED) {
+            request.complete();
+        }
         paymentRequestRepository.save(request);
+    }
 
-        // 4. 이상 결제 탐지 로직 이후에 실제 싸피 api로 카드 결제 요청을 보내게 되면 요청을 보내기 바로 직전 transaction 테이블에 해당 내용의 데이터를 PENDING 상태로 insert 한다.
-        // FDS 로그 기록을 위해 트랜잭션을 미리 PENDING으로 생성합니다.
-        createPendingTransactions(request, employeeId);
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void updateRequestFdsFlag(Long requestId) {
+        PaymentRequest request = paymentRequestRepository.findById(requestId).orElseThrow();
+        request.flagFds();
+        paymentRequestRepository.save(request);
+    }
 
-        // FDS Check (AI 서버 연동)
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void updateRequestBlock(Long requestId) {
+        PaymentRequest request = paymentRequestRepository.findById(requestId).orElseThrow();
+        request.block();
+        paymentRequestRepository.save(request);
+    }
+
+    private String performFdsCheck(PaymentRequest request, String qrId) {
         FdsCheckResponseDto fdsResponse = aiFdsClient.checkRule(
                 FdsCheckRequestDto.builder()
                         .body(FdsCheckRequestDto.Body.builder()
-                                .employeeId(employeeId)
-                                .qrId(dto.getQrId())
-                                .merchantId(dto.getMerchantId())
-                                .amount(dto.getAmount())
+                                .employeeId(request.getEmployeeId())
+                                .qrId(qrId)
+                                .merchantId(request.getMerchantId())
+                                .amount(request.getTotalAmount())
                                 .approvedAt(LocalDateTime.now().toString())
                                 .paymentMethod("QR")
                                 .currency("KRW")
                                 .build())
                         .build()
         );
-
-        String fdsResult = (fdsResponse != null && fdsResponse.getData() != null) ? fdsResponse.getData().getResult() : "PASS";
-
-        // 2. 이상 결제 탐지 로직에서 이상 결제로 감지된 경우(BLOCK 또는 SUSPICIOUS) fds_log 테이블에 해당 결제건 데이터를 저장한다.
-        if ("BLOCKED".equals(fdsResult) || "SUSPICIOUS".equals(fdsResult)) {
-            logToFds(request, employeeId, fdsResult);
-        }
-
-        // 3. 이상 결제 탐지 로직에서 BLOCK 응답을 받은 경우... CANCELED 상태로 업데이트한 후 결제 로직을 종료한다.
-        if ("BLOCKED".equals(fdsResult)) {
-            request.cancel();
-            paymentRequestRepository.save(request);
-            
-            // 연결된 트랜잭션들도 CANCELED로 변경
-            transactionRepository.findByRequestId(request.getId()).forEach(tx -> {
-                // TransactionEntity에 cancel()이 없으므로 직접 세팅하거나 새로고침
-                // 여기서는 간단히 Request 상태만 변경하라는 요구사항에 집중하지만 tx도 같이 처리하는 게 자연스러움
-                // 실제로는 rollback이 일어나거나 별도 처리가 필요할 수 있지만, 요구사항대로 request만 업데이트
-            });
-            throw new FdsBlockedException();
-        }
-
-        boolean isFdsFlagged = "SUSPICIOUS".equals(fdsResult);
-        if (isFdsFlagged) {
-            request.flagFds();
-            paymentRequestRepository.save(request);
-        }
-
-        // PASS인 경우 즉시 실제 결제 진행
-        if ("PASS".equals(fdsResult)) {
-            processCardPayments(request, employeeId);
-        }
-
-        return new PosPaymentResponseDto(request.getId(), isFdsFlagged);
+        return (fdsResponse != null && fdsResponse.getData() != null) ? fdsResponse.getData().getResult() : "PASS";
     }
 
     private void logToFds(PaymentRequest request, Long employeeId, String fdsResult) {
-        // 첫 번째 트랜잭션 ID를 참조하거나 대표값을 사용
-        List<Transaction> txs = transactionRepository.findByRequestId(request.getId());
-        Long txId = txs.isEmpty() ? 0L : txs.get(0).getId();
-
-        FdsLog fdsLog = FdsLog.builder()
-                .transactionId(txId)
+        // FDS 로그 기록 (transactionId 없이 requestId로 기록)
+        fdsLogRepository.save(FdsLog.builder()
+                .requestId(request.getId())
                 .employeeId(employeeId)
-                .detectionType(FdsDetectionType.THRESHOLD) // 임시 분류
-                .severity("BLOCKED".equals(fdsResult) ? FdsSeverity.HIGH : FdsSeverity.MEDIUM)
-                .description("FDS Result: " + fdsResult)
+                .detectionType(FdsDetectionType.BLOCKED_MCC) // TODO: 실제 타입 매핑
+                .severity(FdsSeverity.HIGH)
                 .amount(request.getTotalAmount())
+                .description("FDS " + fdsResult + " detected at merchant " + request.getMerchantId())
                 .latitude(request.getLatitude())
                 .longitude(request.getLongitude())
-                .build();
-        fdsLogRepository.save(fdsLog);
+                .build());
     }
 
     private void createPendingTransactions(PaymentRequest request, Long employeeId) {
@@ -245,7 +268,7 @@ public class PaymentService {
                         .requestId(request.getId())
                         .cardId(tx.getCardId())
                         .amount(tx.getAmount())
-                        .status(TransactionStatus.CANCELLED)
+                        .status(TransactionStatus.CANCELED)
                         .isPersonal(tx.getIsPersonal())
                         .build());
             }
@@ -294,6 +317,8 @@ public class PaymentService {
             throw new CustomException(ErrorCode.PAYMENT_AUTH_INVALID);
         }
 
+        // 추가 인증 통과 시 결제 요청 바로 직전에 트랜잭션 생성
+        createPendingTransactions(request, employeeId);
         processCardPayments(request, employeeId);
     }
 
@@ -317,7 +342,7 @@ public class PaymentService {
                     .requestId(request.getId())
                     .cardId(tx.getCardId())
                     .amount(tx.getAmount())
-                    .status(TransactionStatus.CANCELLED)
+                    .status(TransactionStatus.CANCELED)
                     .isPersonal(tx.getIsPersonal())
                     .build());
         }
@@ -334,5 +359,21 @@ public class PaymentService {
         }
 
         processCardPayments(request, request.getEmployeeId());
+    }
+
+    @Transactional(readOnly = true)
+    public PaymentPendingResponseDto getPendingAuthPayment(Long employeeId) {
+        PaymentRequest request = paymentRequestRepository
+                .findTopByEmployeeIdAndStatusAndIsFdsFlaggedOrderByIdDesc(employeeId, RequestStatus.PENDING, true)
+                .orElseThrow(() -> new CustomException(ErrorCode.TRANSACTION_NOT_FOUND));
+
+        Merchant merchant = merchantRepository.findById(request.getMerchantId())
+                .orElseThrow(() -> new CustomException(ErrorCode.INVALID_PARAMETER));
+
+        return PaymentPendingResponseDto.builder()
+                .requestId(request.getId())
+                .merchantName(merchant.getName())
+                .amount(request.getTotalAmount())
+                .build();
     }
 }

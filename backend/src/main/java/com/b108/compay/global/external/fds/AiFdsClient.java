@@ -43,13 +43,13 @@ public class AiFdsClient {
             BigDecimal curLat = (merchant != null) ? merchant.getLatitude() : null;
             BigDecimal curLon = (merchant != null) ? merchant.getLongitude() : null;
             
-            // DB의 mcc_id 컬럼에 실제 코드(예: CG-...)가 들어있으므로 이를 그대로 사용
-            String mccCode = (merchant != null) ? merchant.getMccId() : null;
-
+            // DB의 merchant_id를 FDS용 업종 ID(MCC)로 사용
+            Long mccId = (merchant != null) ? merchant.getId() : null;
+            
             // 3. 룰 엔진 평가
             RuleResult ruleResult = paymentRuleEngine.evaluateAtRequest(
                     body.getAmount(),
-                    mccCode,
+                    mccId,
                     body.getTerminalId(),
                     prevLat, prevLon, prevApprovedAt,
                     curLat, curLon
@@ -75,10 +75,10 @@ public class AiFdsClient {
         String action = "ALLOW";
 
         if (ruleResult == RuleResult.BLOCK) {
-            result = "BLOCKED";
+            result = "BLOCK";
             action = "BLOCK";
         } else if (ruleResult == RuleResult.REQUIRES_ADDITIONAL_AUTH) {
-            result = "SUSPICIOUS";
+            result = "REQUIRES_ADDITIONAL_AUTH";
             action = "REQUIRES_ADDITIONAL_AUTH";
         }
 

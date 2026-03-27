@@ -23,6 +23,10 @@ type QrSecondFactorPanelProps = {
   visible: boolean;
   onClose: () => void;
   onSuccess: (token: string) => void;
+  /** FDS 추가 인증 목적 여부 (패널 문구 변경용) */
+  isFdsAuth?: boolean;
+  /** 인증 시도 횟수 초과 시 콜백 */
+  onLimitExceeded?: () => void;
 };
 
 const PIN_LENGTH = 6;
@@ -50,6 +54,8 @@ export default function QrSecondFactorPanel({
   visible,
   onClose,
   onSuccess,
+  isFdsAuth = false,
+  onLimitExceeded,
 }: QrSecondFactorPanelProps) {
   const panelAnim = React.useRef(new Animated.Value(0)).current;
   const pinShakeAnim = React.useRef(new Animated.Value(0)).current;
@@ -60,6 +66,8 @@ export default function QrSecondFactorPanel({
   const [keypadResetTrigger, setKeypadResetTrigger] = React.useState(0);
   const [keysExist, setKeysExist] = React.useState(false);
   const [isBioAvailable, setIsBioAvailable] = React.useState(false);
+  const [attempts, setAttempts] = React.useState(0);
+  const MAX_ATTEMPTS = 3;
 
   const rippleAnim = React.useRef(new Animated.Value(0)).current;
   const rippleAnim2 = React.useRef(new Animated.Value(0)).current;
@@ -90,6 +98,7 @@ export default function QrSecondFactorPanel({
       setPin('');
       setError('');
       setIsBioLoading(false);
+      setAttempts(0);
       setKeypadResetTrigger(prev => prev + 1);
     }
   }, [panelAnim, visible, isBiometricEnabled]);
@@ -185,13 +194,23 @@ export default function QrSecondFactorPanel({
           }),
         ]).start();
 
-        const errorMsg = error.response?.data?.message || 'PIN 번호가 올바르지 않습니다. 다시 입력해 주세요.';
+        const nextAttempts = attempts + 1;
+        setAttempts(nextAttempts);
+
+        if (nextAttempts >= MAX_ATTEMPTS) {
+          Alert.alert('인증 실패', '인증 시도 횟수(3회)를 초과하여 결제가 자동 취소되었습니다.', [
+            { text: '확인', onPress: () => onLimitExceeded?.() }
+          ]);
+          return;
+        }
+
+        const errorMsg = error.response?.data?.message || `인증 정보가 올바르지 않습니다. (${nextAttempts}/${MAX_ATTEMPTS})`;
         setError(errorMsg);
         setPin('');
         setKeypadResetTrigger(prev => prev + 1);
       }
     },
-    [onSuccess, pinShakeAnim, employeeId],
+    [onSuccess, pinShakeAnim, employeeId, attempts, onLimitExceeded],
   );
 
   const handlePinPress = React.useCallback(
@@ -295,9 +314,18 @@ export default function QrSecondFactorPanel({
         errorMsg = error.response.data.message;
       }
 
-      setError(errorMsg);
+      const nextAttempts = attempts + 1;
+      setAttempts(nextAttempts);
+
+      if (nextAttempts >= MAX_ATTEMPTS) {
+        Alert.alert('인증 실패', '인증 시도 횟수(3회)를 초과하여 결제가 자동 취소되었습니다.', [
+          { text: '확인', onPress: () => onLimitExceeded?.() }
+        ]);
+        return;
+      }
+
     }
-  }, [onSuccess, employeeId, isBioAvailable, keysExist, handleBioRegister]);
+  }, [onSuccess, employeeId, isBioAvailable, keysExist, handleBioRegister, attempts, onLimitExceeded]);
 
   // 탭 클릭 시 자동 실행 제거 (사용자가 직접 아이콘을 누를 때만 실행되도록 변경)
   /*
@@ -349,7 +377,11 @@ export default function QrSecondFactorPanel({
 
         {method === 'pin' ? (
           <View style={styles.pinSection}>
-            <Text style={styles.pinHint}>결제 비밀번호를 입력해 주세요.</Text>
+            <Text style={styles.pinHint}>
+              {isFdsAuth
+                ? '이상 거래가 감지되었습니다.\n결제를 승인하려면 비밀번호를 입력해 주세요.'
+                : '결제 비밀번호를 입력해 주세요.'}
+            </Text>
 
             <View style={styles.pinDotsRow}>
               {Array.from({ length: PIN_LENGTH }).map((_, idx) => (
@@ -465,7 +497,9 @@ export default function QrSecondFactorPanel({
               onPress={() => setMethod('pin')}
               style={styles.fallbackButton}
             >
-              <Text style={styles.fallbackButtonText}>PIN 번호로 발급</Text>
+              <Text style={styles.fallbackButtonText}>
+                {isFdsAuth ? 'PIN 번호로 승인' : 'PIN 번호로 발급'}
+              </Text>
             </TouchableOpacity>
 
             {error ? <Text style={styles.errorText}>{error}</Text> : null}

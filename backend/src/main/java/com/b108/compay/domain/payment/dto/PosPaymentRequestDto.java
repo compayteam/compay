@@ -17,6 +17,6 @@ public class PosPaymentRequestDto {
     @NotNull(message = "결제 금액은 필수입니다.")
     private Long amount;
 
-    @NotBlank(message = "업종 코드(MCC)는 필수입니다.")
-    private String mccCode;
+    @NotNull(message = "업종 ID(MCC)는 필수입니다.")
+    private Long mccId;
 }
