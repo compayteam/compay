@@ -13,6 +13,8 @@ import com.b108.compay.global.exception.ErrorCode;
 import com.b108.compay.global.exception.FdsBlockedException;
 import com.b108.compay.global.external.fds.AiFdsClient;
 import com.b108.compay.global.external.ssafy.SsafyFintechClient;
+import com.b108.compay.domain.member.service.SsafyCardService;
+import com.b108.compay.domain.member.service.SsafyMemberService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -45,6 +47,8 @@ public class PaymentService {
     private final EmployeeRepository employeeRepository;
     private final AiFdsClient aiFdsClient;
     private final SsafyFintechClient ssafyFintechClient;
+    private final SsafyMemberService ssafyMemberService;
+    private final SsafyCardService ssafyCardService;
     private final PaymentRuleEngine paymentRuleEngine;
 
     // POS 결제 요청 처리 (QR 스캔 시)
