@@ -72,8 +72,8 @@ export const SidebarClient = ({
 
   return (
     <aside
-      className={`fixed left-0 top-0 h-screen bg-white border-r border-gray-100 flex flex-col transition-all duration-300 z-50 ${
-        isExpanded ? "w-64" : "w-20"
+      className={`fixed left-0 top-0 h-screen bg-white border-r border-gray-100 flex flex-col transition-transform md:transition-all duration-300 z-50 ${
+        isExpanded ? "w-64 max-md:w-64 translate-x-0" : "w-20 max-md:-translate-x-full md:translate-x-0"
       }`}
     >
       <div
