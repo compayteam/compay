@@ -4,7 +4,7 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'card_status') THEN CREATE TYPE card_status AS ENUM ('ACTIVE', 'SUSPENDED', 'TERMINATED'); END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'recipient_type') THEN CREATE TYPE recipient_type AS ENUM ('ADMIN', 'EMPLOYEE'); END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'notification_type') THEN CREATE TYPE notification_type AS ENUM ('PAYMENT_APPROVED', 'PAYMENT_REJECTED', 'FDS_ALERT', 'LIMIT_WARNING', 'SYSTEM'); END IF;
-    IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'transaction_status') THEN CREATE TYPE transaction_status AS ENUM ('PENDING', 'APPROVED', 'CONFIRMED', 'SETTLED', 'SETTLED_VIOLATION', 'REJECTED', 'CANCELED', 'COMPLETED'); END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'transaction_status') THEN CREATE TYPE transaction_status AS ENUM ('PENDING', 'APPROVED', 'CONFIRMED', 'SETTLED', 'SETTLED_VIOLATION', 'REJECTED', 'CANCELED', 'COMPLETED', 'CANCEL_PENDING', 'CANCELLED'); END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'ocr_status') THEN CREATE TYPE ocr_status AS ENUM ('PENDING', 'SUCCESS', 'FAILED'); END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'employee_status') THEN CREATE TYPE employee_status AS ENUM ('ACTIVE', 'INACTIVE'); END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'fds_detection_type') THEN CREATE TYPE fds_detection_type AS ENUM ('BLOCKED_MCC', 'AMOUNT_ANOMALY', 'THRESHOLD'); END IF;
@@ -13,6 +13,9 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'request_status') THEN CREATE TYPE request_status AS ENUM ('PENDING', 'COMPLETED', 'PARTIAL_CANCELLED', 'CANCELLED'); END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'job_run_status') THEN CREATE TYPE job_run_status AS ENUM ('RUNNING', 'SUCCESS', 'FAILED'); END IF;
 END $$;
+
+-- 운영 DB에서 기존 ENUM에 값을 추가할 때 사용 (최초 배포 시 한 번만 실행)
+-- ALTER TYPE transaction_status ADD VALUE IF NOT EXISTS 'CANCEL_PENDING';
 
 -- 2. ENUM 타입용 암시적 형변환 (JPA String 매핑 지원)
 -- PostgreSQL의 커스텀 ENUM은 VARCHAR/TEXT에서 자동으로 캐스팅되지 않으므로, 
@@ -146,7 +149,17 @@ CREATE TABLE IF NOT EXISTS transaction (
     status transaction_status NOT NULL DEFAULT 'PENDING',
     approved_at TIMESTAMP NOT NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    is_personal BOOLEAN NOT NULL DEFAULT FALSE
+    is_personal BOOLEAN NOT NULL DEFAULT FALSE,
+    transaction_unique_no BIGINT
+);
+
+CREATE TABLE IF NOT EXISTS payment_outbox (
+    id BIGSERIAL PRIMARY KEY,
+    transaction_id BIGINT NOT NULL,
+    topic VARCHAR(100) NOT NULL,
+    payload TEXT NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'INIT',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE IF NOT EXISTS receipt (
