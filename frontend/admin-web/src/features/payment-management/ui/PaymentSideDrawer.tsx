@@ -159,7 +159,13 @@ export const PaymentSideDrawer = (): React.ReactNode => {
                   </div>
                   <div className={`p-4 rounded-xl border ${data.fds.is_flagged ? 'border-red-100 bg-red-50' : 'border-green-100 bg-green-50'}`}>
                     <p className="text-xs font-medium text-gray-400 mb-1">FDS 위험도</p>
-                    <p className={`font-black ${data.fds.is_flagged ? 'text-red-600' : 'text-green-600'}`}>{data.fds.risk_score}/100</p>
+                    <p className={`font-black ${data.fds.is_flagged ? 'text-red-600' : 'text-green-600'}`}>
+                      {data.fds.severity === 'CRITICAL' ? '심각 (CRITICAL)' : 
+                       data.fds.severity === 'HIGH' ? '위험 (HIGH)' : 
+                       data.fds.severity === 'MEDIUM' ? '주의 (MEDIUM)' : 
+                       data.fds.severity === 'LOW' ? '경고 (LOW)' : 
+                       '안전 (SAFE)'}
+                    </p>
                   </div>
                 </section>
               </div>

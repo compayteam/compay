@@ -29,7 +29,6 @@ export interface FdsLogItem {
   amount: number;
   detection_type: FdsDetectionType;
   severity: FdsSeverity;
-  risk_score: number;
   detected_at: string;
 }
 

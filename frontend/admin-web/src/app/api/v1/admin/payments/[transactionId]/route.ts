@@ -130,8 +130,6 @@ export async function GET(
 
     const fdsResult = await query<FdsLogRow>(fdsSql, [transactionId]);
     const fdsLog = fdsResult.rows[0];
-    const riskScore = fdsLog ? (fdsLog.severity === 'CRITICAL' ? 95 : fdsLog.severity === 'HIGH' ? 75 : 30) : 10;
-
     const detailData: PaymentDetail = {
       transaction_id: row.transaction_id,
       employee: {
@@ -155,7 +153,7 @@ export async function GET(
       },
       fds: {
         is_flagged: Boolean(row.is_fds_flagged),
-        risk_score: riskScore,
+        severity: (fdsLog?.severity as PaymentDetail['fds']['severity']) ?? undefined
       },
     };
 

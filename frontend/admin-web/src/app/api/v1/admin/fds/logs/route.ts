@@ -33,33 +33,23 @@ async function hasTransactionIdColumn(): Promise<boolean> {
     ) AS exists
   `;
 
-  const result = await query<ColumnExistsRow>(sql);
-  return Boolean(result.rows[0]?.exists);
-}
-
-function buildBaseSql(includeTransactionJoin: boolean): string {
-  if (includeTransactionJoin) {
-    return `
-      SELECT
+  try {
+    // 2. 기본 SQL 쿼리 구성 (조인)
+    // fds_log 테이블에는 위험도 수치(risk_score)가 없으므로 severity를 기반으로 가상의 점수를 매핑합니다.
+    let sql = `
+      SELECT 
         f.fds_log_id,
         f.transaction_id,
         json_build_object(
           'employee_id', e.employee_id,
           'name', e.name,
           'department', d.name
-        ) AS employee,
-        m.name AS merchant_name,
+        ) as employee,
+        m.name as merchant_name,
         f.amount,
-        f.detection_type::text AS detection_type,
-        f.severity::text AS severity,
-        CASE f.severity::text
-          WHEN 'LOW' THEN 25
-          WHEN 'MEDIUM' THEN 50
-          WHEN 'HIGH' THEN 75
-          WHEN 'CRITICAL' THEN 95
-          ELSE 0
-        END::integer AS risk_score,
-        f.created_at::text AS detected_at
+        f.detection_type::text as detection_type,
+        f.severity::text as severity,
+        f.created_at::text as detected_at
       FROM fds_log f
       JOIN transaction t ON f.transaction_id = t.transaction_id
       JOIN request r ON t.request_id = r.request_id
@@ -152,30 +142,27 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     sql += ` ORDER BY f.created_at DESC, f.fds_log_id DESC LIMIT $${paramIndex++} OFFSET $${paramIndex++}`;
     queryParams.push(size, offset);
 
-    const result = await query<FdsLogRow>(sql, queryParams);
+    // 6. 쿼리 실행
+    const result = await query<any>(sql, queryParams);
 
-    const normalizedContent: FdsLogItem[] = result.rows.map((row) => ({
+    // DB에서 bigint로 반환된 값을 프론트엔드 숫자 타입에 맞춰 변환합니다.
+    const mappedRows: FdsLogItem[] = result.rows.map((row) => ({
+      ...row,
       fds_log_id: Number(row.fds_log_id),
-      transaction_id: Number(row.transaction_id ?? 0),
+      transaction_id: Number(row.transaction_id),
       employee: {
-        employee_id: Number(row.employee.employee_id),
-        name: row.employee.name,
-        department: row.employee.department,
+        ...row.employee,
+        employee_id: Number(row.employee.employee_id)
       },
-      merchant_name: row.merchant_name ?? '-',
-      amount: Number(row.amount),
-      detection_type: row.detection_type,
-      severity: row.severity,
-      risk_score: Number(row.risk_score),
-      detected_at: row.detected_at,
+      amount: Number(row.amount)
     }));
 
     const response: FdsLogListResponse = {
       message: '이상 결제 로그 조회에 성공했습니다.',
       data: {
-        content: normalizedContent,
-        page,
-        size,
+        content: mappedRows,
+        page: page,
+        size: size,
         total_elements: totalElements,
       },
     };
