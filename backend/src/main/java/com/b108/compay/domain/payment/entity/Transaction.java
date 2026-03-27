@@ -46,13 +46,17 @@ public class Transaction {
     @Column(name = "is_personal", nullable = false)
     private Boolean isPersonal = false;
 
+    @Column(name = "transaction_unique_no")
+    private Long transactionUniqueNo;
+
     @Builder
-    public Transaction(Long requestId, Long cardId, Long amount, TransactionStatus status, Boolean isPersonal) {
+    public Transaction(Long requestId, Long cardId, Long amount, TransactionStatus status, Boolean isPersonal, Long transactionUniqueNo) {
         this.requestId = requestId;
         this.cardId = cardId;
         this.amount = amount;
         this.status = status != null ? status : TransactionStatus.PENDING;
         this.isPersonal = isPersonal != null ? isPersonal : false;
+        this.transactionUniqueNo = transactionUniqueNo;
         if (this.status == TransactionStatus.APPROVED) {
             this.approvedAt = LocalDateTime.now();
         }
@@ -61,5 +65,9 @@ public class Transaction {
     public void approve() {
         this.status = TransactionStatus.APPROVED;
         this.approvedAt = LocalDateTime.now();
+    }
+
+    public void changeStatus(TransactionStatus status) {
+        this.status = status;
     }
 }
