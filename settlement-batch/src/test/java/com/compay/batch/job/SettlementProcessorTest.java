@@ -61,7 +61,7 @@ class SettlementProcessorTest {
         transaction.setRequest(request);
         transaction.setCard(card);
         transaction.setAmount(5000L);
-        transaction.setStatus(TransactionStatus.CONFIRMED);
+        transaction.setStatus(TransactionStatus.APPROVED);
         transaction.setIsPersonal(false);
 
         // Default: 기정산 금액 0 (lenient 설정으로 호출되지 않는 테스트에서의 에러 방지)
