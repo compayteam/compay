@@ -133,9 +133,11 @@ export default function HomeScreen({
 export function HomeCardsContent({
   onPressAllView,
   recentTransactions = [],
+  isActive,
 }: {
   onPressAllView?: () => void;
   recentTransactions?: ApiTransactionItem[];
+  isActive?: boolean;
 }) {
   const { width: screenWidth } = useWindowDimensions();
   const employeeId = useSelector((state: RootState) => state.auth.employeeId);
@@ -147,7 +149,7 @@ export function HomeCardsContent({
   const [activeIndex, setActiveIndex] = React.useState(0);
 
   React.useEffect(() => {
-    if (!employeeId) return;
+    if (!employeeId || (isActive === false)) return;
 
     axiosInstance.get(`/cards/categories/balance?employeeId=${employeeId}`)
       .then(res => {
@@ -163,7 +165,7 @@ export function HomeCardsContent({
         }
       })
       .catch(err => console.error('Failed to fetch meal balance:', err));
-  }, [employeeId]);
+  }, [employeeId, isActive]);
 
   // 최대 4개만 표시
   const preview = recentTransactions.slice(0, 4);

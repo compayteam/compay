@@ -253,12 +253,19 @@ public class PaymentService {
             request.complete();
             paymentRequestRepository.save(request);
 
-            // 한도 차감
-            SpendingLimit limit = spendingLimitRepository
-                    .findByIdEmployeeIdAndIdCategoryId(employeeId, request.getCategoryId())
-                    .orElseThrow(() -> new CustomException(ErrorCode.PAYMENT_AUTH_INVALID));
-            limit.use(request.getTotalAmount());
-            spendingLimitRepository.save(limit);
+            // 한도 차감 (법인카드 결제 금액만 반영)
+            Long corporateAmount = completedTransactions.stream()
+                    .filter(tx -> !tx.getIsPersonal())
+                    .mapToLong(Transaction::getAmount)
+                    .sum();
+
+            if (corporateAmount > 0) {
+                SpendingLimit limit = spendingLimitRepository
+                        .findByIdEmployeeIdAndIdCategoryId(employeeId, request.getCategoryId())
+                        .orElseThrow(() -> new CustomException(ErrorCode.PAYMENT_AUTH_INVALID));
+                limit.use(corporateAmount);
+                spendingLimitRepository.save(limit);
+            }
 
         } catch (Exception e) {
             log.error("SSAFY API payment failed: {}", e.getMessage());

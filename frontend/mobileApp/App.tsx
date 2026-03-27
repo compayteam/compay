@@ -464,6 +464,7 @@ function AppContent() {
             style={[styles.contentLayer, homeAnimatedStyle]}
           >
             <HomeCardsContent
+              isActive={currentScreen === 'home'}
               onPressAllView={() => animateToScreen('paymentHistory')}
               recentTransactions={prefetchedTransactions}
             />
@@ -488,6 +489,7 @@ function AppContent() {
           style={[styles.contentLayer, qrAnimatedStyle]}
         >
           <QrCardsContent
+            isActive={currentScreen === 'qr'}
             paymentAuthToken={paymentAuthToken}
             onRefresh={openSecondFactor}
           />

@@ -130,10 +130,12 @@ export default function QrScreen({
 
 export function QrCardsContent({ 
   paymentAuthToken,
-  onRefresh
+  onRefresh,
+  isActive
 }: { 
   paymentAuthToken?: string;
   onRefresh?: () => void;
+  isActive?: boolean;
 }) {
   const employeeId = useSelector((state: RootState) => state.auth.employeeId);
   const [qrPayload, setQrPayload] = useState<string | null>(null);
@@ -144,7 +146,7 @@ export function QrCardsContent({
 
   // Fetch balance regardless of QR token
   useEffect(() => {
-    if (!employeeId) return;
+    if (!employeeId || (isActive === false)) return;
 
     axiosInstance.get(`/cards/categories/balance?employeeId=${employeeId}`)
       .then(res => {
@@ -157,7 +159,7 @@ export function QrCardsContent({
         setTotalBalance(sum);
       })
       .catch(err => console.error('Failed to fetch balance:', err));
-  }, [employeeId]);
+  }, [employeeId, isActive]);
 
   useEffect(() => {
     if (!paymentAuthToken || !employeeId) {
