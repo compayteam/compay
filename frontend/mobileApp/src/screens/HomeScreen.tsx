@@ -17,8 +17,8 @@ type HomeScreenProps = {
 
 const burgerImage = require('../assets/icons/burger.png');
 
-function formatWon(value: number | string) {
-  return Number(value).toLocaleString('ko-KR');
+function formatWon(value: number) {
+  return value.toLocaleString('ko-KR');
 }
 
 function getRingColorByBalance(balanceRatio: number) {
@@ -90,7 +90,7 @@ function TransactionListItem({ item }: { item: ApiTransactionItem }) {
     minute: '2-digit',
     hour12: false,
   });
-  const amountStr = `-${Number(item.amount).toLocaleString('ko-KR')}`;
+  const amountStr = `-${item.amount.toLocaleString('ko-KR')}`;
 
   return (
     <View style={styles.transactionRow}>

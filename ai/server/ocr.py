@@ -365,7 +365,7 @@ async def extract_text_from_image(file: UploadFile = File(...)):
             detail=f"An unexpected error occurred: {str(e)}"
         ) from e
 
-
+# 파일 맨 아래에 아래 엔드포인트를 통째로 추가하세요
 @router.post("/ocr/url", response_model=OCRResponse, tags=["OCR"])
 async def extract_text_from_url(request: OCRUrlRequest):
     """
@@ -377,7 +377,7 @@ async def extract_text_from_url(request: OCRUrlRequest):
             img_response = await client.get(request.image_url, timeout=15.0)
             img_response.raise_for_status()
             image_bytes = img_response.content
-
+            
             # Content-Type 추론 (기본값 설정)
             content_type_str = img_response.headers.get("Content-Type", "image/jpeg")
     except Exception as e:
@@ -410,7 +410,7 @@ async def extract_text_from_url(request: OCRUrlRequest):
             buf = io.BytesIO()
             resized.save(buf, format="JPEG", quality=quality)
             compressed_bytes = buf.getvalue()
-
+            
             if len(compressed_bytes) < 90_000:
                 image_bytes = compressed_bytes
                 content_type_str = "image/jpg"

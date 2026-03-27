@@ -99,8 +99,4 @@ public class Transaction implements Persistable<Long> {
     public void postLoad() {
         this.isNew = false;
     }
-
-    public void changeStatus(TransactionStatus status) {
-        this.status = status;
-    }
 }

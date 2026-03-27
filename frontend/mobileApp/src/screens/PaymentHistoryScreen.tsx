@@ -95,8 +95,8 @@ function groupByDate(items: TransactionItem[]): DaySection[] {
   }));
 }
 
-function formatAmount(amount: string | number): string {
-  return `-${Number(amount).toLocaleString('ko-KR')}`;
+function formatAmount(amount: number): string {
+  return `-${amount.toLocaleString('ko-KR')}`;
 }
 
 // ─────────────────────────────────────────────────
@@ -192,11 +192,11 @@ export default function PaymentHistoryScreen({
 
   // 모달 상태
   const [modalVisible, setModalVisible] = useState(false);
-  const [selectedTransactionIds, setSelectedTransactionIds] = useState<string[] | null>(null);
+  const [selectedTransactionIds, setSelectedTransactionIds] = useState<number[] | null>(null);
 
   const handleRowPress = (item: TransactionItem) => {
     // null이 아닌 트랜잭션 ID 모으기
-    const ids: string[] = [];
+    const ids: number[] = [];
     if (item.corp_transaction_id) ids.push(item.corp_transaction_id);
     if (item.personal_transaction_id) ids.push(item.personal_transaction_id);
 

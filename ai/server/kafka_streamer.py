@@ -4,7 +4,7 @@ import difflib
 import logging
 from datetime import datetime
 
-from aiokafka import AIOKafkaConsumer, AIOKafkaProducer
+from aiokafka import AIOKafkaConsumer
 import httpx
 
 from config import settings
@@ -21,7 +21,6 @@ class KafkaStreamer:
         self.predictor = predictor
         self.feature_store = FeatureStore()
         self.consumer = None
-        self.producer = None
         self._running = False
 
     async def start(self):
@@ -40,16 +39,8 @@ class KafkaStreamer:
         while not connected and self._running:
             try:
                 await self.consumer.start()
-                
-                # Initialize producer for returning results
-                self.producer = AIOKafkaProducer(
-                    bootstrap_servers=settings.KAFKA_BROKER_URL,
-                    value_serializer=lambda v: json.dumps(v).encode("utf-8")
-                )
-                await self.producer.start()
-                
                 connected = True
-                logger.info("Successfully connected to Kafka Broker (Consumer & Producer).")
+                logger.info("Successfully connected to Kafka Broker.")
             except Exception as e:
                 logger.warning(f"Waiting for Kafka Broker... ({e})")
                 await asyncio.sleep(5)
@@ -101,8 +92,8 @@ class KafkaStreamer:
             logger.error(f"Failed to process transaction: {e}", exc_info=True)
 
     async def _send_callback(self, tx_id: str, result: dict):
-        """Sends inference results back to the main backend via Kafka."""
-        if not tx_id or not self.producer:
+        """Sends inference results back to the main backend."""
+        if not tx_id:
             return
             
         callback_payload = {
@@ -110,18 +101,16 @@ class KafkaStreamer:
             "fraud_result": result
         }
         
-        try:
-            # Produce to the response topic
-            await self.producer.send_and_wait("fds.result", callback_payload)
-            logger.info(f"Sent FDS result for Tx {tx_id} to fds.result topic.")
-        except Exception as e:
-            logger.error(f"Failed to produce FDS result for Tx {tx_id}: {e}")
+        async with httpx.AsyncClient() as client:
+            try:
+                # Fire and forget callback
+                await client.post(settings.BACKEND_CALLBACK_URL, json=callback_payload, timeout=5.0)
+            except httpx.RequestError as e:
+                logger.error(f"Callback failed for Tx {tx_id}: {e}")
 
     async def stop(self):
-        """Safely shuts down the consumer & producer."""
+        """Safely shuts down the consumer."""
         self._running = False
         if self.consumer:
             await self.consumer.stop()
-        if self.producer:
-            await self.producer.stop()
         await self.feature_store.close()
