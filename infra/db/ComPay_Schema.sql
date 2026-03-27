@@ -150,6 +150,7 @@ CREATE TABLE IF NOT EXISTS transaction (
     approved_at TIMESTAMP,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     is_personal BOOLEAN NOT NULL DEFAULT FALSE,
+<<<<<<< HEAD
     transaction_unique_no BIGINT
 );
 
@@ -160,6 +161,9 @@ CREATE TABLE IF NOT EXISTS payment_outbox (
     payload TEXT NOT NULL,
     status VARCHAR(20) NOT NULL DEFAULT 'INIT',
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+=======
+    settled_at timestamp(6) NULL
+>>>>>>> 0cd9af3 (feat: 배치 작업 result DDL 추가)
 );
 
 CREATE TABLE IF NOT EXISTS receipt (
@@ -275,6 +279,46 @@ CREATE TABLE IF NOT EXISTS cron_job_runs (
     error_message TEXT,
     created_at TIMESTAMP DEFAULT NOW()
 );
+
+-- 배치 실행 단위(옵션): 기존 cron_job_runs를 재사용해도 됨
+-- settlement 결과 테이블
+CREATE TABLE IF NOT EXISTS settlement_result (
+    settlement_result_id BIGSERIAL PRIMARY KEY,
+    transaction_id BIGINT NOT NULL,
+    job_run_id BIGINT NOT NULL,                 -- cron_job_runs.id 참조
+    status transaction_status NOT NULL,         -- SETTLED / SETTLED_VIOLATION / REJECTED 등
+    settled_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    violation_reason TEXT,                      -- 위반 사유
+    rule_snapshot JSONB,                        -- 적용 룰/파라미터 스냅샷
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 중복 방지 (같은 회차에 같은 거래 1건)
+CREATE UNIQUE INDEX IF NOT EXISTS uq_settlement_result_tx_job
+    ON settlement_result(transaction_id, job_run_id);
+
+-- 인덱스
+CREATE INDEX IF NOT EXISTS idx_settlement_result_tx_latest
+    ON settlement_result(transaction_id, settled_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_settlement_result_job_run
+    ON settlement_result(job_run_id);
+
+-- FK
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_settlement_result_tx') THEN
+        ALTER TABLE settlement_result
+            ADD CONSTRAINT fk_settlement_result_tx
+            FOREIGN KEY (transaction_id) REFERENCES transaction(transaction_id);
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_settlement_result_job_run') THEN
+        ALTER TABLE settlement_result
+            ADD CONSTRAINT fk_settlement_result_job_run
+            FOREIGN KEY (job_run_id) REFERENCES cron_job_runs(id) ON DELETE CASCADE;
+    END IF;
+END $$;
 
 -- 3. 인덱스 설정 (조회 성능 최적화)
 CREATE INDEX IF NOT EXISTS idx_transaction_card_approved ON transaction(card_id, approved_at DESC);
