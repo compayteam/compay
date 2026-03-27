@@ -58,7 +58,7 @@ public class PaymentService {
     public PosPaymentResponseDto requestPaymentByPos(PosPaymentRequestDto dto) {
         // 1. qr 코드를 인식하여 결제 로직이 시작되면 바로 PENDING 상태로 request 테이블에 insert 한다. (별도 트랜잭션)
         PaymentRequest request = createInitialRequest(dto);
-
+        
         try {
             // 2. 이상 결제 탐지 로직 (FDS)
             String fdsResult = performFdsCheck(request, dto.getQrId());
@@ -243,7 +243,7 @@ public class PaymentService {
 
                 // 실제 카드 결제 요청
                 SsafyCardDto.TransactionRecord record = ssafyCardService.payCard(userKey, card.getCardNumberEnc(), card.getCvcEnc(), merchant.getId().toString(), tx.getAmount());
-
+                
                 // 새로운 COMPLETED 트랜잭션 생성 (동일한 request_id 사용)
                 completedTransactions.add(Transaction.createCompletedCopy(tx, request.getId(), record.getTransactionUniqueNo()));
             }
@@ -273,10 +273,10 @@ public class PaymentService {
                         .build());
             }
             transactionRepository.saveAll(completedTransactions);
-
+            
             request.cancel();
             paymentRequestRepository.save(request);
-
+            
             throw new CustomException(ErrorCode.SSAFY_Q1000); // 결제 실패 처리
         }
     }
@@ -333,7 +333,7 @@ public class PaymentService {
 
         request.cancel();
         paymentRequestRepository.save(request);
-
+        
         // 연결된 트랜잭션들도 CANCELLED로 업데이트 (선택 사항이지만 유관)
         List<Transaction> transactions = transactionRepository.findByRequestId(requestId);
         List<Transaction> canceledTxs = new ArrayList<>();

@@ -1,5 +1,6 @@
 server:
   port: ${SERVER_PORT:8080}
+  forward-headers-strategy: native
 
 spring:
   application:
@@ -49,17 +50,18 @@ aws:
     bucket: ${S3_BUCKET_NAME}
     presigned-url-expiration: 300 # 초 단위 (5분)
 
+ocr:
+  fastapi:
+    url: ${FAST_API_HOST:localhost:8000}
+    presigned-url-expiration: 300 # 초 단위 (5분)
+    
 # SSAFY 금융 API 설정
 ssafy:
   api-key: ${SSAFY_API_KEY:}
   base-url: "https://finopenapi.ssafy.io/ssafy/api/v1"
 
-# AI/OCR 서비스 설정
+# fds 서비스 설정
 ai:
-  fds:
-    url: ${FAST_API_HOST:http://localhost:8000/predict}
-
-ocr:
-  fastapi:
-    url: ${FAST_API_HOST:http://localhost:8000}
-    presigned-url-expiration: 300
+#  fds:
+#    url: http://${FAST_API_HOST:localhost:8000}/predict
+#    presigned-url-expiration: 300 # 초 단위 (5분)
