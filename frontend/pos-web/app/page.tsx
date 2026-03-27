@@ -79,7 +79,7 @@ export default function Home() {
         qrId,
         merchantId: selectedMerchant.id,
         amount: calcTotal(selectedReceipt),
-        mccCode: selectedMerchant.mccCode,
+        mccId: selectedMerchant.id,
       });
 
       setPaymentState({

@@ -22,6 +22,8 @@ import org.springframework.web.bind.annotation.*;
 import java.time.LocalDate;
 import java.util.List;
 import com.b108.compay.domain.payment.dto.PaymentDetailResponseDto;
+import com.b108.compay.domain.payment.dto.PaymentPendingResponseDto;
+import com.b108.compay.domain.payment.dto.PaymentRejectRequestDto;
 
 @Tag(name = "Payment API", description = "결제 관련 API")
 @RestController
@@ -89,5 +91,25 @@ public class PaymentController {
         paymentService.approvePayment(employeeId, dto);
 
         return ApiResponse.success("결제가 승인되었습니다.", null);
+    }
+
+    @Operation(summary = "추가 인증 대기 결제 조회", description = "FDS에 의해 추가 인증이 필요한 최신 결제 요청을 조회합니다.")
+    @GetMapping("/fds/pending")
+    public ApiResponse<PaymentPendingResponseDto> getPendingAuthPayment(
+            @RequestParam("employeeId") Long employeeId) { // TODO: JWT 구현 후 삭제
+
+        PaymentPendingResponseDto response = paymentService.getPendingAuthPayment(employeeId);
+        return ApiResponse.success("추가 인증 대기 결제 조회에 성공했습니다.", response);
+    }
+
+    @Operation(summary = "결제 거절", description = "사용자가 결제 요청을 거절하거나 추가 인증 실패 시 결제를 취소합니다.")
+    @PostMapping("/reject")
+    public ApiResponse<Void> rejectPayment(
+            @RequestParam("employeeId") Long employeeId, // TODO: JWT 구현 후 삭제
+            @Valid @RequestBody PaymentRejectRequestDto dto) {
+
+        paymentService.rejectPayment(employeeId, dto.getRequestId());
+
+        return ApiResponse.success("결제가 거절되었습니다.", null);
     }
 }

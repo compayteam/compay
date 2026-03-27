@@ -10,7 +10,7 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'fds_detection_type') THEN CREATE TYPE fds_detection_type AS ENUM ('BLOCKED_MCC', 'AMOUNT_ANOMALY', 'THRESHOLD'); END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'fds_severity') THEN CREATE TYPE fds_severity AS ENUM ('LOW', 'MEDIUM', 'HIGH'); END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'passkey_type') THEN CREATE TYPE passkey_type AS ENUM ('PIN', 'BIOMETRIC'); END IF;
-    IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'request_status') THEN CREATE TYPE request_status AS ENUM ('PENDING', 'COMPLETED', 'PARTIAL_CANCELLED', 'CANCELLED'); END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'request_status') THEN CREATE TYPE request_status AS ENUM ('PENDING', 'COMPLETED', 'PARTIAL_CANCELED', 'CANCELED'); END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'job_run_status') THEN CREATE TYPE job_run_status AS ENUM ('RUNNING', 'SUCCESS', 'FAILED'); END IF;
 END $$;
 
@@ -213,7 +213,7 @@ CREATE TABLE IF NOT EXISTS admin (
 
 CREATE TABLE IF NOT EXISTS fds_log (
     fds_log_id BIGINT PRIMARY KEY,
-    transaction_id BIGINT NOT NULL,
+    request_id BIGINT NOT NULL,
     employee_id BIGINT NOT NULL,
     detection_type fds_detection_type NOT NULL,
     severity fds_severity NOT NULL DEFAULT 'LOW',
