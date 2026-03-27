@@ -16,7 +16,7 @@ import {
   uploadImageToS3,
   saveReceiptToDb,
   getPresignedUrlForDownload,
-  extractReceiptOcr,
+  extractReceiptInfo,
 } from '../services/receiptApi';
 import { CloseIcon } from '../assets/icons';
 import { getPaymentDetail, PaymentDetailResponse } from '../services/paymentApi';
@@ -40,6 +40,10 @@ export default function PaymentDetailModal({
   const [uploadingReceipt, setUploadingReceipt] = useState<boolean>(false);
   const [receiptImageUrl, setReceiptImageUrl] = useState<string | null>(null);
 
+  // 새로운 OCR flow 상태
+  const [extractedOcr, setExtractedOcr] = useState<any>(null);
+  const [pendingReceiptImageUrl, setPendingReceiptImageUrl] = useState<string | null>(null);
+
   useEffect(() => {
     if (visible && transactionIds && transactionIds.length > 0) {
       fetchDetail();
@@ -48,6 +52,8 @@ export default function PaymentDetailModal({
       setDetailData(null);
       setError(null);
       setReceiptImageUrl(null);
+      setExtractedOcr(null);
+      setPendingReceiptImageUrl(null);
     }
   }, [visible, transactionIds]);
 
@@ -89,20 +95,51 @@ export default function PaymentDetailModal({
       // 2. S3에 직접 업로드
       await uploadImageToS3(presigned_url, uri, mimeType);
 
-      const ocrResult = await extractReceiptOcr(image_url);
+      // 3. OCR 추출
+      const ocrResult = await extractReceiptInfo(requestId, image_url);
 
-      // 3. 백엔드 DB에 영수증 정보 저장
-      await saveReceiptToDb(requestId, image_url, ocrResult);
+      setExtractedOcr(ocrResult);
+      setPendingReceiptImageUrl(image_url);
 
-      Alert.alert('성공', '영수증이 등록되었습니다.', [{ text: '확인' }]);
-
-      // 저장 후 상세 내용 재조회하여 영수증 보기 상태로 갱신
-      fetchDetail();
     } catch (err: any) {
       Alert.alert('업로드 실패', err.message || '알 수 없는 오류가 발생했습니다.');
     } finally {
       setUploadingReceipt(false);
     }
+  };
+
+  const handleSaveReceipt = async () => {
+    if (!detailData || !extractedOcr || !pendingReceiptImageUrl) return;
+
+    setUploadingReceipt(true);
+    try {
+      const logData = extractedOcr.log_data || {};
+
+      await saveReceiptToDb(
+        detailData.request_id,
+        pendingReceiptImageUrl,
+        logData.merchant_name || '',
+        logData.receipt_total_amount || 0,
+        logData.access_date || '',
+        JSON.stringify(extractedOcr)
+      );
+
+      Alert.alert('성공', '영수증이 등록되었습니다.', [{ text: '확인' }]);
+
+      setExtractedOcr(null);
+      setPendingReceiptImageUrl(null);
+      fetchDetail();
+    } catch (err: any) {
+      Alert.alert('등록 실패', err.message || '알 수 없는 오류가 발생했습니다.');
+    } finally {
+      setUploadingReceipt(false);
+    }
+  };
+
+  const handleRetakeReceipt = () => {
+    setExtractedOcr(null);
+    setPendingReceiptImageUrl(null);
+    handleUploadReceipt();
   };
 
   const handleViewReceipt = async () => {
@@ -224,7 +261,7 @@ export default function PaymentDetailModal({
                       </View>
                     )}
                   </View>
-                  <Text style={styles.methodAmount}>{Number(payment.amount).toLocaleString()}원</Text>
+                  <Text style={styles.methodAmount}>{payment.amount.toLocaleString()}원</Text>
                 </View>
               ))}
             </View>
@@ -255,7 +292,34 @@ export default function PaymentDetailModal({
             <View style={styles.infoSection}>
               <Text style={styles.sectionTitle}>영수증</Text>
 
-              {!detailData.receipt ? (
+              {extractedOcr ? (
+                <View style={styles.ocrConfirmBox}>
+                  <Text style={styles.ocrConfirmTitle}>영수증 정보 확인</Text>
+
+                  <View style={styles.infoRow}>
+                    <Text style={styles.infoLabel}>가맹점</Text>
+                    <Text style={styles.infoValue}>{extractedOcr.log_data?.merchant_name || '-'}</Text>
+                  </View>
+                  <View style={styles.infoRow}>
+                    <Text style={styles.infoLabel}>총 금액</Text>
+                    <Text style={styles.infoValue}>{extractedOcr.log_data?.receipt_total_amount?.toLocaleString() || '0'}원</Text>
+                  </View>
+                  <View style={styles.infoRow}>
+                    <Text style={styles.infoLabel}>승인 일시</Text>
+                    <Text style={styles.infoValue}>{extractedOcr.log_data?.access_date || '-'}</Text>
+                  </View>
+
+                  <View style={styles.actionRow}>
+                    <TouchableOpacity style={[styles.actionBtn, styles.flex1, styles.retakeBtn]} onPress={handleRetakeReceipt}>
+                      <Text style={[styles.actionBtnText, styles.retakeBtnText]}>다시 찍기</Text>
+                    </TouchableOpacity>
+                    <View style={{ width: 12 }} />
+                    <TouchableOpacity style={[styles.actionBtn, styles.flex1, styles.saveConfirmBtn]} onPress={handleSaveReceipt}>
+                      {uploadingReceipt ? <ActivityIndicator size="small" color="#FFF" /> : <Text style={[styles.actionBtnText, styles.saveBtnText]}>저장하기</Text>}
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              ) : !detailData.receipt ? (
                 <View style={styles.receiptActionBox}>
                   {uploadingReceipt ? (
                     <ActivityIndicator size="small" color="#0052FF" />
@@ -460,5 +524,39 @@ const styles = StyleSheet.create({
   },
   closeReceiptBtnText: {
     color: '#666666',
+  },
+  ocrConfirmBox: {
+    backgroundColor: '#F8F9FA',
+    padding: 16,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#EAECF0',
+  },
+  ocrConfirmTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#1A1A1A',
+    marginBottom: 16,
+    textAlign: 'center',
+  },
+  actionRow: {
+    flexDirection: 'row',
+    marginTop: 16,
+  },
+  flex1: {
+    flex: 1,
+  },
+  retakeBtn: {
+    backgroundColor: '#FFFFFF',
+    borderColor: '#D0D5DD',
+  },
+  retakeBtnText: {
+    color: '#344054',
+  },
+  saveConfirmBtn: {
+    backgroundColor: '#0052FF',
+  },
+  saveBtnText: {
+    color: '#FFFFFF',
   },
 });

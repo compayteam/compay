@@ -35,18 +35,36 @@ export async function getPresignedUrlForUpload(
 export async function saveReceiptToDb(
   requestId: string,
   imageUrl: string,
-  ocrData: OcrResult
-): Promise<string> {
-  const response = await axiosInstance.post<{ data: string }>(
+  storeName: string,
+  receiptTotalAmount: number,
+  receiptDate: string,
+  ocrRawDataJson: string
+): Promise<number> {
+  const response = await axiosInstance.post<{ data: number }>(
     '/receipts',
     {
-      requestId: requestId,
-      imageUrl: imageUrl,
-      storeName: ocrData.store_name,
-      receiptTotalAmount: ocrData.receipt_total_amount,
-      receiptDate: ocrData.receipt_date,
-      ocrRawDataJson: JSON.stringify(ocrData)
-    }
+      request_id: requestId,
+      image_url: imageUrl,
+      storeName,
+      receiptTotalAmount,
+      receiptDate,
+      ocrRawDataJson
+    },
+  );
+  return response.data.data; // receiptId 반환
+}
+
+/**
+ * 영수증 OCR 정보 추출
+ * POST /api/v2/receipts/extract
+ */
+export async function extractReceiptInfo(
+  requestId: string,
+  imageUrl: string,
+) {
+  const response = await axiosInstance.post(
+    '/receipts/extract',
+    { request_id: requestId, image_url: imageUrl },
   );
   return response.data.data;
 }
@@ -60,28 +78,6 @@ export async function getPresignedUrlForDownload(
 ): Promise<DownloadUrlResponse> {
   const response = await axiosInstance.get<{ data: DownloadUrlResponse }>(
     `/receipts/${requestId}/presigned-url`,
-  );
-  return response.data.data;
-}
-
-export type OcrResult = {
-  store_name?: string;
-  receipt_total_amount?: number;
-  receipt_date?: string;
-  items?: { item_name?: string; unit_price?: number; quantity?: number; price?: number }[];
-  [key: string]: unknown;
-};
-
-/**
- * OCR 분석 요청
- * POST /api/v2/receipts/ocr  (Spring → FastAPI 중계)
- * ⚠️ AI 처리 시간이 길어 timeout을 60초로 설정 (기본 10초 오버라이드)
- */
-export async function extractReceiptOcr(imageUrl: string): Promise<OcrResult> {
-  const response = await axiosInstance.post<{ data: OcrResult }>(
-    '/receipts/extract',
-    { imageUrl: imageUrl },
-    { timeout: 60000 }
   );
   return response.data.data;
 }
