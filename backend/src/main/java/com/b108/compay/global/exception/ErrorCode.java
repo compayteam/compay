@@ -44,6 +44,7 @@ public enum ErrorCode {
     // 카드 관련
     CONSENT_REQUIRED(HttpStatus.BAD_REQUEST, "개인카드 사용 동의가 필요합니다."),
     INVALID_CARD_INFO(HttpStatus.BAD_REQUEST, "카드 정보가 올바르지 않습니다."),
+    FDS_BLOCKED(HttpStatus.FORBIDDEN, "정책상 허용되지 않는 결제입니다."),
 
     // SSAFY 관련
     ALREADY_EXISTS_EMAIL(HttpStatus.BAD_REQUEST, "이미 존재하는 아이디입니다."),
