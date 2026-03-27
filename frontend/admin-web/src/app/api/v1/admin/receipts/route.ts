@@ -33,14 +33,14 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
 
     const selectSql = `
       SELECT 
-        rc.receipt_id::integer,
+        rc.receipt_id,
         json_build_object(
-          'employee_id', e.employee_id::integer,
+          'employee_id', e.employee_id,
           'name', e.name,
           'department', d.name
         ) as employee,
         COALESCE(rc.store_name, m.name) as merchant_name,
-        rc.receipt_total_amount::integer as amount,
+        rc.receipt_total_amount as amount,
         rc.ocr_status::text as receipt_status,
         rc.image_url as receipt_image_url,
         rc.created_at::text as submitted_at,
@@ -89,11 +89,21 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     // 6. 쿼리 실행
     const result = await query<ReceiptListItem>(listSql, queryParams);
 
-    // 7. 클라이언트가 기대하는 응답 포맷으로 조합
+    // 7. 클라이언트가 기대하는 응답 포맷으로 조합 (BIGINT 문자열을 숫자로 변환)
+    const normalizedContent = result.rows.map(row => ({
+      ...row,
+      receipt_id: Number(row.receipt_id),
+      amount: Number(row.amount),
+      employee: {
+        ...row.employee,
+        employee_id: Number(row.employee.employee_id)
+      }
+    }));
+
     const response: ReceiptListResponse = {
       message: '영수증 목록 조회에 성공했습니다.',
       data: {
-        content: result.rows,
+        content: normalizedContent,
         page: page,
         size: size,
         total_elements: totalElements,

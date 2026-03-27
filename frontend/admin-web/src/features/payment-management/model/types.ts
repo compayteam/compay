@@ -34,7 +34,7 @@ export interface PaymentDetail {
     amount: number;
     currency: string;
     status: 'APPROVED' | 'PENDING' | 'REJECTED' | 'CANCELLED';
-    approved_at: string;
+    approved_at: string | null;
   };
   receipt: {
     items: PaymentItem[];

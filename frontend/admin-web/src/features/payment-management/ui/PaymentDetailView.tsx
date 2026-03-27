@@ -1,6 +1,23 @@
 import React from 'react';
 import { PaymentDetail } from '../model/types';
-import { Badge } from '@/shared/ui/badge/badge';
+import { Badge, BadgeVariant } from '@/shared/ui/badge/badge';
+
+function formatApprovedAt(approvedAt: string | null): string {
+  if (!approvedAt) {
+    return 'Pending approval';
+  }
+
+  const date = new Date(approvedAt);
+  return Number.isNaN(date.getTime()) ? 'Pending approval' : date.toLocaleString('ko-KR');
+}
+
+function getDepartmentBadgeVariant(department: string): BadgeVariant {
+  if (department === 'IT' || department === 'HR') {
+    return department;
+  }
+
+  return 'DEFAULT';
+}
 
 interface PaymentDetailViewProps {
   data: PaymentDetail;
@@ -14,25 +31,30 @@ interface PaymentDetailViewProps {
 export const PaymentDetailView = ({ data }: PaymentDetailViewProps): React.ReactNode => {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      {/* 왼쪽: 기본 결제 정보 & 가맹점 정보 */}
       <div className="lg:col-span-2 space-y-6">
         <section className="bg-white rounded-2xl border border-gray-100 p-8 shadow-sm">
           <div className="flex justify-between items-start mb-8">
             <div>
               <p className="text-sm font-bold text-blue-600 mb-1">거래 #{data.transaction_id}</p>
-              <h2 className="text-3xl font-bold text-gray-900">{data.payment.amount.toLocaleString()} <span className="text-xl font-medium text-gray-500">{data.payment.currency}</span></h2>
+              <h2 className="text-3xl font-bold text-gray-900">
+                {data.payment.amount.toLocaleString()} <span className="text-xl font-medium text-gray-500">{data.payment.currency}</span>
+              </h2>
             </div>
             <Badge variant={data.payment.status}>
-              {data.payment.status === 'APPROVED' ? '승인완료' : 
-               data.payment.status === 'PENDING' ? '대기중' : 
-               data.payment.status === 'REJECTED' ? '반려' : '취소'}
+              {data.payment.status === 'APPROVED'
+                ? '승인완료'
+                : data.payment.status === 'PENDING'
+                  ? '대기중'
+                  : data.payment.status === 'REJECTED'
+                    ? '반려'
+                    : '취소'}
             </Badge>
           </div>
 
           <div className="grid grid-cols-2 gap-8 border-t border-gray-50 pt-8">
             <div>
               <p className="text-sm font-medium text-gray-400 mb-2">결제 일시</p>
-              <p className="text-gray-900 font-semibold">{new Date(data.payment.approved_at).toLocaleString('ko-KR')}</p>
+              <p className="text-gray-900 font-semibold">{formatApprovedAt(data.payment.approved_at)}</p>
             </div>
             <div>
               <p className="text-sm font-medium text-gray-400 mb-2">가맹점</p>
@@ -42,16 +64,15 @@ export const PaymentDetailView = ({ data }: PaymentDetailViewProps): React.React
           </div>
         </section>
 
-        {/* 영수증 품목 섹션 */}
         <section className="bg-white rounded-2xl border border-gray-100 overflow-hidden shadow-sm">
           <div className="px-8 py-5 border-b border-gray-50 bg-gray-50/30">
-            <h3 className="font-bold text-gray-900">영수증 세부 내역</h3>
+            <h3 className="font-bold text-gray-900">영수증 항목 내역</h3>
           </div>
           <div className="p-8">
             <table className="w-full">
               <thead>
                 <tr className="text-left border-b border-gray-100">
-                  <th className="pb-4 text-sm font-medium text-gray-400">품목명</th>
+                  <th className="pb-4 text-sm font-medium text-gray-400">항목명</th>
                   <th className="pb-4 text-sm font-medium text-gray-400 text-center">수량</th>
                   <th className="pb-4 text-sm font-medium text-gray-400 text-right">단가</th>
                   <th className="pb-4 text-sm font-medium text-gray-400 text-right">금액</th>
@@ -78,15 +99,14 @@ export const PaymentDetailView = ({ data }: PaymentDetailViewProps): React.React
         </section>
       </div>
 
-      {/* 오른쪽: 사원 정보 & FDS 상태 */}
       <div className="space-y-6">
         <section className="bg-white rounded-2xl border border-gray-100 p-8 shadow-sm">
           <h3 className="font-bold text-gray-900 mb-6 flex items-center gap-2">
-            <span className="text-blue-600">👤</span> 결제자 정보
+            <span className="text-blue-600">●</span> 결제자 정보
           </h3>
           <div className="space-y-4">
             <div className="flex justify-between items-center py-3 border-b border-gray-50">
-              <span className="text-gray-400 font-medium text-sm">성함</span>
+              <span className="text-gray-400 font-medium text-sm">이름</span>
               <span className="text-gray-900 font-bold">{data.employee.name}</span>
             </div>
             <div className="flex justify-between items-center py-3 border-b border-gray-50">
@@ -95,7 +115,7 @@ export const PaymentDetailView = ({ data }: PaymentDetailViewProps): React.React
             </div>
             <div className="flex justify-between items-center py-3 border-b border-gray-50">
               <span className="text-gray-400 font-medium text-sm">부서</span>
-              <Badge variant={data.employee.department as any}>{data.employee.department}</Badge>
+              <Badge variant={getDepartmentBadgeVariant(data.employee.department)}>{data.employee.department}</Badge>
             </div>
             <div className="flex justify-between items-center py-3">
               <span className="text-gray-400 font-medium text-sm">직급</span>
@@ -106,7 +126,7 @@ export const PaymentDetailView = ({ data }: PaymentDetailViewProps): React.React
 
         <section className={`rounded-2xl border p-8 shadow-sm ${data.fds.is_flagged ? 'bg-red-50 border-red-100' : 'bg-green-50 border-green-100'}`}>
           <h3 className={`font-bold mb-6 flex items-center gap-2 ${data.fds.is_flagged ? 'text-red-900' : 'text-green-900'}`}>
-            <span>🛡️</span> FDS 위험도 분석
+            <span>!</span> FDS 위험도 분석
           </h3>
           <div className="text-center py-4">
             <div className={`text-4xl font-black mb-2 ${data.fds.risk_score > 70 ? 'text-red-600' : data.fds.risk_score > 30 ? 'text-amber-500' : 'text-green-600'}`}>

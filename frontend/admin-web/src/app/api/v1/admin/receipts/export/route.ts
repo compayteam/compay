@@ -20,14 +20,14 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     // 1. 기본 SQL 쿼리 구성 (OCR 상태 기준)
     let sql = `
       SELECT 
-        rc.receipt_id::integer,
+        rc.receipt_id,
         json_build_object(
-          'employee_id', e.employee_id::integer,
+          'employee_id', e.employee_id,
           'name', e.name,
           'department', d.name
         ) as employee,
         COALESCE(rc.store_name, m.name) as merchant_name,
-        rc.receipt_total_amount::integer as amount,
+        rc.receipt_total_amount as amount,
         rc.ocr_status::text as receipt_status,
         1::integer as transaction_count,
         rc.created_at::text as submitted_at
@@ -74,11 +74,11 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     // 3. 엑셀 워크시트 데이터 매핑
     // 한국어 헤더 적용
     const excelData = result.rows.map(row => ({
-      '영수증 ID': row.receipt_id,
+      '영수증 ID': Number(row.receipt_id),
       '신청 직원': row.employee.name,
       '부서': row.employee.department,
       '가맹점': row.merchant_name,
-      '총 결제 금액': row.amount,
+      '총 결제 금액': Number(row.amount),
       '결제 건수': row.transaction_count,
       '상태': getReceiptStatusLabel(row.receipt_status),
       '제출 일시': row.submitted_at ? row.submitted_at.substring(0, 16) : ''

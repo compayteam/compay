@@ -77,7 +77,7 @@ export async function PATCH(
         comment = $3,
         updated_at = NOW()
       WHERE receipt_id = $4
-      RETURNING receipt_id::integer, ocr_status::text, confirmed_by::integer, confirmed_at::text
+      RETURNING receipt_id, ocr_status::text, confirmed_by, confirmed_at::text
     `;
 
     const nextStatus = status === 'APPROVED' ? 'SUCCESS' : 'FAILED';
@@ -93,9 +93,9 @@ export async function PATCH(
     const responseBody: ReceiptReviewResponse = {
       message: '영수증 검토 처리에 성공했습니다.',
       data: {
-        receipt_id: row.receipt_id,
+        receipt_id: Number(row.receipt_id),
         status: status,
-        reviewed_by: row.confirmed_by,
+        reviewed_by: Number(row.confirmed_by),
         reviewed_at: row.confirmed_at,
       },
     };

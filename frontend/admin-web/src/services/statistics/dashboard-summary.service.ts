@@ -1,88 +1,115 @@
 import { query } from '@/shared/lib/db';
 import type { DashboardSummaryFilters, DashboardSummaryResult } from './types';
 
+interface DashboardSummaryRow {
+  total_employees: number;
+  meal_expense: string | number;
+  suspicious_transactions: number;
+  average_payment_amount: number;
+  approval_rate: number;
+  fds_ratio: number;
+  today_payment_amount: string | number;
+  this_month_total: string | number;
+}
+
 export async function getDashboardSummary(
   filters: DashboardSummaryFilters,
 ): Promise<DashboardSummaryResult> {
   const { from, to, departmentId, employeeId, status } = filters;
 
-  const params: any[] = [from, to];
-  let transactionFilter = `WHERE approved_at >= $1::date AND approved_at < $2::date + INTERVAL '1 day'`;
-  let employeeFilter = `WHERE 1=1`;
-  let todayFilter = `WHERE approved_at >= CURRENT_DATE AND approved_at < CURRENT_DATE + INTERVAL '1 day' AND status IN ('APPROVED', 'CONFIRMED', 'SETTLED')`;
+  const params: Array<string | null> = [from, to];
+  let filteredTransactionWhere = `WHERE t.approved_at >= $1::date AND t.approved_at < $2::date + INTERVAL '1 day'`;
+  let employeeWhere = `WHERE 1=1`;
+  let todayWhere = `WHERE t.approved_at >= CURRENT_DATE AND t.approved_at < CURRENT_DATE + INTERVAL '1 day' AND t.status IN ('APPROVED', 'CONFIRMED', 'SETTLED')`;
+  let thisMonthWhere = `WHERE t.approved_at >= DATE_TRUNC('month', CURRENT_DATE) AND t.approved_at < DATE_TRUNC('month', CURRENT_DATE) + INTERVAL '1 month' AND t.status IN ('APPROVED', 'CONFIRMED', 'SETTLED')`;
 
   if (departmentId) {
-    const pIdx = params.length + 1;
-    transactionFilter += ` AND employee_id IN (SELECT employee_id FROM employee WHERE department_id = $${pIdx})`;
-    employeeFilter += ` AND department_id = $${pIdx}`;
-    todayFilter += ` AND employee_id IN (SELECT employee_id FROM employee WHERE department_id = $${pIdx})`;
+    const paramIndex = params.length + 1;
+    filteredTransactionWhere += ` AND e.department_id = $${paramIndex}`;
+    employeeWhere += ` AND e.department_id = $${paramIndex}`;
+    todayWhere += ` AND e.department_id = $${paramIndex}`;
+    thisMonthWhere += ` AND e.department_id = $${paramIndex}`;
     params.push(departmentId);
   }
 
   if (employeeId) {
-    const pIdx = params.length + 1;
-    transactionFilter += ` AND employee_id = $${pIdx}`;
-    employeeFilter += ` AND employee_id = $${pIdx}`;
-    todayFilter += ` AND employee_id = $${pIdx}`;
+    const paramIndex = params.length + 1;
+    filteredTransactionWhere += ` AND r.employee_id = $${paramIndex}`;
+    employeeWhere += ` AND e.employee_id = $${paramIndex}`;
+    todayWhere += ` AND r.employee_id = $${paramIndex}`;
+    thisMonthWhere += ` AND r.employee_id = $${paramIndex}`;
     params.push(employeeId);
   }
 
   if (status) {
-    const pIdx = params.length + 1;
-    transactionFilter += ` AND status = $${pIdx}`;
+    const paramIndex = params.length + 1;
+    filteredTransactionWhere += ` AND t.status = $${paramIndex}`;
     params.push(status);
   }
 
   const sql = `
     WITH filtered_transactions AS (
-      SELECT * FROM transaction
-      ${transactionFilter}
+      SELECT
+        t.transaction_id,
+        t.amount,
+        t.status::text AS status,
+        t.approved_at,
+        r.employee_id,
+        r.is_fds_flagged,
+        c.name AS category_name
+      FROM transaction t
+      JOIN request r ON t.request_id = r.request_id
+      JOIN employee e ON r.employee_id = e.employee_id
+      LEFT JOIN category c ON r.category_id = c.category_id
+      ${filteredTransactionWhere}
     ),
     employee_summary AS (
       SELECT COUNT(*)::int AS total_employees
-      FROM employee
-      ${employeeFilter}
+      FROM employee e
+      ${employeeWhere}
     ),
     meal_summary AS (
-      SELECT COALESCE(SUM(t.amount), 0)::bigint AS meal_expense
-      FROM filtered_transactions t
-      JOIN request r ON t.request_id = r.request_id
-      JOIN category c ON r.category_id = c.category_id
-      WHERE t.status IN ('APPROVED', 'CONFIRMED', 'SETTLED')
+      SELECT COALESCE(SUM(amount), 0)::bigint AS meal_expense
+      FROM filtered_transactions
+      WHERE status IN ('APPROVED', 'CONFIRMED', 'SETTLED')
         AND (
-          c.name ILIKE '%\uC2DD\uB300%'
-          OR c.name ILIKE '%\uC2DD\uBE44%'
-          OR c.name ILIKE '%meal%'
-          OR c.name ILIKE '%food%'
+          category_name ILIKE '%meal%'
+          OR category_name ILIKE '%food%'
+          OR category_name ILIKE '%lunch%'
+          OR category_name ILIKE '%dinner%'
         )
     ),
     payment_summary AS (
-      SELECT 
-        COALESCE(AVG(t.amount) FILTER (WHERE t.status IN ('APPROVED', 'CONFIRMED', 'SETTLED')), 0)::float8 AS average_payment_amount,
-        CASE WHEN COUNT(*) = 0 THEN 0 ELSE (COUNT(*) FILTER (WHERE t.status IN ('APPROVED', 'CONFIRMED', 'SETTLED')))::float8 / COUNT(*) END AS approval_rate
-      FROM filtered_transactions t
+      SELECT
+        COALESCE(AVG(amount) FILTER (WHERE status IN ('APPROVED', 'CONFIRMED', 'SETTLED')), 0)::float8 AS average_payment_amount,
+        CASE
+          WHEN COUNT(*) = 0 THEN 0
+          ELSE (COUNT(*) FILTER (WHERE status IN ('APPROVED', 'CONFIRMED', 'SETTLED')))::float8 / COUNT(*)
+        END AS approval_rate
+      FROM filtered_transactions
     ),
     today_summary AS (
-      SELECT COALESCE(SUM(amount), 0)::bigint AS today_payment_amount
-      FROM transaction
-      ${todayFilter}
+      SELECT COALESCE(SUM(t.amount), 0)::bigint AS today_payment_amount
+      FROM transaction t
+      JOIN request r ON t.request_id = r.request_id
+      JOIN employee e ON r.employee_id = e.employee_id
+      ${todayWhere}
     ),
     this_month_summary AS (
-      SELECT COALESCE(SUM(amount), 0)::bigint AS this_month_total
-      FROM transaction
-      WHERE approved_at >= DATE_TRUNC('month', CURRENT_DATE)
-        AND approved_at < DATE_TRUNC('month', CURRENT_DATE) + INTERVAL '1 month'
-        AND status IN ('APPROVED', 'CONFIRMED', 'SETTLED')
-        ${departmentId ? `AND employee_id IN (SELECT employee_id FROM employee WHERE department_id = $${params.indexOf(departmentId) + 1})` : ''}
-        ${employeeId ? `AND employee_id = $${params.indexOf(employeeId) + 1}` : ''}
+      SELECT COALESCE(SUM(t.amount), 0)::bigint AS this_month_total
+      FROM transaction t
+      JOIN request r ON t.request_id = r.request_id
+      JOIN employee e ON r.employee_id = e.employee_id
+      ${thisMonthWhere}
     ),
     fds_summary AS (
-      SELECT 
-        COUNT(DISTINCT f.transaction_id)::int AS suspicious_transactions,
-        CASE WHEN (SELECT COUNT(*) FROM filtered_transactions) = 0 THEN 0 
-        ELSE COUNT(DISTINCT f.transaction_id)::float8 / (SELECT COUNT(*) FROM filtered_transactions) END AS fds_ratio
-      FROM fds_log f
-      JOIN filtered_transactions t ON t.transaction_id = f.transaction_id
+      SELECT
+        COUNT(*) FILTER (WHERE is_fds_flagged = true)::int AS suspicious_transactions,
+        CASE
+          WHEN COUNT(*) = 0 THEN 0
+          ELSE (COUNT(*) FILTER (WHERE is_fds_flagged = true))::float8 / COUNT(*)
+        END AS fds_ratio
+      FROM filtered_transactions
     )
     SELECT
       e.total_employees,
@@ -101,17 +128,7 @@ export async function getDashboardSummary(
     CROSS JOIN this_month_summary tm
   `;
 
-  const result = await query<{
-    total_employees: number;
-    meal_expense: string;
-    suspicious_transactions: number;
-    average_payment_amount: number;
-    approval_rate: number;
-    fds_ratio: number;
-    today_payment_amount: string;
-    this_month_total: string;
-  }>(sql, params);
-
+  const result = await query<DashboardSummaryRow>(sql, params);
   const row = result.rows[0];
 
   return {

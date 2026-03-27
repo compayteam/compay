@@ -7,7 +7,7 @@ import React from 'react';
  * - FDS 심각도: LOW, MEDIUM, HIGH, CRITICAL
  * - FDS 검토 상태: REVIEWED, FALSE_POSITIVE
  */
-type BadgeVariant =
+export type BadgeVariant =
   | 'IT'
   | 'HR'
   | 'APPROVED'

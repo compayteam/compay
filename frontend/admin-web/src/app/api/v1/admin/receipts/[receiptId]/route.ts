@@ -17,10 +17,10 @@ export async function GET(
   try {
     const receiptSql = `
       SELECT
-        receipt_id::integer,
-        request_id::integer as request_id,
+        receipt_id,
+        request_id,
         store_name as merchant_name,
-        receipt_total_amount::integer as amount,
+        receipt_total_amount as amount,
         ocr_status::text as ocr_status,
         image_url as receipt_image_url,
         receipt_date::text as receipt_date,
@@ -42,7 +42,7 @@ export async function GET(
     if (row.request_id) {
       const employeeSql = `
         SELECT
-          e.employee_id::integer as employee_id,
+          e.employee_id as employee_id,
           e.name as name,
           d.name as department
         FROM request r
@@ -83,11 +83,15 @@ export async function GET(
     };
 
     const detailData: ReceiptDetail = {
-      receipt_id: row.receipt_id,
-      transaction_id: row.request_id,
-      employee: fallbackEmployee,
+      receipt_id: Number(row.receipt_id),
+      transaction_id: row.request_id ? Number(row.request_id) : 0,
+      employee: {
+        employee_id: employeeInfo?.employee_id ? Number(employeeInfo.employee_id) : 0,
+        name: employeeInfo?.name ?? '미확인',
+        department: employeeInfo?.department ?? '미지정',
+      },
       merchant_name: row.merchant_name,
-      amount: row.amount,
+      amount: Number(row.amount),
       receipt_status: normalizedStatus,
       receipt_image_url: row.receipt_image_url,
       ocr_result: ocrResult.merchant && ocrResult.date && ocrResult.total !== null
@@ -98,12 +102,15 @@ export async function GET(
           }
         : null,
       items: items.length > 0
-        ? items
+        ? items.map((item: any) => ({
+            ...item,
+            unit_price: typeof item.unit_price === 'string' ? Number(item.unit_price) : item.unit_price
+          }))
         : [
             {
               item_name: '기본 품목(상세 미추출)',
               quantity: 1,
-              unit_price: row.amount,
+              unit_price: Number(row.amount),
             },
           ],
       submitted_at: row.submitted_at,
