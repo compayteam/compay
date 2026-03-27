@@ -112,4 +112,15 @@ public class PaymentController {
 
         return ApiResponse.success("결제가 거절되었습니다.", null);
     }
+
+    //테스트 용 엔드포인트
+    @Operation(summary = "결제 취소", description = "결제 건을 취소합니다. Outbox 패턴을 통해 비동기 처리됩니다.")
+    @PostMapping("/{transactionId}/cancel")
+    public ApiResponse<Void> cancelPayment(
+            @PathVariable Long transactionId) {
+
+        paymentService.cancelPayment(transactionId);
+
+        return ApiResponse.success("결제 취소가 요청되었습니다.", null);
+    }
 }

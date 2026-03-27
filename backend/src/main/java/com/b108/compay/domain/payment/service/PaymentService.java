@@ -15,6 +15,8 @@ import com.b108.compay.global.external.fds.AiFdsClient;
 import com.b108.compay.domain.member.dto.SsafyCardDto;
 import com.b108.compay.domain.member.service.SsafyCardService;
 import com.b108.compay.domain.member.service.SsafyMemberService;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -29,9 +31,9 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.client.RestTemplate;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
-@Slf4j
 public class PaymentService {
 
     private final PaymentQrService paymentQrService;
@@ -47,6 +49,8 @@ public class PaymentService {
     private final SsafyCardService ssafyCardService;
     private final FdsLogRepository fdsLogRepository;
     private final PaymentRuleEngine paymentRuleEngine;
+    private final PaymentOutboxRepository paymentOutboxRepository;
+    private final ObjectMapper objectMapper;
 
     // POS 결제 요청 처리 (QR 스캔 시)
     public PosPaymentResponseDto requestPaymentByPos(PosPaymentRequestDto dto) {
@@ -359,7 +363,9 @@ public class PaymentService {
         transactionRepository.saveAll(canceledTxs);
     }
 
-    @Transactional
+
+    // 가맹점 결제 승인 (FDS가 아닌 정상 결제)
+    @Transactional(noRollbackFor = CustomException.class)
     public void approvePaymentByPos(Long requestId) {
         PaymentRequest request = paymentRequestRepository.findById(requestId)
                 .orElseThrow(() -> new CustomException(ErrorCode.TRANSACTION_NOT_FOUND));
@@ -385,5 +391,55 @@ public class PaymentService {
                 .merchantName(merchant.getName())
                 .amount(request.getTotalAmount())
                 .build();
+    }
+
+    /**
+     * 결제 취소 요청 (Phase 1: Producer Logic)
+     * Transaction 상태를 CANCEL_PENDING으로 변경하고 Outbox에 이벤트를 저장한다.
+     * 카프카 전송은 절대 여기서 수행하지 않는다.
+     */
+    @Transactional
+    public void cancelPayment(Long transactionId) {
+        // 1. Transaction 조회
+        Transaction transaction = transactionRepository.findById(transactionId)
+                .orElseThrow(() -> new CustomException(ErrorCode.TRANSACTION_NOT_FOUND));
+
+        // 이미 취소된 경우
+        if (transaction.getStatus() == TransactionStatus.CANCELED
+                || transaction.getStatus() == TransactionStatus.CANCEL_PENDING) {
+            throw new CustomException(ErrorCode.PAYMENT_ALREADY_CANCELED);
+        }
+
+        // 2. 상태를 CANCEL_PENDING으로 변경 (Dirty Checking)
+        transaction.changeStatus(TransactionStatus.CANCEL_PENDING);
+
+        // 3. Card 정보 조회하여 PaymentCancelEventDto 생성
+        Card card = cardRepository.findById(transaction.getCardId())
+                .orElseThrow(() -> new CustomException(ErrorCode.INVALID_CARD_INFO));
+
+        PaymentCancelEventDto eventDto = PaymentCancelEventDto.builder()
+                .transactionId(transaction.getId())
+                .cardNo(card.getCardNumberEnc())
+                .cvc(card.getCvcEnc())
+                .transactionUniqueNo(transaction.getTransactionUniqueNo())
+                .build();
+
+        // 4. JSON 직렬화 후 Outbox 저장
+        try {
+            String payload = objectMapper.writeValueAsString(eventDto);
+
+            PaymentOutbox outbox = PaymentOutbox.builder()
+                    .transactionId(transaction.getId())
+                    .topic("payment-cancel-topic")
+                    .payload(payload)
+                    .build();
+
+            paymentOutboxRepository.save(outbox);
+            log.info("[PaymentService] 결제 취소 Outbox 저장 완료 - transactionId: {}", transactionId);
+
+        } catch (JsonProcessingException e) {
+            log.error("[PaymentService] PaymentCancelEventDto JSON 변환 실패", e);
+            throw new CustomException(ErrorCode.PAYMENT_CANCEL_FAILED);
+        }
     }
 }

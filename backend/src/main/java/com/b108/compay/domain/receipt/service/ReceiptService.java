@@ -52,7 +52,7 @@ public class ReceiptService {
     }
 
     @Transactional
-    public Long saveReceipt(ReceiptSaveRequestDto dto)
+    public Long saveReceipt(ReceiptSaveRequestDto dto){
 
         LocalDateTime receiptDate = null;
         if (dto.getReceiptDate() != null) {
