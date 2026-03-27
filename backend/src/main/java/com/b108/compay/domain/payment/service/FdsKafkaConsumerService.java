@@ -42,14 +42,14 @@ public class FdsKafkaConsumerService {
                 return;
             }
 
-            Long transactionId = Long.parseLong(txIdStr);
+            Long requestId = Long.parseLong(txIdStr);
             int prediction = fraudResult.path("prediction").asInt();
             String riskLevel = fraudResult.path("risk_level").asText();
             double fraudScore = fraudResult.path("fraud_score").asDouble();
             long receiptId = fraudResult.path("receipt_id").asLong();
 
             // 트랜잭션 및 결제 요청 내역 조회 (FDS 로그 저장을 위한 부가 정보 추출)
-            PaymentRequest paymentRequest = paymentRequestRepository.findById(transactionId).orElse(null);
+            PaymentRequest paymentRequest = paymentRequestRepository.findById(requestId).orElse(null);
             if (paymentRequest == null) {
                 log.warn("[KafkaConsumer] 결제 요청 내역을 찾을 수 없습니다.");
                 return;
@@ -61,7 +61,7 @@ public class FdsKafkaConsumerService {
 
                 // DB fds_log 테이블에 저장
                 FdsLog fdsLog = FdsLog.builder()
-                        .transactionId(transactionId)
+                        .transactionId(requestId)
                         .employeeId(paymentRequest.getEmployeeId())
                         .detectionType(FdsDetectionType.AMOUNT_ANOMALY) // AI 모델 탐지이므로 기본값 지정
                         .severity(FdsSeverity.HIGH)
@@ -72,7 +72,7 @@ public class FdsKafkaConsumerService {
                         .build();
 
                 fdsLogRepository.save(fdsLog);
-                log.info("[KafkaConsumer] fds_log 테이블에 이상거래 데이터 영속화 완료 (txId: {})", transactionId);
+                log.info("[KafkaConsumer] fds_log 테이블에 이상거래 데이터 영속화 완료 (txId: {})", requestId);
 
             } else {
                 log.info("[FDS INFO] 정상 거래. TxID: {}, Score: {}", txIdStr, fraudScore);
