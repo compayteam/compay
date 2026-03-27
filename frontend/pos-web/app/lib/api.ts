@@ -1,7 +1,7 @@
 import type { PaymentRequest, PaymentResponse } from "../types/pos";
 
 export async function requestQrPayment(payload: PaymentRequest): Promise<PaymentResponse> {
-  const response = await fetch("/api/v2/pos/payments/qr", {
+  const response = await fetch("/pos/api/v2/pos/payments/qr", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",

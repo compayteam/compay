@@ -43,8 +43,8 @@ public class PaymentRuleEngine {
     private static final int LOCATION_MIN_THRESHOLD = 10; // RULE_06: 10분
 
     // RULE_05: 차단 업종 MCC 코드 목록 (추후 DB 테이블로 관리 권장)
-    @Value("${rule.blocked-mcc-codes:39153,39154,39155,39156,39157,39158,39159,39160,39161,39162,39163}")
-    private List<String> blockedMccCodes;
+    @Value("${rule.blocked-mcc-codes:39153,39154,39155,39156,39157,39158,39159,39160,39161,39162,39163,4}")
+    private List<Long> blockedMccCodes;
 
     // RULE_07: 허용된 단말 ID 목록 (추후 DB 테이블로 관리 권장)
     @Value("${rule.allowed-terminal-ids:}")
@@ -66,7 +66,7 @@ public class PaymentRuleEngine {
      */
     public RuleResult evaluateAtRequest(
             Long amount,
-            String mccCode,
+            Long mccId,
             String terminalId,
             BigDecimal prevLat, BigDecimal prevLon, LocalDateTime prevApprovedAt,
             BigDecimal curLat, BigDecimal curLon) {
@@ -79,8 +79,8 @@ public class PaymentRuleEngine {
         }
 
         // RULE_05: 차단 업종 결제
-        if (isBlockedMcc(mccCode)) {
-            log.warn("[RULE_05] 차단 업종 결제 감지 mccCode={}", mccCode);
+        if (isBlockedMcc(mccId)) {
+            log.warn("[RULE_05] 차단 업종 결제 감지 mccId={}", mccId);
             result = stronger(result, RuleResult.BLOCK);
         }
 
@@ -169,11 +169,11 @@ public class PaymentRuleEngine {
     }
 
     /** RULE_05: 차단 업종 MCC 코드 */
-    private boolean isBlockedMcc(String mccCode) {
-        if (mccCode == null || blockedMccCodes == null || blockedMccCodes.isEmpty()) {
+    private boolean isBlockedMcc(Long mccId) {
+        if (mccId == null || blockedMccCodes == null || blockedMccCodes.isEmpty()) {
             return false;
         }
-        return blockedMccCodes.contains(mccCode);
+        return blockedMccCodes.contains(mccId);
     }
 
     /**

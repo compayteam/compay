@@ -10,5 +10,5 @@ import java.util.Optional;
 @Repository
 public interface SpendingLimitRepository extends JpaRepository<SpendingLimit, SpendingLimit.SpendingLimitId> {
     List<SpendingLimit> findByIdEmployeeId(Long employeeId);
-    Optional<SpendingLimit> findByIdEmployeeIdAndIdCategoryId(Long employeeId, String categoryId);
+    Optional<SpendingLimit> findByIdEmployeeIdAndIdCategoryId(Long employeeId, Long categoryId);
 }

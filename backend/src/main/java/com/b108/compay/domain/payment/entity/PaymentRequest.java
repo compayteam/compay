@@ -28,8 +28,8 @@ public class PaymentRequest implements Persistable<Long> {
     @Column(name = "merchant_id", nullable = false)
     private Long merchantId;
 
-    @Column(name = "category_id", nullable = false, length = 30)
-    private String categoryId;
+    @Column(name = "category_id", nullable = false)
+    private Long categoryId;
 
     @Column(name = "total_amount", nullable = false)
     private Long totalAmount;
@@ -48,7 +48,7 @@ public class PaymentRequest implements Persistable<Long> {
     @Column(name = "is_fds_flagged", nullable = false)
     private Boolean isFdsFlagged = false;
 
-    public PaymentRequest(Long employeeId, Long merchantId, String categoryId, Long totalAmount) {
+    public PaymentRequest(Long employeeId, Long merchantId, Long categoryId, Long totalAmount) {
         this.employeeId = employeeId;
         this.merchantId = merchantId;
         this.categoryId = categoryId;
@@ -60,21 +60,16 @@ public class PaymentRequest implements Persistable<Long> {
     }
 
     public void cancel() {
-        this.status = RequestStatus.CANCELLED;
+        this.status = RequestStatus.CANCELED;
     }
 
-    public static PaymentRequest createCompletedCopy(PaymentRequest pendingRequest) {
-        PaymentRequest completed = new PaymentRequest(
-                pendingRequest.getEmployeeId(),
-                pendingRequest.getMerchantId(),
-                pendingRequest.getCategoryId(),
-                pendingRequest.getTotalAmount()
-        );
-        completed.status = RequestStatus.COMPLETED;
-        completed.latitude = pendingRequest.getLatitude();
-        completed.longitude = pendingRequest.getLongitude();
-        completed.isFdsFlagged = pendingRequest.getIsFdsFlagged();
-        return completed;
+    public void block() {
+        this.status = RequestStatus.CANCELED;
+        this.isFdsFlagged = true;
+    }
+
+    public void complete() {
+        this.status = RequestStatus.COMPLETED;
     }
 
     @Transient
