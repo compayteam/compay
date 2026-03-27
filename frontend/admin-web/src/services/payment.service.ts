@@ -28,9 +28,14 @@ export async function getPaymentList(filters: PaymentListFilters): Promise<Payme
   const offset = page * size;
 
   try {
-    // 1. 기본 쿼리 구성 (테이블 조인)
+    // 1. 기본 쿼리 구성 (테이블 조인이 아닌, 각 request_id별 최신 transaction만 추출)
+    // transaction 테이블은 insert-only이므로, 동일 request_id에 대해 여러 row가 존재할 수 있습니다.
     let baseSql = `
-      FROM transaction t
+      FROM (
+        SELECT DISTINCT ON (request_id) *
+        FROM transaction
+        ORDER BY request_id, created_at DESC, transaction_id DESC
+      ) t
       JOIN request r ON t.request_id = r.request_id
       JOIN employee e ON r.employee_id = e.employee_id
       JOIN department d ON e.department_id = d.department_id

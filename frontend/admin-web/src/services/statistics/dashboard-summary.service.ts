@@ -20,8 +20,8 @@ export async function getDashboardSummary(
   const params: Array<string | null> = [from, to];
   let filteredTransactionWhere = `WHERE t.approved_at >= $1::date AND t.approved_at < $2::date + INTERVAL '1 day'`;
   let employeeWhere = `WHERE 1=1`;
-  let todayWhere = `WHERE t.approved_at >= CURRENT_DATE AND t.approved_at < CURRENT_DATE + INTERVAL '1 day' AND t.status IN ('APPROVED', 'CONFIRMED', 'SETTLED')`;
-  let thisMonthWhere = `WHERE t.approved_at >= DATE_TRUNC('month', CURRENT_DATE) AND t.approved_at < DATE_TRUNC('month', CURRENT_DATE) + INTERVAL '1 month' AND t.status IN ('APPROVED', 'CONFIRMED', 'SETTLED')`;
+  let todayWhere = `WHERE t.approved_at >= CURRENT_DATE AND t.approved_at < CURRENT_DATE + INTERVAL '1 day' AND t.status IN ('APPROVED', 'CONFIRMED', 'SETTLED', 'COMPLETED')`;
+  let thisMonthWhere = `WHERE t.approved_at >= DATE_TRUNC('month', CURRENT_DATE) AND t.approved_at < DATE_TRUNC('month', CURRENT_DATE) + INTERVAL '1 month' AND t.status IN ('APPROVED', 'CONFIRMED', 'SETTLED', 'COMPLETED')`;
 
   if (departmentId) {
     const paramIndex = params.length + 1;
@@ -81,7 +81,7 @@ export async function getDashboardSummary(
     ),
     payment_summary AS (
       SELECT
-        COALESCE(AVG(amount) FILTER (WHERE status IN ('APPROVED', 'CONFIRMED', 'SETTLED')), 0)::float8 AS average_payment_amount,
+        COALESCE(AVG(amount) FILTER (WHERE status IN ('APPROVED', 'CONFIRMED', 'SETTLED', 'COMPLETED')), 0)::float8 AS average_payment_amount,
         CASE
           WHEN COUNT(*) = 0 THEN 0
           ELSE (COUNT(*) FILTER (WHERE status IN ('APPROVED', 'CONFIRMED', 'SETTLED')))::float8 / COUNT(*)

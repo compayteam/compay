@@ -105,7 +105,9 @@ export async function GET(
       JOIN department d ON e.department_id = d.department_id
       JOIN merchant m ON r.merchant_id = m.merchant_id
       LEFT JOIN receipt rc ON r.request_id = rc.request_id
-      WHERE t.transaction_id = $1
+      WHERE t.request_id = (SELECT request_id FROM transaction WHERE transaction_id = $1)
+      ORDER BY t.created_at DESC, t.transaction_id DESC
+      LIMIT 1
     `;
 
     const result = await query<PaymentDetailRow>(sql, [transactionId]);
@@ -118,19 +120,17 @@ export async function GET(
     }
 
     const row = result.rows[0];
+    const amount = Number(row.amount);
 
-    // 2. OCR 데이터에서 아이템 추출 (Mock 처리 또는 JSON 파싱)
-    let items = [];
-    if (row.ocr_raw_data && typeof row.ocr_raw_data === 'object') {
-      // 실제 구현에서는 OCR 스키마에 따라 파싱 로직 추가 필요
-      items = row.ocr_raw_data.items || [];
-    }
+    // 2. OCR 데이터에서 아이템 추출 (정규화 함수 사용)
+    const items = normalizeReceiptItems(row.ocr_raw_data, amount);
 
     // FDS 위험도 로그 조회 (최신 1건)
     const fdsLogQuery = `
       SELECT severity, amount 
       FROM fds_log 
       WHERE transaction_id = $1 
+         OR transaction_id IN (SELECT transaction_id FROM transaction WHERE request_id = (SELECT request_id FROM transaction WHERE transaction_id = $1))
       ORDER BY created_at DESC LIMIT 1
     `;
     const fdsLogResult = await query<any>(fdsLogQuery, [transactionId]);
@@ -149,10 +149,10 @@ export async function GET(
         mcc_id: row.mcc_id,
       },
       payment: {
-        amount: row.amount,
+        amount,
         currency: "KRW",
         status: row.status as any,
-        approved_at: row.approved_at ? row.approved_at.toISOString() : null
+        approved_at: normalizeApprovedAt(row.approved_at)
       },
       receipt: {
         items,

@@ -34,9 +34,21 @@ async function hasTransactionIdColumn(): Promise<boolean> {
   `;
 
   try {
-    // 2. 기본 SQL 쿼리 구성 (조인)
-    // fds_log 테이블에는 위험도 수치(risk_score)가 없으므로 severity를 기반으로 가상의 점수를 매핑합니다.
-    let sql = `
+    const res = await query<ColumnExistsRow>(sql);
+    return res.rows[0]?.exists ?? false;
+  } catch (err) {
+    console.error('Error checking transaction_id column existence:', err);
+    return false;
+  }
+}
+
+/**
+ * 기본 SQL 쿼리를 생성합니다.
+ * transaction_id 컬럼 존재 여부에 따라 조인 여부를 결정합니다.
+ */
+function buildBaseSql(includeTransactionJoin: boolean): string {
+  if (includeTransactionJoin) {
+    return `
       SELECT 
         f.fds_log_id,
         f.transaction_id,
@@ -49,10 +61,17 @@ async function hasTransactionIdColumn(): Promise<boolean> {
         f.amount,
         f.detection_type::text as detection_type,
         f.severity::text as severity,
+        CASE f.severity::text
+          WHEN 'LOW' THEN 25
+          WHEN 'MEDIUM' THEN 50
+          WHEN 'HIGH' THEN 75
+          WHEN 'CRITICAL' THEN 95
+          ELSE 0
+        END::integer AS risk_score,
         f.created_at::text as detected_at
       FROM fds_log f
-      JOIN transaction t ON f.transaction_id = t.transaction_id
-      JOIN request r ON t.request_id = r.request_id
+      LEFT JOIN transaction t ON f.transaction_id = t.transaction_id
+      LEFT JOIN request r ON t.request_id = r.request_id
       LEFT JOIN merchant m ON r.merchant_id = m.merchant_id
       JOIN employee e ON f.employee_id = e.employee_id
       JOIN department d ON e.department_id = d.department_id
