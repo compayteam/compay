@@ -49,15 +49,9 @@ public class FdsKafkaConsumerService {
             long receiptId = fraudResult.path("receipt_id").asLong();
 
             // 트랜잭션 및 결제 요청 내역 조회 (FDS 로그 저장을 위한 부가 정보 추출)
-            Transaction transaction = transactionRepository.findById(transactionId).orElse(null);
-            if (transaction == null) {
-                log.warn("[KafkaConsumer] 트랜잭션을 찾을 수 없습니다. (txId: {})", transactionId);
-                return;
-            }
-
-            PaymentRequest paymentRequest = paymentRequestRepository.findById(transaction.getRequestId()).orElse(null);
+            PaymentRequest paymentRequest = paymentRequestRepository.findById(transactionId).orElse(null);
             if (paymentRequest == null) {
-                log.warn("[KafkaConsumer] 결제 요청 내역을 찾을 수 없습니다. (requestId: {})", transaction.getRequestId());
+                log.warn("[KafkaConsumer] 결제 요청 내역을 찾을 수 없습니다.");
                 return;
             }
 
@@ -72,7 +66,7 @@ public class FdsKafkaConsumerService {
                         .detectionType(FdsDetectionType.AMOUNT_ANOMALY) // AI 모델 탐지이므로 기본값 지정
                         .severity(FdsSeverity.HIGH)
                         .description(String.format("AI FDS Model Detect: Prediction %d, Score %.3f", prediction, fraudScore))
-                        .amount(transaction.getAmount())
+                        .amount(paymentRequest.getTotalAmount())
                         .latitude(paymentRequest.getLatitude())
                         .longitude(paymentRequest.getLongitude())
                         .build();

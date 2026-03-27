@@ -50,6 +50,7 @@ public class FdsKafkaProducerService {
         }
 
         List<Transaction> transactions = transactionRepository.findByRequestId(requestId);
+
         if (transactions.isEmpty()) {
             log.warn("[FDS Request] 승인된 결제 트랜잭션 내역이 없습니다. (requestId={})", requestId);
             return;
@@ -65,8 +66,8 @@ public class FdsKafkaProducerService {
             transactionData.put("employee_id", request.getEmployeeId());
             transactionData.put("card_id", transaction.getCardId());
             transactionData.put("merchant_id", request.getMerchantId());
-            transactionData.put("merchant_name", ""); // 추후 상점명 매핑 필요 시 추가
-            transactionData.put("amount", transaction.getAmount());
+            transactionData.put("merchant_name", "");
+            transactionData.put("amount", request.getTotalAmount());
             transactionData.put("approved_at", transaction.getApprovedAt() != null ? transaction.getApprovedAt().toString() : LocalDateTime.now().toString());
             transactionData.put("status", transaction.getStatus().name());
             transactionData.put("category_id", request.getCategoryId());
@@ -77,8 +78,6 @@ public class FdsKafkaProducerService {
             receiptData.put("store_name", receipt.getStoreName());
             receiptData.put("receipt_total_amount", receipt.getReceiptTotalAmount());
             receiptData.put("ocr_status", receipt.getOcrStatus());
-            receiptData.put("store_name", receipt.getStoreName());
-            receiptData.put("receipt_total_amount", receipt.getReceiptTotalAmount());
             if (receipt.getReceiptTotalAmount() != null) {
                 receiptData.put("payment_amount", receipt.getReceiptTotalAmount());
             } else {
