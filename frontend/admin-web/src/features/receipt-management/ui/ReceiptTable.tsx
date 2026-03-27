@@ -19,7 +19,7 @@ export const ReceiptTable = ({ receipts }: ReceiptTableProps): React.ReactNode =
   const router = useRouter();
 
   return (
-    <Table className="shadow-sm">
+    <Table>
       <TableHeader>
         <TableRow>
           <TableHead>영수증 ID</TableHead>

@@ -26,7 +26,7 @@ export const PaymentTable = ({ payments }: PaymentTableProps): React.ReactNode =
   };
 
   return (
-    <Table className="shadow-sm">
+    <Table>
       <TableHeader>
         <TableRow>
           <TableHead>거래 ID</TableHead>
