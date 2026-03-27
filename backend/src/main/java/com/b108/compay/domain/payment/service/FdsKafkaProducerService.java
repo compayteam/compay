@@ -78,6 +78,8 @@ public class FdsKafkaProducerService {
             receiptData.put("store_name", receipt.getStoreName());
             receiptData.put("receipt_total_amount", receipt.getReceiptTotalAmount());
             receiptData.put("ocr_status", receipt.getOcrStatus());
+            receiptData.put("store_name", receipt.getStoreName());
+            receiptData.put("receipt_total_amount", receipt.getReceiptTotalAmount());
             if (receipt.getReceiptTotalAmount() != null) {
                 receiptData.put("payment_amount", receipt.getReceiptTotalAmount());
             } else {
