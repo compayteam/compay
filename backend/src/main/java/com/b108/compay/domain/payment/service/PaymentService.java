@@ -1,25 +1,13 @@
 package com.b108.compay.domain.payment.service;
 
 import com.b108.compay.domain.card.entity.Card;
+import com.b108.compay.domain.card.entity.CardStatus;
 import com.b108.compay.domain.card.repository.CardRepository;
 import com.b108.compay.domain.employee.entity.Employee;
 import com.b108.compay.domain.employee.repository.EmployeeRepository;
 import com.b108.compay.domain.payment.dto.*;
-import com.b108.compay.domain.payment.entity.Merchant;
-import com.b108.compay.domain.payment.entity.PaymentRequest;
-import com.b108.compay.domain.payment.entity.SpendingLimit;
-import com.b108.compay.domain.payment.entity.RequestStatus;
-import com.b108.compay.domain.payment.entity.Transaction;
-import com.b108.compay.domain.payment.entity.TransactionStatus;
-import com.b108.compay.domain.payment.repository.CategoryRepository;
-import com.b108.compay.domain.payment.repository.MerchantRepository;
-import com.b108.compay.domain.payment.repository.PaymentRequestRepository;
-import com.b108.compay.domain.payment.repository.FdsLogRepository;
-import com.b108.compay.domain.payment.repository.SpendingLimitRepository;
-import com.b108.compay.domain.payment.repository.TransactionRepository;
-import com.b108.compay.domain.payment.entity.FdsLog;
-import com.b108.compay.domain.payment.entity.FdsDetectionType;
-import com.b108.compay.domain.payment.entity.FdsSeverity;
+import com.b108.compay.domain.payment.entity.*;
+import com.b108.compay.domain.payment.repository.*;
 import com.b108.compay.global.exception.CustomException;
 import com.b108.compay.global.exception.ErrorCode;
 import com.b108.compay.global.exception.FdsBlockedException;
@@ -53,6 +41,7 @@ public class PaymentService {
     private final SsafyMemberService ssafyMemberService;
     private final SsafyCardService ssafyCardService;
     private final FdsLogRepository fdsLogRepository;
+    private final PaymentRuleEngine paymentRuleEngine;
 
     // POS 결제 요청 처리 (QR 스캔 시)
     public PosPaymentResponseDto requestPaymentByPos(PosPaymentRequestDto dto) {
@@ -110,6 +99,22 @@ public class PaymentService {
                 dto.getAmount());
         return paymentRequestRepository.save(request);
     }
+
+//        // Rule Engine Check (요청 시점)
+//        RuleResult ruleResult = paymentRuleEngine.evaluateAtRequest(
+//                dto.getAmount(),
+//                dto.getMccCode(),
+//                String.valueOf(dto.getMerchantId()),
+//                null, null, null, null, null
+//        );
+//
+//        boolean isFdsFlagged = false;
+//        if (ruleResult == RuleResult.BLOCK) {
+//            throw new CustomException(ErrorCode.FORBIDDEN); // 강제 거절
+//        } else if (ruleResult == RuleResult.REQUIRES_ADDITIONAL_AUTH) {
+//            request.flagFds();
+//            isFdsFlagged = true;
+//        }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void updateRequestStatus(Long requestId, RequestStatus status) {

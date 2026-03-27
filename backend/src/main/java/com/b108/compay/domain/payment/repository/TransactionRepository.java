@@ -78,4 +78,6 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
       """, nativeQuery = true)
   java.util.Optional<LastLocationProjection> findLastLocationByEmployeeId(
       @org.springframework.data.repository.query.Param("employeeId") Long employeeId);
+
+  long countRecentSameAmountByEmployeeAndCard(@Param("employeeId") Long employeeId, @Param("cardId") Long cardId, @Param("amount") Long amount, @Param("since") LocalDateTime since);
 }

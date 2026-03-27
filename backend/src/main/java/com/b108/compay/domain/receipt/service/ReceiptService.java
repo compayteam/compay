@@ -1,5 +1,6 @@
 package com.b108.compay.domain.receipt.service;
 
+import com.b108.compay.domain.payment.service.FdsKafkaProducerService;
 import com.b108.compay.domain.receipt.client.OcrClient;
 import com.b108.compay.domain.receipt.dto.OcrRequestDto;
 import com.b108.compay.domain.receipt.dto.OcrResponseDto;
@@ -23,6 +24,7 @@ public class ReceiptService {
 
     private final ReceiptRepository receiptRepository;
     private final S3Service s3Service;
+    private final FdsKafkaProducerService fdsKafkaProducerService;
     private final OcrClient ocrClient;
 
     public OcrResponseDto extractReceiptInfo(OcrRequestDto dto) {
