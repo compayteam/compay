@@ -25,7 +25,7 @@ public class SsafyFinanceClient {
     private String apiKey;
 
     /**
-     * SSAFY 금융 API POST 호출 (구버전 - Header 없음)
+     * SSAFY 금융 API POST 호출 (DTO 버전)
      */
     public <T> T post(String path, Object requestBody, Class<T> responseType) {
         Map<String, Object> bodyMap = objectMapper.convertValue(requestBody, Map.class);
@@ -43,7 +43,6 @@ public class SsafyFinanceClient {
             }
 
             return objectMapper.treeToValue(responseNode, responseType);
-
         } catch (HttpStatusCodeException e) {
             ssafyErrorMapper.mapAndThrowByContent(e.getResponseBodyAsString());
             throw new CustomException(ErrorCode.SSAFY_Q1000);
