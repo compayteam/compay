@@ -63,10 +63,6 @@ public class PaymentQrService {
 
     // QR ID로 직원 ID 조회
     public Long getEmployeeIdFromQr(String qrId) {
-        if (qrId != null && qrId.startsWith(PAYLOAD_SCHEME)) {
-            qrId = qrId.substring(PAYLOAD_SCHEME.length());
-        }
-
         String savedId = redisTemplate.opsForValue().get(QR_REDIS_PREFIX + qrId);
         if (savedId == null) {
             // Redis에서 값이 조회되지 않으면 만료되었거나 유효하지 않은 QR

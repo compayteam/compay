@@ -15,24 +15,24 @@ import axiosInstance from '../api/axiosInstance';
 // ─────────────────────────────────────────────────
 
 export type TransactionItem = {
-  request_id: number;
+  request_id: string;
   merchant_name: string;
   category_name: string;
-  amount: number;
+  amount: string;
   status: string;
   /** FDS(이상거래탐지) 플래그 여부. true이면 검토 필요 */
   is_fds_flagged: boolean | null;
-  corp_transaction_id: number | null;
-  personal_transaction_id: number | null;
+  corp_transaction_id: string | null;
+  personal_transaction_id: string | null;
   approved_at: string; // ISO 8601 형식 (OffsetDateTime)
 };
 
 export type PaymentHistoryListResponse = {
   content: TransactionItem[];
-  page: number;
-  size: number;
-  total_elements: number;
-  total_pages: number;
+  page: string;
+  size: string;
+  total_elements: string;
+  total_pages: string;
 };
 
 // ─────────────────────────────────────────────────
@@ -78,15 +78,15 @@ export async function getPaymentHistory(
 // ─────────────────────────────────────────────────
 
 export type PaymentDetailResponse = {
-  request_id: number;
+  request_id: string;
   merchant: {
-    merchant_id: number;
+    merchant_id: string;
     merchant_name: string;
-    mcc_id: number;
+    mcc_id: string;
   };
   payments: Array<{
-    transaction_id: number;
-    amount: number;
+    transaction_id: string;
+    amount: string;
     currency: string;
     status: string;
     payment_method: string;
@@ -94,18 +94,18 @@ export type PaymentDetailResponse = {
     is_personal?: boolean;
   }>;
   employee: {
-    employee_id: number;
+    employee_id: string;
     name: string;
     department: string;
   };
   receipt: {
-    receipt_id: number;
+    receipt_id: string;
     items: any;
   } | null;
 };
 
 export async function getPaymentDetail(
-  transactionIds: number[],
+  transactionIds: string[],
   employeeId: number = 1, // [TODO: JWT 구현 후 제거]
 ): Promise<PaymentDetailResponse> {
   const idsParam = transactionIds.join(',');

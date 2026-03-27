@@ -291,7 +291,7 @@ public class PaymentService {
     @Transactional(readOnly = true)
     public BalanceResponseDto getBalances(Long employeeId) {
         List<SpendingLimit> limits = spendingLimitRepository.findByIdEmployeeId(employeeId);
-        
+
         // 카테고리 이름 매핑을 위해 전체 카테고리 정보 조회
         Map<Long, String> categoryMap = new HashMap<>();
         categoryRepository.findAll().forEach(cat -> categoryMap.put(cat.getId(), cat.getName()));

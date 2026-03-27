@@ -28,7 +28,7 @@ public class SsafyFinanceClient {
     private String apiKey;
 
     /**
-     * SSAFY 금융 API POST 호출 (구버전 - Header 없음)
+     * SSAFY 금융 API POST 호출 (DTO 버전)
      */
     public <T> T post(String path, Object requestBody, Class<T> responseType) {
         Map<String, Object> bodyMap = objectMapper.convertValue(requestBody, Map.class);
@@ -68,7 +68,7 @@ public class SsafyFinanceClient {
         // 요청 바디 구성 (Header + Body)
         Map<String, Object> bodyMap = new HashMap<>();
         bodyMap.put("Header", header);
-        
+
         if (requestBody != null) {
             Map<String, Object> dataFields = objectMapper.convertValue(requestBody, Map.class);
             bodyMap.putAll(dataFields);

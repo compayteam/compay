@@ -1,5 +1,6 @@
 package com.b108.compay.domain.receipt.service;
 
+import com.b108.compay.domain.payment.service.FdsKafkaProducerService;
 import com.b108.compay.domain.receipt.client.OcrClient;
 import com.b108.compay.domain.receipt.dto.OcrRequestDto;
 import com.b108.compay.domain.receipt.dto.OcrResponseDto;
@@ -22,6 +23,7 @@ public class ReceiptService {
 
     private final ReceiptRepository receiptRepository;
     private final S3Service s3Service;
+    private final FdsKafkaProducerService fdsKafkaProducerService;
     private final OcrClient ocrClient;
 
     public OcrResponseDto extractReceiptInfo(OcrRequestDto dto) {
@@ -36,24 +38,34 @@ public class ReceiptService {
     }
 
     @Transactional
-    public Long saveReceipt(ReceiptSaveRequestDto dto) {
+    public Long saveReceipt(ReceiptSaveRequestDto dto){
 
         LocalDateTime receiptDate = null;
         if (dto.getReceiptDate() != null) {
             DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
             receiptDate = LocalDateTime.parse(dto.getReceiptDate(), formatter);
         }
+
         Receipt receipt = Receipt.builder()
                 .requestId(dto.getRequestId())
                 .imageUrl(dto.getImageUrl())
                 .storeName(dto.getStoreName())
                 .receiptTotalAmount(dto.getReceiptTotalAmount() != null ? dto.getReceiptTotalAmount().longValue() : 0L)
                 .receiptDate(receiptDate)
-                .ocrStatus(OcrStatus.SUCCESS) // 👈 문자열 대신 깔끔하게 Enum 사용!
+                .ocrStatus(OcrStatus.SUCCESS)
                 .ocrRawData(dto.getOcrRawDataJson())
                 .build();
-//        Receipt receipt = Receipt.create(dto.getRequestId(), dto.getImageUrl());
-        return receiptRepository.save(receipt).getId();
+
+        Long savedId = receiptRepository.save(receipt).getId();
+
+        // 영수증 인증 처리가 완료되었다고 간주하고 비동기 AI-FDS 모델 파이프라인으로 넘김
+        try {
+            fdsKafkaProducerService.sendFdsEvaluationRequest(dto.getRequestId());
+        } catch (Exception e) {
+            // Kafka 에러로 인해 영수증 저장이 롤백되지 않도록 방어 코드
+        }
+
+        return savedId;
     }
 
     @Transactional(readOnly = true)

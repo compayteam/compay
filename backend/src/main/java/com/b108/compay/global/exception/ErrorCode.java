@@ -54,6 +54,11 @@ public enum ErrorCode {
     SSAFY_Q1000(HttpStatus.INTERNAL_SERVER_ERROR, "서버 에러입니다."),
     SSAFY_Q1001(HttpStatus.BAD_REQUEST, "요청 본문의 형식이 잘못되었습니다. JSON 형식 또는 데이터 타입을 확인해 주세요."),
 
+    // 결제 취소 관련
+    PAYMENT_CANCEL_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "결제 취소 처리에 실패했습니다."),
+    PAYMENT_ALREADY_CANCELED(HttpStatus.BAD_REQUEST, "이미 취소된 결제입니다."),
+    PAYMENT_CANCEL_API_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "외부 결제 취소 API 호출에 실패했습니다."),
+
     // 공통
     INVALID_PARAMETER(HttpStatus.BAD_REQUEST, "요청 값이 올바르지 않습니다.");
 

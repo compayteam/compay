@@ -23,7 +23,7 @@ import { getPaymentDetail, PaymentDetailResponse } from '../services/paymentApi'
 interface PaymentDetailModalProps {
   visible: boolean;
   onClose: () => void;
-  transactionIds: number[] | null;
+  transactionIds: string[] | null;
 }
 
 export default function PaymentDetailModal({
@@ -113,7 +113,7 @@ export default function PaymentDetailModal({
   };
 
   // 총 금액 계산
-  const totalAmount = detailData?.payments.reduce((sum, p) => sum + p.amount, 0) || 0;
+  const totalAmount = detailData?.payments.reduce((sum, p) => sum + Number(p.amount), 0) || 0;
 
   // 상태 한글화
   const getStatusText = (status: string) => {
@@ -221,7 +221,7 @@ export default function PaymentDetailModal({
                       </View>
                     )}
                   </View>
-                  <Text style={styles.methodAmount}>{payment.amount.toLocaleString()}원</Text>
+                  <Text style={styles.methodAmount}>{Number(payment.amount).toLocaleString()}원</Text>
                 </View>
               ))}
             </View>

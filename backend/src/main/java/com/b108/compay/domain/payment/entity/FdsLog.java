@@ -13,6 +13,7 @@ import org.springframework.data.domain.Persistable;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import com.github.f4b6a3.tsid.TsidCreator;
 
 @Entity
 @Table(name = "fds_log")
