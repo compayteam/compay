@@ -18,7 +18,7 @@ export type CardRegisterRequest = {
 };
 
 export type CardRegisterResponse = {
-  cardId: number;
+  cardId: string;
   cardNumber: string;       // 마스킹된 번호 (예: ****-****-****-1234)
   expiry: string;
   isAutoPaymentConsented: boolean;

@@ -18,7 +18,7 @@ export type DownloadUrlResponse = {
  * GET /api/v2/receipts/presigned-url?requestId={id}&extension={ext}
  */
 export async function getPresignedUrlForUpload(
-  requestId: number,
+  requestId: string,
   extension: string = 'jpg',
 ): Promise<PresignedUrlResponse> {
   const response = await axiosInstance.get<{ data: PresignedUrlResponse }>(
@@ -33,10 +33,10 @@ export async function getPresignedUrlForUpload(
  * POST /api/v2/receipts
  */
 export async function saveReceiptToDb(
-  requestId: number,
+  requestId: string,
   imageUrl: string,
-): Promise<number> {
-  const response = await axiosInstance.post<{ data: number }>(
+): Promise<string> {
+  const response = await axiosInstance.post<{ data: string }>(
     '/receipts',
     { request_id: requestId, image_url: imageUrl },
   );
@@ -48,7 +48,7 @@ export async function saveReceiptToDb(
  * GET /api/v2/receipts/{requestId}/presigned-url
  */
 export async function getPresignedUrlForDownload(
-  requestId: number,
+  requestId: string,
 ): Promise<DownloadUrlResponse> {
   const response = await axiosInstance.get<{ data: DownloadUrlResponse }>(
     `/receipts/${requestId}/presigned-url`,
