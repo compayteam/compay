@@ -115,7 +115,7 @@ class SettlementJobIntegrationTest {
         t1.setRequest(req);
         t1.setCard(card);
         t1.setAmount(5000L);
-        t1.setStatus(TransactionStatus.CONFIRMED);
+        t1.setStatus(TransactionStatus.APPROVED);
         t1.setApprovedAt(LocalDateTime.now());
         transactionRepository.save(t1);
 
