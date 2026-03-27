@@ -4,7 +4,24 @@ import React, { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { PaymentDetail, PaymentDetailResponse } from '../model/types';
 import { getPaymentDetail } from '../api/get-payment-detail';
-import { Badge } from '@/shared/ui/badge/badge';
+import { Badge, BadgeVariant } from '@/shared/ui/badge/badge';
+
+function formatApprovedAt(approvedAt: string | null): string {
+  if (!approvedAt) {
+    return 'Pending approval';
+  }
+
+  const date = new Date(approvedAt);
+  return Number.isNaN(date.getTime()) ? 'Pending approval' : date.toLocaleString('ko-KR');
+}
+
+function getDepartmentBadgeVariant(department: string): BadgeVariant {
+  if (department === 'IT' || department === 'HR') {
+    return department;
+  }
+
+  return 'DEFAULT';
+}
 
 /**
  * 우측에서 슬라이딩되어 나타나는 결제 상세 드로어 컴포넌트
@@ -14,66 +31,58 @@ export const PaymentSideDrawer = (): React.ReactNode => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const paymentId = searchParams.get('id');
-  
-  const [data, setData] = useState<PaymentDetail | null>(null);
-  const [loading, setLoading] = useState<boolean>(false);
-  const [isOpen, setIsOpen] = useState<boolean>(false);
+  const isOpen = Boolean(paymentId);
 
-  // ID 변화 감지 및 데이터 로딩
-  useEffect(() => {
-    if (paymentId) {
-      setLoading(true);
-      setIsOpen(true);
-      getPaymentDetail(paymentId)
-        .then((res: PaymentDetailResponse) => {
-          setData(res.data);
-        })
-        .catch((err) => {
-          console.error(err);
-          alert('내역을 불러오는데 실패했습니다.');
-          handleClose();
-        })
-        .finally(() => setLoading(false));
-    } else {
-      setIsOpen(false);
-      // 애니메이션을 위해 데이터는 비우지 않고 유지했다가 닫힌 뒤 비움
-      setTimeout(() => setData(null), 300);
-    }
-  }, [paymentId]);
+  const [data, setData] = useState<PaymentDetail | null>(null);
+  const [failedPaymentId, setFailedPaymentId] = useState<string | null>(null);
 
   const handleClose = (): void => {
-    // URL 파라미터 제거하여 닫기
     const params = new URLSearchParams(searchParams.toString());
     params.delete('id');
     router.push(`/payments?${params.toString()}`, { scroll: false });
   };
 
+  useEffect(() => {
+    if (paymentId) {
+      getPaymentDetail(paymentId)
+        .then((res: PaymentDetailResponse) => {
+          setFailedPaymentId(null);
+          setData(res.data);
+        })
+        .catch((err) => {
+          console.error(err);
+          setFailedPaymentId(paymentId);
+          alert('Failed to load payment detail.');
+        })
+    } else {
+      setTimeout(() => setData(null), 300);
+    }
+  }, [paymentId]);
+
+  const loading = isOpen && failedPaymentId !== paymentId && data?.transaction_id !== paymentId;
+
   return (
     <>
-      {/* 백드롭 (배경 어둡게 처리) */}
-      <div 
+      <div
         className={`fixed inset-0 bg-black/20 backdrop-blur-[2px] z-40 transition-opacity duration-300 ${isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
         onClick={handleClose}
       />
 
-      {/* 사이드 패널 */}
-      <aside 
+      <aside
         className={`fixed right-0 top-0 h-full w-full sm:w-[500px] lg:w-[600px] bg-white z-50 shadow-2xl transition-transform duration-300 ease-in-out transform ${isOpen ? 'translate-x-0' : 'translate-x-full'}`}
       >
         <div className="flex flex-col h-full">
-          {/* 헤더 */}
           <div className="p-6 border-b border-gray-100 flex items-center justify-between bg-white sticky top-0 z-10">
-            <button 
+            <button
               onClick={handleClose}
               className="px-4 py-2 text-sm font-bold text-blue-600 hover:bg-blue-50 rounded-lg transition-colors flex items-center gap-1"
             >
-              접기 ≫
+              Close
             </button>
             <h2 className="text-lg font-bold text-gray-900">결제 상세 내역</h2>
-            <div className="w-[70px]" /> {/* 밸런싱용 */}
+            <div className="w-[70px]" />
           </div>
 
-          {/* 컨텐츠 (스크롤 가능 영역) */}
           <div className="flex-1 overflow-y-auto p-8 custom-scrollbar">
             {loading ? (
               <div className="flex items-center justify-center h-full">
@@ -81,30 +90,32 @@ export const PaymentSideDrawer = (): React.ReactNode => {
               </div>
             ) : data ? (
               <div className="space-y-8 animate-in fade-in slide-in-from-right-4 duration-500">
-                {/* 섹션 1: 핵심 요약 */}
                 <section>
                   <p className="text-xs font-bold text-blue-600 mb-2 uppercase tracking-wider">거래 #{data.transaction_id}</p>
                   <h3 className="text-4xl font-black text-gray-900 mb-6">
-                    {data.payment.amount.toLocaleString()} 
+                    {data.payment.amount.toLocaleString()}
                     <span className="text-xl font-medium text-gray-400 ml-2">{data.payment.currency}</span>
                   </h3>
                   <div className="flex gap-2 mb-8">
                     <Badge variant={data.payment.status}>
-                      {data.payment.status === 'APPROVED' ? '승인완료' : 
-                       data.payment.status === 'PENDING' ? '대기중' : 
-                       data.payment.status === 'REJECTED' ? '반려' : '취소'}
+                      {data.payment.status === 'APPROVED'
+                        ? '승인완료'
+                        : data.payment.status === 'PENDING'
+                          ? '대기중'
+                          : data.payment.status === 'REJECTED'
+                            ? '반려'
+                            : '취소'}
                     </Badge>
-                    <Badge variant={data.employee.department as any}>{data.employee.department}</Badge>
+                    <Badge variant={getDepartmentBadgeVariant(data.employee.department)}>{data.employee.department}</Badge>
                   </div>
                 </section>
 
                 <div className="h-px bg-gray-50" />
 
-                {/* 섹션 2: 결제 정보 테이블형 */}
                 <section className="space-y-4">
                   <div className="flex justify-between items-start">
                     <span className="text-sm font-medium text-gray-400">결제 일시</span>
-                    <span className="text-gray-900 font-bold">{new Date(data.payment.approved_at).toLocaleString('ko-KR')}</span>
+                    <span className="text-gray-900 font-bold">{formatApprovedAt(data.payment.approved_at)}</span>
                   </div>
                   <div className="flex justify-between items-start">
                     <span className="text-sm font-medium text-gray-400">가맹점</span>
@@ -117,7 +128,6 @@ export const PaymentSideDrawer = (): React.ReactNode => {
 
                 <div className="h-px bg-gray-50" />
 
-                {/* 섹션 3: 영수증 세부 내역 */}
                 <section>
                   <h4 className="font-bold text-gray-900 mb-4 flex items-center gap-2">
                     <span className="w-1 h-4 bg-blue-600 rounded-full" /> 영수증 내역
@@ -125,8 +135,12 @@ export const PaymentSideDrawer = (): React.ReactNode => {
                   <div className="bg-gray-50 rounded-xl p-4 space-y-3">
                     {data.receipt.items.map((item, idx) => (
                       <div key={idx} className="flex justify-between items-center text-sm">
-                        <span className="text-gray-700 font-medium">{item.item_name} <span className="text-gray-400 text-xs">x{item.quantity}</span></span>
-                        <span className="text-gray-900 font-bold font-mono">{(item.unit_price * item.quantity).toLocaleString()}</span>
+                        <span className="text-gray-700 font-medium">
+                          {item.item_name} <span className="text-gray-400 text-xs">x{item.quantity}</span>
+                        </span>
+                        <span className="text-gray-900 font-bold font-mono">
+                          {(item.unit_price * item.quantity).toLocaleString()}
+                        </span>
                       </div>
                     ))}
                     <div className="pt-3 border-t border-gray-200 flex justify-between items-center">
@@ -136,17 +150,22 @@ export const PaymentSideDrawer = (): React.ReactNode => {
                   </div>
                 </section>
 
-                {/* 섹션 4: 결제자 및 사후 관리 */}
                 <section className="grid grid-cols-2 gap-4">
                   <div className="p-4 rounded-xl border border-gray-100">
                     <p className="text-xs font-medium text-gray-400 mb-1">결제자</p>
-                    <p className="text-gray-900 font-bold">{data.employee.name} {data.employee.position}</p>
+                    <p className="text-gray-900 font-bold">
+                      {data.employee.name} {data.employee.position}
+                    </p>
                   </div>
                   <div className={`p-4 rounded-xl border ${data.fds.is_flagged ? 'border-red-100 bg-red-50' : 'border-green-100 bg-green-50'}`}>
                     <p className="text-xs font-medium text-gray-400 mb-1">FDS 위험도</p>
                     <p className={`font-black ${data.fds.is_flagged ? 'text-red-600' : 'text-green-600'}`}>{data.fds.risk_score}/100</p>
                   </div>
                 </section>
+              </div>
+            ) : failedPaymentId === paymentId ? (
+              <div className="flex items-center justify-center h-full text-sm font-medium text-gray-500">
+                Payment detail is unavailable.
               </div>
             ) : null}
           </div>

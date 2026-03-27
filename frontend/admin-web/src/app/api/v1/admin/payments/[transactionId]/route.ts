@@ -2,11 +2,81 @@ import { NextRequest, NextResponse } from 'next/server';
 import { query } from '@/shared/lib/db';
 import { PaymentDetail } from '@/features/payment-management/model/types';
 
+interface PaymentDetailRow {
+  transaction_id: string;
+  employee_id: string;
+  employee_name: string;
+  department_name: string;
+  position: string | null;
+  merchant_name: string;
+  mcc_id: string;
+  amount: number | string;
+  status: PaymentDetail['payment']['status'];
+  approved_at: Date | string | null;
+  is_fds_flagged: boolean | null;
+  ocr_raw_data: unknown;
+}
+
+interface FdsLogRow {
+  severity: string | null;
+}
+
+function normalizeReceiptItems(rawData: unknown, fallbackAmount: number) {
+  const parsedData =
+    typeof rawData === 'string'
+      ? (() => {
+          try {
+            return JSON.parse(rawData);
+          } catch {
+            return null;
+          }
+        })()
+      : rawData;
+
+  const rawItems =
+    parsedData &&
+    typeof parsedData === 'object' &&
+    Array.isArray((parsedData as { items?: unknown[] }).items)
+      ? (parsedData as { items: unknown[] }).items
+      : [];
+
+  if (rawItems.length === 0) {
+    return [
+      {
+        item_name: '기본 항목(상세 미제공)',
+        quantity: 1,
+        unit_price: fallbackAmount,
+      },
+    ];
+  }
+
+  return rawItems.map((item) => {
+    const normalizedItem = typeof item === 'object' && item !== null ? (item as Record<string, unknown>) : {};
+    const quantity = Number(normalizedItem.quantity);
+    const unitPrice = Number(normalizedItem.unit_price);
+
+    return {
+      item_name: typeof normalizedItem.item_name === 'string' ? normalizedItem.item_name : '항목',
+      quantity: Number.isFinite(quantity) && quantity > 0 ? quantity : 1,
+      unit_price: Number.isFinite(unitPrice) ? unitPrice : fallbackAmount,
+    };
+  });
+}
+
+function normalizeApprovedAt(value: unknown): string | null {
+  if (value instanceof Date) {
+    return value.toISOString();
+  }
+
+  if (typeof value === 'string' && value.length > 0) {
+    return value;
+  }
+
+  return null;
+}
+
 /**
- * 결제 내역 세부 조회 API (AWS RDS 연동)
- * @param {NextRequest} req 요청 객체
- * @param {Object} context 경로 변수 포함 컨텍스트
- * @returns {Promise<NextResponse>} 결제 상세 정보 응답
+ * 결제 내역 상세 조회 API (AWS RDS 연동)
  */
 export async function GET(
   req: NextRequest,
@@ -15,9 +85,8 @@ export async function GET(
   const transactionId = (await params).transactionId;
 
   try {
-    // 1. 상세 정보 조회를 위한 대규모 조인 쿼리
     const sql = `
-      SELECT 
+      SELECT
         t.transaction_id::text,
         e.employee_id::text,
         e.name as employee_name,
@@ -39,7 +108,7 @@ export async function GET(
       WHERE t.transaction_id = $1
     `;
 
-    const result = await query<any>(sql, [transactionId]);
+    const result = await query<PaymentDetailRow>(sql, [transactionId]);
 
     if (result.rows.length === 0) {
       return NextResponse.json(
@@ -49,25 +118,18 @@ export async function GET(
     }
 
     const row = result.rows[0];
+    const amount = Number(row.amount);
+    const items = normalizeReceiptItems(row.ocr_raw_data, amount);
 
-    // 2. OCR 데이터에서 아이템 추출 (Mock 처리 또는 JSON 파싱)
-    let items = [];
-    if (row.ocr_raw_data && typeof row.ocr_raw_data === 'object') {
-      // 실제 구현에서는 OCR 스키마에 따라 파싱 로직 추가 필요
-      items = row.ocr_raw_data.items || [];
-    }
-
-    // 3. FDS 위험도 데이터 조회 (최신 로그 기준)
     const fdsSql = `
-      SELECT severity, amount 
-      FROM fds_log 
-      WHERE transaction_id = $1 
+      SELECT severity, amount
+      FROM fds_log
+      WHERE transaction_id = $1
       ORDER BY created_at DESC LIMIT 1
     `;
-    const fdsResult = await query<any>(fdsSql, [transactionId]);
+
+    const fdsResult = await query<FdsLogRow>(fdsSql, [transactionId]);
     const fdsLog = fdsResult.rows[0];
-    
-    // 위험도 점수 맵핑 (Demo용 로직)
     const riskScore = fdsLog ? (fdsLog.severity === 'CRITICAL' ? 95 : fdsLog.severity === 'HIGH' ? 75 : 30) : 10;
 
     const detailData: PaymentDetail = {
@@ -76,32 +138,30 @@ export async function GET(
         employee_id: row.employee_id,
         name: row.employee_name,
         department: row.department_name,
-        position: row.position || '사원'
+        position: row.position || '사원',
       },
       merchant: {
         merchant_name: row.merchant_name,
-        mcc_id: row.mcc_id
+        mcc_id: row.mcc_id,
       },
       payment: {
-        amount: row.amount,
-        currency: "KRW",
-        status: row.status as any,
-        approved_at: row.approved_at.toISOString()
+        amount,
+        currency: 'KRW',
+        status: row.status as PaymentDetail['payment']['status'],
+        approved_at: normalizeApprovedAt(row.approved_at),
       },
       receipt: {
-        items: items.length > 0 ? items : [
-          { item_name: "기본 품목(상세 미추출)", quantity: 1, unit_price: row.amount }
-        ]
+        items,
       },
       fds: {
-        is_flagged: row.is_fds_flagged,
-        risk_score: riskScore
-      }
+        is_flagged: Boolean(row.is_fds_flagged),
+        risk_score: riskScore,
+      },
     };
 
     return NextResponse.json({
-      message: "결제 상세 조회에 성공했습니다.",
-      data: detailData
+      message: '결제 상세 조회에 성공했습니다.',
+      data: detailData,
     });
   } catch (error) {
     console.error('Database query error:', error);
