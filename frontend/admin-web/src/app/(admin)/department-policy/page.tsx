@@ -23,7 +23,7 @@ export default async function DepartmentPolicyPage({
 
   if (departments.length === 0) {
     return (
-      <div className="max-w-5xl mx-auto pb-20">
+      <div className="max-w-[1400px] mx-auto pb-20 relative">
         <div className="mb-8">
           <h1 className="text-2xl font-bold text-gray-900">부서별 정책 관리</h1>
           <p className="text-gray-500 font-medium mt-1">
@@ -60,7 +60,7 @@ export default async function DepartmentPolicyPage({
   );
 
   return (
-    <div className="max-w-5xl mx-auto pb-20">
+    <div className="max-w-[1400px] mx-auto pb-20 relative">
       <div className="mb-8 space-y-5">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">부서별 정책 관리</h1>

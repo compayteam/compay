@@ -8,7 +8,7 @@ export interface PaymentHistory {
   merchant_name: string;
   merchant_id: string;
   amount: number;
-  status: 'APPROVED' | 'PENDING' | 'REJECTED' | 'CANCELLED';
+  status: 'APPROVED' | 'PENDING' | 'REJECTED' | 'CANCELLED' | 'SETTLED' | 'COMPLETED' | 'CONFIRMED';
   approved_at: string;
 }
 
@@ -33,7 +33,7 @@ export interface PaymentDetail {
   payment: {
     amount: number;
     currency: string;
-    status: 'APPROVED' | 'PENDING' | 'REJECTED' | 'CANCELLED';
+    status: 'APPROVED' | 'PENDING' | 'REJECTED' | 'CANCELLED' | 'SETTLED' | 'COMPLETED' | 'CONFIRMED';
     approved_at: string | null;
   };
   receipt: {
@@ -41,7 +41,7 @@ export interface PaymentDetail {
   };
   fds: {
     is_flagged: boolean;
-    risk_score: number;
+    severity?: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
   };
 }
 

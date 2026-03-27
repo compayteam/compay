@@ -26,7 +26,7 @@ export const PaymentTable = ({ payments }: PaymentTableProps): React.ReactNode =
   };
 
   return (
-    <Table className="shadow-sm">
+    <Table>
       <TableHeader>
         <TableRow>
           <TableHead>거래 ID</TableHead>
@@ -70,14 +70,16 @@ export const PaymentTable = ({ payments }: PaymentTableProps): React.ReactNode =
                 {payment.employee_id}
               </TableCell>
               <TableCell>
-                <Badge variant={payment.status}>
-                  {payment.status === 'APPROVED' ? '승인완료' : 
-                   payment.status === 'PENDING' ? '대기중' : 
+                <Badge variant={payment.status as any}>
+                  {payment.status === 'SETTLED' ? '정산 완료' :
+                   payment.status === 'APPROVED' || payment.status === 'CONFIRMED' ? '승인 완료' :
+                   payment.status === 'COMPLETED' ? '결제 완료' :
+                   payment.status === 'PENDING' ? '결제 대기' :
                    payment.status === 'REJECTED' ? '반려' : '취소'}
                 </Badge>
               </TableCell>
               <TableCell className="text-gray-400 text-xs font-medium">
-                {new Date(payment.approved_at).toLocaleString('ko-KR')}
+                {payment.approved_at ? new Date(payment.approved_at).toLocaleString('ko-KR') : '1900-01-01'}
               </TableCell>
             </TableRow>
           ))

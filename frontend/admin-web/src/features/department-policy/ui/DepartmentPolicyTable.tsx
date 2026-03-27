@@ -60,7 +60,7 @@ export const DepartmentPolicyTable = ({
   }
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-gray-100 shadow-sm">
+    <div className="overflow-hidden rounded-2xl border border-gray-100 shadow-sm flex flex-col min-h-[600px] bg-white animate-in slide-in-from-bottom-4 duration-500">
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b border-gray-100 bg-gray-50">

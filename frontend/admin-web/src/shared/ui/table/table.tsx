@@ -9,7 +9,7 @@ interface TableProps {
  * 데이터 목록을 표시하기 위한 기본 테이블 컴포넌트
  */
 export const Table = ({ children, className = '', ...props }: TableProps & React.HTMLAttributes<HTMLDivElement>): React.ReactNode => (
-  <div className={`w-full overflow-x-auto rounded-xl border border-gray-100 bg-white ${className}`} {...props}>
+  <div className={`w-full overflow-x-auto h-full ${className}`} {...props}>
     <table className="w-full text-left text-sm border-collapse">
       {children}
     </table>

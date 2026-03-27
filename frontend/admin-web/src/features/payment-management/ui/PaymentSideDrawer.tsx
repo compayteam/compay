@@ -8,7 +8,7 @@ import { Badge, BadgeVariant } from '@/shared/ui/badge/badge';
 
 function formatApprovedAt(approvedAt: string | null): string {
   if (!approvedAt) {
-    return 'Pending approval';
+    return '1900-01-01';
   }
 
   const date = new Date(approvedAt);
@@ -97,14 +97,18 @@ export const PaymentSideDrawer = (): React.ReactNode => {
                     <span className="text-xl font-medium text-gray-400 ml-2">{data.payment.currency}</span>
                   </h3>
                   <div className="flex gap-2 mb-8">
-                    <Badge variant={data.payment.status}>
-                      {data.payment.status === 'APPROVED'
-                        ? '승인완료'
-                        : data.payment.status === 'PENDING'
-                          ? '대기중'
-                          : data.payment.status === 'REJECTED'
-                            ? '반려'
-                            : '취소'}
+                    <Badge variant={data.payment.status as any}>
+                      {data.payment.status === 'SETTLED'
+                        ? '정산 완료'
+                        : data.payment.status === 'APPROVED' || data.payment.status === 'CONFIRMED'
+                          ? '승인 완료'
+                          : data.payment.status === 'COMPLETED'
+                            ? '결제 완료'
+                            : data.payment.status === 'PENDING'
+                              ? '결제 대기'
+                              : data.payment.status === 'REJECTED'
+                                ? '반려'
+                                : '취소'}
                     </Badge>
                     <Badge variant={getDepartmentBadgeVariant(data.employee.department)}>{data.employee.department}</Badge>
                   </div>
@@ -159,7 +163,13 @@ export const PaymentSideDrawer = (): React.ReactNode => {
                   </div>
                   <div className={`p-4 rounded-xl border ${data.fds.is_flagged ? 'border-red-100 bg-red-50' : 'border-green-100 bg-green-50'}`}>
                     <p className="text-xs font-medium text-gray-400 mb-1">FDS 위험도</p>
-                    <p className={`font-black ${data.fds.is_flagged ? 'text-red-600' : 'text-green-600'}`}>{data.fds.risk_score}/100</p>
+                    <p className={`font-black ${data.fds.is_flagged ? 'text-red-600' : 'text-green-600'}`}>
+                      {data.fds.severity === 'CRITICAL' ? '심각 (CRITICAL)' : 
+                       data.fds.severity === 'HIGH' ? '위험 (HIGH)' : 
+                       data.fds.severity === 'MEDIUM' ? '주의 (MEDIUM)' : 
+                       data.fds.severity === 'LOW' ? '경고 (LOW)' : 
+                       '안전 (SAFE)'}
+                    </p>
                   </div>
                 </section>
               </div>

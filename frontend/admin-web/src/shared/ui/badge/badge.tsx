@@ -26,7 +26,9 @@ export type BadgeVariant =
   | 'FALSE_POSITIVE'
   | 'DEFAULT'
   | 'FAILED'
-  | 'SUCCESS';
+  | 'SUCCESS'
+  | 'COMPLETED'
+  | 'SETTLED';
 
 interface BadgeProps {
   children: React.ReactNode;
@@ -64,6 +66,8 @@ export const Badge = ({ children, variant = 'DEFAULT', className = '' }: BadgePr
     // FDS 검토 상태
     REVIEWED: 'bg-green-50 text-green-600 border-green-100',
     FALSE_POSITIVE: 'bg-gray-100 text-gray-500 border-gray-200',
+    COMPLETED: 'bg-blue-50 text-blue-600 border-blue-100',
+    SETTLED: 'bg-indigo-50 text-indigo-600 border-indigo-100',
     // 기본값
     DEFAULT: 'bg-gray-50 text-gray-600 border-gray-100',
   };
