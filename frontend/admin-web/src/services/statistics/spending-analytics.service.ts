@@ -7,25 +7,21 @@ export async function getSpendingAnalytics(
   const { from, to } = filters;
 
   const sql = `
-    WITH spending_summary AS (
-      SELECT
-        COUNT(*) FILTER (WHERE daily_used <= daily_limit)::int AS within_limit_count,
-        COUNT(*) FILTER (WHERE daily_used > daily_limit)::int AS exceeded_limit_count
-      FROM spending_limit
-    ),
-    suspicious_summary AS (
-      SELECT COUNT(DISTINCT f.transaction_id)::int AS suspicious_transactions
-      FROM fds_log f
-      JOIN transaction t ON t.transaction_id = f.transaction_id
+    WITH transaction_base AS (
+      SELECT 
+        t.transaction_id,
+        t.is_personal,
+        r.is_fds_flagged
+      FROM transaction t
+      JOIN request r ON t.request_id = r.request_id
       WHERE t.approved_at >= $1::date
         AND t.approved_at < $2::date + INTERVAL '1 day'
     )
     SELECT
-      spending_summary.within_limit_count,
-      spending_summary.exceeded_limit_count,
-      suspicious_summary.suspicious_transactions
-    FROM spending_summary
-    CROSS JOIN suspicious_summary
+      COUNT(*) FILTER (WHERE is_fds_flagged = false AND is_personal = false)::int AS within_limit_count,
+      COUNT(*) FILTER (WHERE is_fds_flagged = false AND is_personal = true)::int AS exceeded_limit_count,
+      COUNT(*) FILTER (WHERE is_fds_flagged = true)::int AS suspicious_transactions
+    FROM transaction_base
   `;
 
   const result = await query<{
