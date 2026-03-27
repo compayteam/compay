@@ -1,5 +1,5 @@
 package com.compay.batch.domain;
 
 public enum FdsSeverity {
-    LOW, MEDIUM, HIGH, CRITICAL
+    LOW, MEDIUM, HIGH
 }
