@@ -4,7 +4,7 @@ import { Badge, BadgeVariant } from '@/shared/ui/badge/badge';
 
 function formatApprovedAt(approvedAt: string | null): string {
   if (!approvedAt) {
-    return 'Pending approval';
+    return '1900-01-01';
   }
 
   const date = new Date(approvedAt);
@@ -40,14 +40,18 @@ export const PaymentDetailView = ({ data }: PaymentDetailViewProps): React.React
                 {data.payment.amount.toLocaleString()} <span className="text-xl font-medium text-gray-500">{data.payment.currency}</span>
               </h2>
             </div>
-            <Badge variant={data.payment.status}>
-              {data.payment.status === 'APPROVED'
-                ? '승인완료'
-                : data.payment.status === 'PENDING'
-                  ? '대기중'
-                  : data.payment.status === 'REJECTED'
-                    ? '반려'
-                    : '취소'}
+            <Badge variant={data.payment.status as any}>
+              {data.payment.status === 'SETTLED'
+                ? '정산 완료'
+                : data.payment.status === 'APPROVED' || data.payment.status === 'CONFIRMED'
+                  ? '승인 완료'
+                  : data.payment.status === 'COMPLETED'
+                    ? '결제 완료'
+                    : data.payment.status === 'PENDING'
+                      ? '결제 대기'
+                      : data.payment.status === 'REJECTED'
+                        ? '반려'
+                        : '취소'}
             </Badge>
           </div>
 
