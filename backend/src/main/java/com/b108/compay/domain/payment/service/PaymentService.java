@@ -23,6 +23,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.*;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.client.RestTemplate;
 
 @Service
 @RequiredArgsConstructor
@@ -291,7 +296,7 @@ public class PaymentService {
         List<SpendingLimit> limits = spendingLimitRepository.findByIdEmployeeId(employeeId);
 
         // 카테고리 이름 매핑을 위해 전체 카테고리 정보 조회
-        Map<Long, String> categoryMap = new HashMap<>();
+        Map<String, String> categoryMap = new HashMap<>();
         categoryRepository.findAll().forEach(cat -> categoryMap.put(cat.getId(), cat.getName()));
 
         List<BalanceResponseDto.CategoryBalanceDto> categoryBalances = limits.stream()

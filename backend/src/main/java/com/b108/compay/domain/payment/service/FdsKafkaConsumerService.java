@@ -48,6 +48,7 @@ public class FdsKafkaConsumerService {
             int prediction = fraudResult.path("prediction").asInt();
             String riskLevel = fraudResult.path("risk_level").asText();
             double fraudScore = fraudResult.path("fraud_score").asDouble();
+            long receiptId = fraudResult.path("receipt_id").asLong();
 
             // 트랜잭션 및 결제 요청 내역 조회 (FDS 로그 저장을 위한 부가 정보 추출)
             Transaction transaction = transactionRepository.findById(transactionId).orElse(null);
