@@ -158,7 +158,7 @@ export async function GET(
         items,
       },
       fds: {
-        is_flagged: row.is_fds_flagged,
+        is_flagged: row.is_fds_flagged ?? false,
         severity: fdsLog ? fdsLog.severity : undefined
       }
     };
