@@ -23,6 +23,18 @@ public class ReceiptService {
 
     private final ReceiptRepository receiptRepository;
     private final S3Service s3Service;
+    private final OcrClient ocrClient;
+
+    public OcrResponseDto extractReceiptInfo(OcrRequestDto dto) {
+        // 1. FastAPI가 읽어갈 수 있도록 S3 다운로드용 임시 URL 발급
+        String presignedGetUrl = s3Service.generateGetPresignedUrl(dto.getImageUrl());
+
+        // 2. FastAPI 호출해서 OCR 결과 받아오기 (몇 초 대기, DB 커넥션 없음!)
+        OcrResponseDto ocrResult = ocrClient.extractReceiptInfo(presignedGetUrl);
+
+        // 3. 받아온 결과를 그대로 프론트엔드로 반환 (사용자 화면에 보여주기 위함)
+        return ocrResult;
+    }
     private final FdsKafkaProducerService fdsKafkaProducerService;
     private final OcrClient ocrClient;
 
