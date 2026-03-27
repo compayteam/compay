@@ -144,6 +144,7 @@ public class PaymentHistoryService {
                 .personalTransactionId(p.getPersonalTransactionId())
                 .approvedAt(approvedAt)
                 .isFdsFlagged(p.getIsFdsFlagged())
+                .isReceiptRequired(p.getIsReceiptRequired())
                 .build();
     }
 }

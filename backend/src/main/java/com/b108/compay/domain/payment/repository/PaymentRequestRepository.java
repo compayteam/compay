@@ -5,6 +5,7 @@ import com.b108.compay.domain.payment.entity.RequestStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -16,6 +17,10 @@ import java.util.Optional;
 public interface PaymentRequestRepository extends JpaRepository<PaymentRequest, Long> {
 
     Optional<PaymentRequest> findTopByEmployeeIdAndStatusAndIsFdsFlaggedOrderByIdDesc(Long employeeId, RequestStatus status, Boolean isFdsFlagged);
+
+    @Modifying
+    @Query("UPDATE PaymentRequest p SET p.isFdsFlagged = true WHERE p.id = :requestId")
+    void markAsFdsFlagged(@Param("requestId") Long requestId);
 
     @Query(value = """
             WITH RequestAgg AS (                                                                  -- 1단계: Request 기준으로 Transaction 데이터를 미리 집계
@@ -45,10 +50,15 @@ public interface PaymentRequestRepository extends JpaRepository<PaymentRequest, 
               ra.corp_transaction_id as corpTransactionId,
               ra.personal_transaction_id as personalTransactionId,
               ra.max_approved_at AS approvedAt,
-              ra.is_fds_flagged
+              ra.is_fds_flagged,
+              CASE
+                  WHEN rc.receipt_id IS NULL THEN true
+                  ELSE false
+              END AS is_receipt_required
           FROM RequestAgg ra
                    JOIN merchant AS m ON ra.merchant_id = m.merchant_id
                    JOIN category AS c ON ra.category_id = c.category_id
+                   left join receipt as rc on rc.request_id = ra.request_id
           WHERE (CAST(:from AS timestamptz) IS NULL OR ra.max_approved_at >= CAST(:from AS timestamptz))
             AND (CAST(:to   AS timestamptz) IS NULL OR ra.max_approved_at <= CAST(:to   AS timestamptz))
             AND (:categoryId IS NULL OR :categoryId = '' OR ra.category_id = CAST(:categoryId AS BIGINT))

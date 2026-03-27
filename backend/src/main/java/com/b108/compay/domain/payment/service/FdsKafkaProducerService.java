@@ -62,7 +62,7 @@ public class FdsKafkaProducerService {
 
         try {
             Map<String, Object> transactionData = new HashMap<>();
-            transactionData.put("transaction_id", transaction.getId());
+            transactionData.put("transaction_id", requestId);
             transactionData.put("employee_id", request.getEmployeeId());
             transactionData.put("card_id", transaction.getCardId());
             transactionData.put("merchant_id", request.getMerchantId());

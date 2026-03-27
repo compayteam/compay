@@ -81,6 +81,8 @@ public class FdsKafkaConsumerService {
 
                 fdsLogRepository.save(fdsLog);
                 log.info("[KafkaConsumer] fds_log 테이블에 이상거래 데이터 영속화 완료 (txId: {})", requestId);
+                paymentRequestRepository.markAsFdsFlagged(requestId);
+                log.info("[KafkaConsumer] request 테이블에 이상거래 데이터 영속화 완료 (txId: {})", requestId);
 
             } else {
                 log.info("[FDS INFO] 정상 거래. TxID: {}, Score: {}", txIdStr, fraudScore);
