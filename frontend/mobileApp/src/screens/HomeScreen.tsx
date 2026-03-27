@@ -22,15 +22,15 @@ function formatWon(value: number) {
 }
 
 function getRingColorByBalance(balanceRatio: number) {
-  if (balanceRatio >= 0.6) {
-    return '#FFDC16';
-  }
+  // if (balanceRatio >= 0.6) {
+  //   return '#FFDC16';
+  // }
 
-  if (balanceRatio >= 0.3) {
-    return '#FFDC16';
-  }
+  // if (balanceRatio >= 0.3) {
+  //   return '#FFDC16';
+  // }
 
-  return '#A8C2FF';
+  return '#FFDC16';
 }
 
 function BalanceBurgerRing({
