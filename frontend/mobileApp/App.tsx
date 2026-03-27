@@ -81,6 +81,9 @@ function AppContent() {
   // 결제 내역 화면 전환용 독립 Animated.Value (0=숨김, 1=표시)
   const payHistoryValue = React.useRef(new Animated.Value(0)).current;
 
+  // 화면 진입 시 데이터 새로고침을 위한 트리거
+  const [refreshTrigger, setRefreshTrigger] = React.useState(0);
+
   // [TODO: JWT 구현 후] employeeId를 토큰에서 추출
   const EMPLOYEE_ID = 1;
   // 앱 로드 시 결제 내역 pre-fetch (홈 미리보기 + 전체보기 즉시 표시용)
@@ -152,6 +155,7 @@ function AppContent() {
           })
         );
       } else if (target === 'home') {
+        setRefreshTrigger(prev => prev + 1); // 홈으로 돌아올 때 새로고침
         animations.push(
           Animated.timing(mypageValue, {
             toValue: 0,
@@ -194,6 +198,7 @@ function AppContent() {
   const handleSecondFactorSuccess = React.useCallback((token: string) => {
     setPaymentAuthToken(token);
     setIsSecondFactorVisible(false);
+    setRefreshTrigger(prev => prev + 1); // QR 진입 전 데이터 새로고침
     // 패널이 내려가는 애니메이션(약 180ms) 이후 QR 전환 시작
     setTimeout(() => {
       animateToScreen('qr');
@@ -460,6 +465,7 @@ function AppContent() {
             <HomeCardsContent
               onPressAllView={() => animateToScreen('paymentHistory')}
               recentTransactions={prefetchedTransactions}
+              refreshTrigger={refreshTrigger}
             />
           </Animated.View>
         </Animated.View>
@@ -484,6 +490,7 @@ function AppContent() {
           <QrCardsContent
             paymentAuthToken={paymentAuthToken}
             onRefresh={openSecondFactor}
+            refreshTrigger={refreshTrigger}
           />
         </Animated.View>
       </View>

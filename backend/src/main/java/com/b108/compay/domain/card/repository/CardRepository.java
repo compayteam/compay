@@ -11,4 +11,8 @@ public interface CardRepository extends JpaRepository<Card, Long> {
     List<Card> findByEmployeeId(Long employeeId);
 
     List<Card> findByEmployeeIdAndDepartmentIdIsNull(Long employeeId);
+    
+    java.util.Optional<Card> findFirstByEmployeeIdAndDepartmentIdIsNotNull(Long employeeId);
+    
+    java.util.Optional<Card> findFirstByEmployeeIdAndDepartmentIdIsNull(Long employeeId);
 }

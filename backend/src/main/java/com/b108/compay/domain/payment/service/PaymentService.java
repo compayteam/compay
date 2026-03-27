@@ -35,6 +35,7 @@ public class PaymentService {
     private final MerchantCategoryRepository merchantCategoryRepository;
     private final CardRepository cardRepository;
     private final CategoryRepository categoryRepository;
+    private final RestTemplate restTemplate;
 
     // POS 결제 요청 처리 (QR 스캔 시)
     @Transactional
@@ -128,15 +129,12 @@ public class PaymentService {
         Long amountToPay = request.getTotalAmount();
         Long remainingLimit = limit.getRemainingMonthly();
 
-        // 카드 정보 조회 (임시로 첫 번째 카드들을 각각 법인/개인으로 간주)
-        List<Card> cards = cardRepository.findByEmployeeId(employeeId);
-        if (cards.isEmpty()) {
-            throw new CustomException(ErrorCode.PAYMENT_AUTH_INVALID);
-        }
+        // 카드 정보 조회: 법인카드와 개인카드 구분 (departmentId 존재 여부 기준)
+        Card corporateCard = cardRepository.findFirstByEmployeeIdAndDepartmentIdIsNotNull(employeeId)
+                .orElseThrow(() -> new CustomException(ErrorCode.PAYMENT_AUTH_INVALID)); // 법인카드 필수 가정
 
-        // 법인카드와 개인카드 구분 로직 필요. (임시로 상위 2장 사용)
-        Card corporateCard = cards.get(0);
-        Card personalCard = cards.size() > 1 ? cards.get(1) : null;
+        Card personalCard = cardRepository.findFirstByEmployeeIdAndDepartmentIdIsNull(employeeId)
+                .orElse(null);
 
         // 카드 상태 확인
         if (corporateCard.getStatus() != CardStatus.ACTIVE) {
@@ -172,7 +170,8 @@ public class PaymentService {
 
             // 나머지 금액 개인카드 결제
             if (personalCard == null || personalCard.getStatus() != CardStatus.ACTIVE) {
-                throw new CustomException(ErrorCode.INVALID_PASSKEY); // 개인카드 없거나 정지 상태
+                // 개인카드가 없거나 사용할 수 없는 경우, 나머지는 승인 거절되거나 에러 처리
+                throw new CustomException(ErrorCode.INVALID_PASSKEY);
             }
 
             transactions.add(Transaction.builder()
@@ -182,6 +181,7 @@ public class PaymentService {
                     .status(TransactionStatus.APPROVED)
                     .isPersonal(true)
                     .build());
+            // 개인카드 결제분(amountToPay)은 limit.use()에 반영하지 않음
         }
 
         transactionRepository.saveAll(transactions);
@@ -190,7 +190,6 @@ public class PaymentService {
 
     private boolean checkFdsWithAiModel(PosPaymentRequestDto dto, Long employeeId, Long categoryId) {
         try {
-            RestTemplate restTemplate = new RestTemplate();
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
 

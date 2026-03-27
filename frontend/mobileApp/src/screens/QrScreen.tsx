@@ -130,10 +130,12 @@ export default function QrScreen({
 
 export function QrCardsContent({ 
   paymentAuthToken,
-  onRefresh
+  onRefresh,
+  refreshTrigger = 0
 }: { 
   paymentAuthToken?: string;
   onRefresh?: () => void;
+  refreshTrigger?: number;
 }) {
   const employeeId = useSelector((state: RootState) => state.auth.employeeId);
   const [qrPayload, setQrPayload] = useState<string | null>(null);
@@ -157,7 +159,7 @@ export function QrCardsContent({
         setTotalBalance(sum);
       })
       .catch(err => console.error('Failed to fetch balance:', err));
-  }, [employeeId]);
+  }, [employeeId, refreshTrigger]);
 
   useEffect(() => {
     if (!paymentAuthToken || !employeeId) {

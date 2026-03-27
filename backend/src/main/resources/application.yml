@@ -49,3 +49,11 @@ aws:
   s3:
     bucket: ${S3_BUCKET_NAME}
     presigned-url-expiration: 300  # 초 단위 (5분)
+
+# SSAFY 금융 API 설정
+ssafy:
+  fintech:
+    api-url: ${SSAFY_FINTECH_API_URL:https://finopenapi.ssafy.io/ssafy/api/v1}
+    api-key: ${SSAFY_API_KEY}
+    institution-code: ${SSAFY_FINTECH_INSTITUTION_CODE:00100}
+    fintech-app-no: ${SSAFY_FINTECH_FINTECH_APP_NO:0000000001}
