@@ -365,7 +365,7 @@ async def extract_text_from_image(file: UploadFile = File(...)):
             detail=f"An unexpected error occurred: {str(e)}"
         ) from e
 
-# 파일 맨 아래에 아래 엔드포인트를 통째로 추가하세요
+
 @router.post("/ocr/url", response_model=OCRResponse, tags=["OCR"])
 async def extract_text_from_url(request: OCRUrlRequest):
     """
