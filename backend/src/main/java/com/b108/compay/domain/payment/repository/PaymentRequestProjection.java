@@ -12,4 +12,5 @@ public interface PaymentRequestProjection {
     Long getCorpTransactionId();
     Long getPersonalTransactionId();
     Boolean getIsFdsFlagged();
+    Boolean getIsReceiptRequired();
 }

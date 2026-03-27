@@ -53,5 +53,8 @@ public class PaymentHistoryListResponseDto {
 
         @JsonProperty("is_fds_flagged")
         private Boolean isFdsFlagged;
+
+        @JsonProperty("is_receipt_required")
+        private Boolean isReceiptRequired;
     }
 }
