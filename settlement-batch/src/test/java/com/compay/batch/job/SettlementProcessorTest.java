@@ -11,9 +11,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.argThat;
-import static org.mockito.Mockito.*;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class SettlementProcessorTest {
@@ -74,11 +74,11 @@ class SettlementProcessorTest {
         // given: 부서 일치, 합계 5000 < 한도 10000
 
         // when
-        Transaction result = settlementProcessor.process(transaction);
+        SettlementResultItem result = settlementProcessor.process(transaction);
 
         // then
-        assertThat(result.getStatus()).isEqualTo(TransactionStatus.SETTLED);
-        verify(fdsLogRepository, never()).save(any(FdsLog.class));
+        assertThat(result.getTransaction().getStatus()).isEqualTo(TransactionStatus.SETTLED);
+        assertThat(result.getViolationReason()).isNull();
     }
 
     @Test
@@ -90,11 +90,11 @@ class SettlementProcessorTest {
         transaction.setAmount(20000L); // 한도(10000) 초과
 
         // when
-        Transaction result = settlementProcessor.process(transaction);
+        SettlementResultItem result = settlementProcessor.process(transaction);
 
         // then
-        assertThat(result.getStatus()).isEqualTo(TransactionStatus.SETTLED);
-        verify(fdsLogRepository, never()).save(any(FdsLog.class));
+        assertThat(result.getTransaction().getStatus()).isEqualTo(TransactionStatus.SETTLED);
+        assertThat(result.getViolationReason()).isNull();
     }
 
     @Test
@@ -107,13 +107,11 @@ class SettlementProcessorTest {
         card.setDepartment(otherDept);
 
         // when
-        Transaction result = settlementProcessor.process(transaction);
+        SettlementResultItem result = settlementProcessor.process(transaction);
 
         // then
-        assertThat(result.getStatus()).isEqualTo(TransactionStatus.SETTLED_VIOLATION);
-        verify(fdsLogRepository, times(1)).save(argThat(log -> 
-            log.getDescription().contains("부서 불일치 감지")
-        ));
+        assertThat(result.getTransaction().getStatus()).isEqualTo(TransactionStatus.SETTLED_VIOLATION);
+        assertThat(result.getViolationReason()).contains("부서 불일치 감지");
     }
 
     @Test
@@ -123,14 +121,14 @@ class SettlementProcessorTest {
         when(transactionRepository.sumSettledCorporateAmountByRequestId(100L)).thenReturn(6000L);
 
         // when
-        Transaction result = settlementProcessor.process(transaction);
+        SettlementResultItem result = settlementProcessor.process(transaction);
 
         // then
-        assertThat(result.getStatus()).isEqualTo(TransactionStatus.SETTLED_VIOLATION);
-        verify(fdsLogRepository, times(1)).save(argThat(log -> 
-            log.getDescription().contains("법인카드 누적 결제 금액 한도 초과") &&
-            log.getDescription().contains("기정산: 6000, 현재: 5000, 한도: 10000")
-        ));
+        assertThat(result.getTransaction().getStatus()).isEqualTo(TransactionStatus.SETTLED_VIOLATION);
+        assertThat(result.getViolationReason()).contains(
+            "법인카드 누적 결제 금액 한도 초과",
+            "기정산: 6000, 현재: 5000, 한도: 10000"
+        );
     }
 
     @Test
@@ -143,13 +141,13 @@ class SettlementProcessorTest {
         when(transactionRepository.sumSettledCorporateAmountByRequestId(100L)).thenReturn(8000L); // 8000 + 5000 > 10000
 
         // when
-        Transaction result = settlementProcessor.process(transaction);
+        SettlementResultItem result = settlementProcessor.process(transaction);
 
         // then
-        assertThat(result.getStatus()).isEqualTo(TransactionStatus.SETTLED_VIOLATION);
-        verify(fdsLogRepository, times(1)).save(argThat(log -> {
-            String desc = log.getDescription();
-            return desc.contains("부서 불일치 감지") && desc.contains("법인카드 누적 결제 금액 한도 초과");
-        }));
+        assertThat(result.getTransaction().getStatus()).isEqualTo(TransactionStatus.SETTLED_VIOLATION);
+        assertThat(result.getViolationReason()).contains(
+                "부서 불일치 감지",
+                "법인카드 누적 결제 금액 한도 초과"
+        );
     }
 }
