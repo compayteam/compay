@@ -48,7 +48,7 @@ public class Card {
     private String cardNumber;
 
     @Column(name = "is_auto_payment_consented", nullable = false)
-    private boolean isAutoPaymentConsented = false;
+    private Boolean isAutoPaymentConsented = false;
 
     @Column(name = "auto_payment_consented_at")
     private LocalDateTime autoPaymentConsentedAt;
@@ -72,6 +72,7 @@ public class Card {
         this.expiryDateEnc = expiryDateEnc;
         this.cvcEnc = cvcEnc;
         this.cardNumber = cardNumber;
+        this.isAutoPaymentConsented = isAutoPaymentConsented;
         this.autoPaymentConsentedAt = autoPaymentConsentedAt;
         this.status = CardStatus.ACTIVE;
         this.isAutoPaymentConsented = isAutoPaymentConsented != null ? isAutoPaymentConsented : false;
