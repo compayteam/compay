@@ -11,11 +11,11 @@ import lombok.NoArgsConstructor;
 public class ReceiptSaveRequestDto {
 
     @NotNull(message = "요청 ID(requestId)는 필수입니다.")
-    @JsonProperty("request_id")
+//    @JsonProperty("request_id")
     private Long requestId;
 
     @NotNull(message = "이미지 URL(또는 S3 키)은 필수입니다.")
-    @JsonProperty("image_url")
+//    @JsonProperty("image_url")
     private String imageUrl;
 
     @NotBlank(message = "가맹점명은 필수입니다.")

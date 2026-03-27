@@ -1,5 +1,6 @@
 package com.b108.compay.domain.payment.dto;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Builder;
 import lombok.Getter;
@@ -11,6 +12,7 @@ import java.util.List;
 @Builder
 public class PaymentDetailResponseDto {
 
+    @JsonFormat(shape = JsonFormat.Shape.STRING)
     @JsonProperty("request_id")
     private Long requestId;
 
@@ -22,6 +24,7 @@ public class PaymentDetailResponseDto {
     @Getter
     @Builder
     public static class MerchantDto {
+        @JsonFormat(shape = JsonFormat.Shape.STRING)
         @JsonProperty("merchant_id")
         private Long merchantId;
 
@@ -35,6 +38,7 @@ public class PaymentDetailResponseDto {
     @Getter
     @Builder
     public static class PaymentDto {
+        @JsonFormat(shape = JsonFormat.Shape.STRING)
         @JsonProperty("transaction_id")
         private Long transactionId;
 
@@ -55,6 +59,7 @@ public class PaymentDetailResponseDto {
     @Getter
     @Builder
     public static class EmployeeDto {
+        @JsonFormat(shape = JsonFormat.Shape.STRING)
         @JsonProperty("employee_id")
         private Long employeeId;
 
@@ -65,6 +70,7 @@ public class PaymentDetailResponseDto {
     @Getter
     @Builder
     public static class ReceiptDto {
+        @JsonFormat(shape = JsonFormat.Shape.STRING)
         @JsonProperty("receipt_id")
         private Long receiptId;
 

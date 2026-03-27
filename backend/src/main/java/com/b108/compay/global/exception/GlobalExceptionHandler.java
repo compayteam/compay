@@ -24,9 +24,14 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorResponse> handleValidationException(MethodArgumentNotValidException e) {
+        String detail = e.getBindingResult().getFieldErrors().stream()
+                .map(err -> err.getField() + ": " + err.getDefaultMessage())
+                .reduce((a, b) -> a + ", " + b)
+                .orElse("유효성 검증 실패");
+        log.error("Validation failed: {}", detail);
         return ResponseEntity
-                .status(ErrorCode.INVALID_CARD_INFO.getHttpStatus())
-                .body(ErrorResponse.of(ErrorCode.INVALID_CARD_INFO));
+                .status(ErrorCode.INVALID_PARAMETER.getHttpStatus())
+                .body(ErrorResponse.of(ErrorCode.INVALID_PARAMETER));
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
