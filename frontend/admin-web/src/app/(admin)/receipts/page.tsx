@@ -32,7 +32,7 @@ export default async function ReceiptsPage({ searchParams }: PageProps): Promise
   const { data } = await getReceipts({ page, size, from, to, employeeId, status });
 
   return (
-    <div className="max-w-[1400px] mx-auto relative">
+    <div className="max-w-[1400px] mx-auto pb-20 relative">
       {/* 페이지 헤더 */}
       <div className="mb-8">
         <h1 className="text-2xl font-bold text-gray-900">영수증 증빙 내역</h1>
@@ -47,32 +47,37 @@ export default async function ReceiptsPage({ searchParams }: PageProps): Promise
       </Suspense>
 
       {/* 영수증 목록 테이블 */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden mb-10">
+      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden flex flex-col min-h-[600px] animate-in slide-in-from-bottom-4 duration-500 mb-6">
         {/* 테이블 헤더: 건수 + 내보내기 버튼 */}
-        <div className="p-6 border-b border-gray-50 flex items-center justify-between bg-gray-50/30">
-          <div className="flex items-center gap-3">
-            <h3 className="font-bold text-gray-900">영수증 목록</h3>
-            <span className="text-sm font-medium text-gray-500">
-              전체 <span className="text-blue-600 font-bold">{data.total_elements}</span>건
-            </span>
+        <div className="p-6 border-b border-gray-50 flex flex-col lg:flex-row lg:items-center justify-between bg-gray-50/30 gap-6">
+          <div className="flex items-center gap-4">
+            <h3 className="font-bold text-gray-900 text-lg">영수증 목록</h3>
           </div>
-          {/* CSV/Excel 내보내기 버튼 */}
-          <Suspense fallback={null}>
-            <ReceiptExportButton />
-          </Suspense>
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center gap-3 px-4 py-2 bg-white rounded-lg border border-gray-100 text-sm">
+              <span className="font-medium text-gray-500">전체</span>
+              <span className="font-bold text-gray-900">{data.total_elements}</span>
+            </div>
+            {/* CSV/Excel 내보내기 버튼 */}
+            <Suspense fallback={null}>
+              <ReceiptExportButton />
+            </Suspense>
+          </div>
         </div>
 
-        <ReceiptTable receipts={data.content} />
-
-        {/* 페이지네이션 */}
-        <Suspense fallback={null}>
-          <PaginationClient
-            currentPage={page}
-            totalElements={data.total_elements}
-            pageSize={size}
-          />
-        </Suspense>
+        <div className="flex-1">
+          <ReceiptTable receipts={data.content} />
+        </div>
       </div>
+
+      {/* 페이지네이션 */}
+      <Suspense fallback={null}>
+        <PaginationClient
+          currentPage={page}
+          totalElements={data.total_elements}
+          pageSize={size}
+        />
+      </Suspense>
     </div>
   );
 }

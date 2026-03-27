@@ -34,7 +34,7 @@ const DETECTION_TYPE_LABEL: Record<FdsDetectionType, string> = {
  */
 export const FdsLogTable = ({ logs }: FdsLogTableProps): React.ReactNode => {
   return (
-    <Table className="shadow-sm">
+    <Table>
       <TableHeader>
         <TableRow>
           <TableHead>로그 ID</TableHead>
