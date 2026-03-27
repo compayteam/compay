@@ -25,18 +25,18 @@ function normalizeReceiptItems(rawData: unknown, fallbackAmount: number) {
   const parsedData =
     typeof rawData === 'string'
       ? (() => {
-          try {
-            return JSON.parse(rawData);
-          } catch {
-            return null;
-          }
-        })()
+        try {
+          return JSON.parse(rawData);
+        } catch {
+          return null;
+        }
+      })()
       : rawData;
 
   const rawItems =
     parsedData &&
-    typeof parsedData === 'object' &&
-    Array.isArray((parsedData as { items?: unknown[] }).items)
+      typeof parsedData === 'object' &&
+      Array.isArray((parsedData as { items?: unknown[] }).items)
       ? (parsedData as { items: unknown[] }).items
       : [];
 
@@ -118,18 +118,24 @@ export async function GET(
     }
 
     const row = result.rows[0];
-    const amount = Number(row.amount);
-    const items = normalizeReceiptItems(row.ocr_raw_data, amount);
 
-    const fdsSql = `
-      SELECT severity, amount
-      FROM fds_log
-      WHERE transaction_id = $1
+    // 2. OCR 데이터에서 아이템 추출 (Mock 처리 또는 JSON 파싱)
+    let items = [];
+    if (row.ocr_raw_data && typeof row.ocr_raw_data === 'object') {
+      // 실제 구현에서는 OCR 스키마에 따라 파싱 로직 추가 필요
+      items = row.ocr_raw_data.items || [];
+    }
+
+    // FDS 위험도 로그 조회 (최신 1건)
+    const fdsLogQuery = `
+      SELECT severity, amount 
+      FROM fds_log 
+      WHERE transaction_id = $1 
       ORDER BY created_at DESC LIMIT 1
     `;
+    const fdsLogResult = await query<any>(fdsLogQuery, [transactionId]);
+    const fdsLog = fdsLogResult.rows[0];
 
-    const fdsResult = await query<FdsLogRow>(fdsSql, [transactionId]);
-    const fdsLog = fdsResult.rows[0];
     const detailData: PaymentDetail = {
       transaction_id: row.transaction_id,
       employee: {
@@ -143,18 +149,18 @@ export async function GET(
         mcc_id: row.mcc_id,
       },
       payment: {
-        amount,
-        currency: 'KRW',
-        status: row.status as PaymentDetail['payment']['status'],
-        approved_at: normalizeApprovedAt(row.approved_at),
+        amount: row.amount,
+        currency: "KRW",
+        status: row.status as any,
+        approved_at: row.approved_at ? row.approved_at.toISOString() : null
       },
       receipt: {
         items,
       },
       fds: {
-        is_flagged: Boolean(row.is_fds_flagged),
-        severity: (fdsLog?.severity as PaymentDetail['fds']['severity']) ?? undefined
-      },
+        is_flagged: row.is_fds_flagged,
+        severity: fdsLog ? fdsLog.severity : undefined
+      }
     };
 
     return NextResponse.json({
