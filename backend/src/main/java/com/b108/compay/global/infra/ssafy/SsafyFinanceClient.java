@@ -43,6 +43,7 @@ public class SsafyFinanceClient {
             }
 
             return objectMapper.treeToValue(responseNode, responseType);
+
         } catch (HttpStatusCodeException e) {
             ssafyErrorMapper.mapAndThrowByContent(e.getResponseBodyAsString());
             throw new CustomException(ErrorCode.SSAFY_Q1000);
@@ -63,7 +64,7 @@ public class SsafyFinanceClient {
         // 요청 바디 구성 (Header + Body)
         Map<String, Object> bodyMap = new HashMap<>();
         bodyMap.put("Header", header);
-        
+
         if (requestBody != null) {
             Map<String, Object> dataFields = objectMapper.convertValue(requestBody, Map.class);
             bodyMap.putAll(dataFields);
