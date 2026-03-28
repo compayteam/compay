@@ -33,7 +33,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.*;
 
 @Service
@@ -144,7 +145,7 @@ public class PaymentService {
                                 .qrId(qrId)
                                 .merchantId(request.getMerchantId())
                                 .amount(request.getTotalAmount())
-                                .approvedAt(LocalDateTime.now().toString())
+                                .approvedAt(ZonedDateTime.now(ZoneId.of("Asia/Seoul")).toLocalDateTime().toString())
                                 .paymentMethod("QR")
                                 .currency("KRW")
                                 .build())
@@ -316,7 +317,7 @@ public class PaymentService {
                 .toList();
 
         return BalanceResponseDto.builder()
-                .month(LocalDateTime.now().toString().substring(0, 7))
+                .month(ZonedDateTime.now(ZoneId.of("Asia/Seoul")).toString().substring(0, 7))
                 .categories(categoryBalances)
                 .build();
     }

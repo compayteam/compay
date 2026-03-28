@@ -10,6 +10,8 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import com.github.f4b6a3.tsid.TsidCreator;
 import org.springframework.data.domain.Persistable;
 
@@ -59,13 +61,13 @@ public class Transaction implements Persistable<Long> {
         this.isPersonal = isPersonal != null ? isPersonal : false;
         this.transactionUniqueNo = transactionUniqueNo;
         if (this.status == TransactionStatus.APPROVED || this.status == TransactionStatus.COMPLETED) {
-            this.approvedAt = LocalDateTime.now();
+            this.approvedAt = ZonedDateTime.now(ZoneId.of("Asia/Seoul")).toLocalDateTime();
         }
     }
 
     public void approve() {
         this.status = TransactionStatus.APPROVED;
-        this.approvedAt = LocalDateTime.now();
+        this.approvedAt = ZonedDateTime.now(ZoneId.of("Asia/Seoul")).toLocalDateTime();
     }
 
     public static Transaction createCompletedCopy(Transaction pendingTx, Long newRequestId, Long transactionUniqueNo) {

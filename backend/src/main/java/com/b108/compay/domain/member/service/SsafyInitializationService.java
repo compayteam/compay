@@ -11,7 +11,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.List;
 
 @Slf4j
@@ -95,7 +96,7 @@ public class SsafyInitializationService {
                 .cvcEnc(cardRecord.getCvc())
                 .cardNumber(cardRecord.getCardNo())
                 .isAutoPaymentConsented(true)
-                .autoPaymentConsentedAt(LocalDateTime.now())
+                .autoPaymentConsentedAt(ZonedDateTime.now(ZoneId.of("Asia/Seoul")).toLocalDateTime())
                 .build();
         cardRepository.save(card);
     }
@@ -125,7 +126,7 @@ public class SsafyInitializationService {
                 .cvcEnc(cardRecord.getCvc())
                 .cardNumber(cardRecord.getCardNo())
                 .isAutoPaymentConsented(true)
-                .autoPaymentConsentedAt(LocalDateTime.now())
+                .autoPaymentConsentedAt(ZonedDateTime.now(ZoneId.of("Asia/Seoul")).toLocalDateTime())
                 .build();
         cardRepository.save(card);
     }

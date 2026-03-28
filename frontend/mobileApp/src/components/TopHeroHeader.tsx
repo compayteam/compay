@@ -4,12 +4,14 @@ import { BellOffIcon, BellOnIcon } from '../assets/icons';
 
 type TopHeroHeaderProps = {
   safeTopInset: number;
+  userName: string | null;
   hasUnreadNotification: boolean;
   onPressNotification: () => void;
 };
 
 export default function TopHeroHeader({
   safeTopInset,
+  userName,
   hasUnreadNotification,
   onPressNotification,
 }: TopHeroHeaderProps) {
@@ -25,7 +27,10 @@ export default function TopHeroHeader({
       <View style={styles.headerRow}>
         <View>
           <Text style={styles.greeting}>안녕하세요 👋</Text>
-          <Text style={styles.userName}>김싸피</Text>
+          <View style={styles.userNameRow}>
+            <Text style={styles.userName}>{userName || '...'}</Text>
+            <Text style={styles.greeting}> 님</Text>
+          </View>
         </View>
         <TouchableOpacity
           activeOpacity={0.8}
@@ -79,11 +84,15 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '500',
   },
+  userNameRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    marginTop: 2,
+  },
   userName: {
     color: '#FFFFFF',
     fontSize: 20,
     fontWeight: '700',
-    marginTop: 2,
   },
   pageTitle: {
     color: '#FFFFFF',
