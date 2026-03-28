@@ -61,13 +61,23 @@ public class PaymentQrService {
                 .build();
     }
 
-    // QR ID로 직원 ID 조회
+    // QR ID로 직원 ID 조회 (1회성 보장을 위해 조회 즉시 삭제)
     public Long getEmployeeIdFromQr(String qrId) {
-        String savedId = redisTemplate.opsForValue().get(QR_REDIS_PREFIX + qrId);
+        if (qrId != null && qrId.startsWith(PAYLOAD_SCHEME)) {
+            qrId = qrId.substring(PAYLOAD_SCHEME.length());
+        }
+
+        String key = QR_REDIS_PREFIX + qrId;
+        String savedId = redisTemplate.opsForValue().get(key);
+
         if (savedId == null) {
-            // Redis에서 값이 조회되지 않으면 만료되었거나 유효하지 않은 QR
+            // Redis에서 값이 조회되지 않으면 만료되었거나 이미 사용된 QR
             throw new CustomException(ErrorCode.PAYMENT_AUTH_EXPIRED);
         }
+
+        // 1회성 보장을 위해 사용된 QR ID 삭제
+        redisTemplate.delete(key);
+
         return Long.parseLong(savedId);
     }
 }

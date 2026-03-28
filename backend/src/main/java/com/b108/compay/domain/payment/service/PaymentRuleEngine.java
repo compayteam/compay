@@ -132,9 +132,9 @@ public class PaymentRuleEngine {
             result = stronger(result, RuleResult.REQUIRES_ADDITIONAL_AUTH);
         }
 
-        // RULE_08: 일 한도 초과 결제
-        if (isOverDailyLimit(limit, amount)) {
-            log.warn("[RULE_08] 일 한도 초과 결제 감지 employeeId={}", employeeId);
+        // RULE_08: 한도 초과 결제 (일일/월간)
+        if (isOverLimit(limit, amount)) {
+            log.warn("[RULE_08] 한도 초과 결제 감지 employeeId={}", employeeId);
             result = stronger(result, RuleResult.BLOCK);
         }
 
@@ -206,11 +206,18 @@ public class PaymentRuleEngine {
         return !allowedTerminalIds.contains(terminalId);
     }
 
-    /** RULE_08: 일 한도 초과 */
-    private boolean isOverDailyLimit(SpendingLimit limit, Long amount) {
+    /** RULE_08: 한도 초과 (일일 또는 월간) */
+    private boolean isOverLimit(SpendingLimit limit, Long amount) {
         if (limit == null || amount == null)
             return false;
-        return limit.getDailyUsed() + amount > limit.getDailyLimit();
+        
+        // 정교한 체크를 위해 lazy reset 수행
+        limit.checkAndReset();
+
+        boolean overDaily = limit.getDailyUsed() + amount > limit.getDailyLimit();
+        boolean overMonthly = limit.getMonthlyUsed() + amount > limit.getMonthlyLimit();
+
+        return overDaily || overMonthly;
     }
 
     // ─── 유틸 메서드 ─────────────────────────────────────────────────────────

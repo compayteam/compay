@@ -8,6 +8,7 @@ import BottomNavigationBar from '../components/BottomNavigationBar';
 import TopHeroHeader from '../components/TopHeroHeader';
 import axiosInstance from '../api/axiosInstance';
 import { TransactionItem as ApiTransactionItem } from '../services/paymentApi';
+import PaymentDetailModal from '../components/PaymentDetailModal';
 
 type HomeScreenProps = {
   hasUnreadNotification: boolean;
@@ -84,7 +85,7 @@ function BalanceBurgerRing({
 }
 
 // 실제 API TransactionItem을 화면에 표시
-function TransactionListItem({ item }: { item: ApiTransactionItem }) {
+function TransactionListItem({ item, onPress }: { item: ApiTransactionItem; onPress: (item: ApiTransactionItem) => void }) {
   const time = new Date(item.approved_at).toLocaleTimeString('ko-KR', {
     hour: '2-digit',
     minute: '2-digit',
@@ -93,7 +94,11 @@ function TransactionListItem({ item }: { item: ApiTransactionItem }) {
   const amountStr = `-${Number(item.amount).toLocaleString('ko-KR')}`;
 
   return (
-    <View style={styles.transactionRow}>
+    <TouchableOpacity
+      activeOpacity={0.7}
+      style={styles.transactionRow}
+      onPress={() => onPress(item)}
+    >
       <View style={styles.transactionLeft}>
         <View style={styles.transactionIconBox}>
           <Text style={styles.transactionIcon}>🍽️</Text>
@@ -104,7 +109,7 @@ function TransactionListItem({ item }: { item: ApiTransactionItem }) {
         </View>
       </View>
       <Text style={styles.transactionAmount}>{amountStr}</Text>
-    </View>
+    </TouchableOpacity>
   );
 }
 
@@ -148,10 +153,25 @@ export function HomeCardsContent({
   } | null>(null);
   const [activeIndex, setActiveIndex] = React.useState(0);
 
+  // 모달 상태
+  const [modalVisible, setModalVisible] = React.useState(false);
+  const [selectedTransactionIds, setSelectedTransactionIds] = React.useState<string[] | null>(null);
+
+  const handleTransactionPress = (item: ApiTransactionItem) => {
+    const ids: string[] = [];
+    if (item.corp_transaction_id) ids.push(item.corp_transaction_id);
+    if (item.personal_transaction_id) ids.push(item.personal_transaction_id);
+
+    if (ids.length > 0) {
+      setSelectedTransactionIds(ids);
+      setModalVisible(true);
+    }
+  };
+
   React.useEffect(() => {
     if (!employeeId || (isActive === false)) return;
 
-    axiosInstance.get(`/cards/categories/balance?employeeId=${employeeId}`)
+    axiosInstance.get(`/cards/categories/balance`)
       .then(res => {
         const categories = res.data?.data?.categories || [];
         // '식대' 또는 '식비'가 포함된 카테고리 찾기
@@ -165,7 +185,7 @@ export function HomeCardsContent({
         }
       })
       .catch(err => console.error('Failed to fetch meal balance:', err));
-  }, [employeeId, isActive]);
+  }, [isActive]);
 
   // 최대 4개만 표시
   const preview = recentTransactions.slice(0, 4);
@@ -247,11 +267,17 @@ export function HomeCardsContent({
           preview.map((item, index) => (
             <View key={item.request_id}>
               {index > 0 ? <View style={styles.divider} /> : null}
-              <TransactionListItem item={item} />
+              <TransactionListItem item={item} onPress={handleTransactionPress} />
             </View>
           ))
         )}
       </View>
+
+      <PaymentDetailModal
+        visible={modalVisible}
+        transactionIds={selectedTransactionIds}
+        onClose={() => setModalVisible(false)}
+      />
     </>
   );
 }

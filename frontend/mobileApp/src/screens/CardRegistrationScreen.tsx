@@ -162,7 +162,7 @@ export default function CardRegistrationScreen({ onSuccess }: CardRegistrationSc
         cvc,
         password: cardPassword,
         isAutoPaymentConsented: true,
-      }, employeeId ? parseInt(employeeId) : 1);
+      });
       setIsModalVisible(false);
       onSuccess();
     } catch (e: any) {

@@ -148,7 +148,7 @@ export function QrCardsContent({
   useEffect(() => {
     if (!employeeId || (isActive === false)) return;
 
-    axiosInstance.get(`/cards/categories/balance?employeeId=${employeeId}`)
+    axiosInstance.get(`/cards/categories/balance`)
       .then(res => {
         const categories = res.data?.data?.categories || [];
         let sum = 0;
@@ -159,16 +159,16 @@ export function QrCardsContent({
         setTotalBalance(sum);
       })
       .catch(err => console.error('Failed to fetch balance:', err));
-  }, [employeeId, isActive]);
+  }, [isActive]);
 
   useEffect(() => {
-    if (!paymentAuthToken || !employeeId) {
+    if (!paymentAuthToken) {
       setIsLoading(false);
       return;
     }
 
     setIsLoading(true);
-    axiosInstance.post(`/payments/qr?employeeId=${employeeId}`, { paymentAuthToken })
+    axiosInstance.post('/payments/qr', { paymentAuthToken })
       .then(res => {
         if (res.data?.data?.qrPayload) {
           setQrPayload(res.data.data.qrPayload);

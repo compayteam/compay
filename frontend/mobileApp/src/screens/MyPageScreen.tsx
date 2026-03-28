@@ -12,6 +12,7 @@ import { useSelector, useDispatch } from 'react-redux';
 import { RootState } from '../store';
 import { setBiometricEnabled, logout } from '../store/slices/authSlice';
 import biometricService from '../services/biometricService';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export default function MyPageScreen() {
   const dispatch = useDispatch();
@@ -45,10 +46,19 @@ export default function MyPageScreen() {
     }
   };
 
+  const performLogout = async () => {
+    try {
+      await AsyncStorage.removeItem('accessToken');
+    } catch (e) {
+      console.warn('AsyncStorage removeItem failed:', e);
+    }
+    dispatch(logout());
+  };
+
   const handleLogout = () => {
     Alert.alert('로그아웃', '정말 로그아웃 하시겠습니까?', [
       { text: '취소', style: 'cancel' },
-      { text: '확인', onPress: () => dispatch(logout()) },
+      { text: '확인', onPress: performLogout },
     ]);
   };
 

@@ -175,8 +175,14 @@ public class PaymentService {
                 .findByIdEmployeeIdAndIdCategoryId(employeeId, request.getCategoryId())
                 .orElseThrow(() -> new CustomException(ErrorCode.PAYMENT_AUTH_INVALID));
 
+        limit.checkAndReset(); // 잔액 계산 전 오늘/이번 달 기준 초기화 수행 (Lazy Reset)
+
         Long amountToPay = request.getTotalAmount();
         Long remainingDaily = Math.max(0L, limit.getDailyLimit() - limit.getDailyUsed());
+        Long remainingMonthly = Math.max(0L, limit.getMonthlyLimit() - limit.getMonthlyUsed());
+        
+        // 법인카드로 결제 가능한 실제 잔액 (일일 잔량과 월간 잔량 중 최소값)
+        Long availableCorporateAmount = Math.min(remainingDaily, remainingMonthly);
 
         // 법인카드 조회 (현재 사용자의 부서 번호와 일치하는 카드)
         Card corporateCard = cardRepository.findFirstByDepartmentIdAndEmployeeIdIsNull(employee.getDepartmentId())
@@ -187,7 +193,7 @@ public class PaymentService {
         Card personalCard = personalCards.isEmpty() ? null : personalCards.get(0);
 
         List<Transaction> transactions = new ArrayList<>();
-        if (remainingDaily >= amountToPay) {
+        if (availableCorporateAmount >= amountToPay) {
             transactions.add(Transaction.builder()
                     .requestId(request.getId())
                     .cardId(corporateCard.getId())
@@ -196,15 +202,15 @@ public class PaymentService {
                     .isPersonal(false)
                     .build());
         } else {
-            if (remainingDaily > 0) {
+            if (availableCorporateAmount > 0) {
                 transactions.add(Transaction.builder()
                         .requestId(request.getId())
                         .cardId(corporateCard.getId())
-                        .amount(remainingDaily)
+                        .amount(availableCorporateAmount)
                         .status(TransactionStatus.PENDING)
                         .isPersonal(false)
                         .build());
-                amountToPay -= remainingDaily;
+                amountToPay -= availableCorporateAmount;
             }
             if (personalCard == null) throw new CustomException(ErrorCode.CONSENT_REQUIRED);
             transactions.add(Transaction.builder()

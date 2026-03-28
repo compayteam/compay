@@ -42,11 +42,6 @@ export type PaymentHistoryListResponse = {
 // ─────────────────────────────────────────────────
 
 type GetPaymentHistoryParams = {
-  /**
-   * 직원 ID
-   * [TODO: JWT 구현 후 제거] 현재는 쿼리 파라미터로 전달
-   */
-  employeeId?: number;
   from?: string;   // YYYY-MM-DD 형식
   to?: string;     // YYYY-MM-DD 형식
   categoryId?: number;
@@ -61,7 +56,6 @@ export async function getPaymentHistory(
     '/payments/',
     {
       params: {
-        employeeId: params.employeeId ?? 1, // [TODO: JWT 구현 후 제거]
         page: params.page ?? 0,
         size: params.size ?? 20,
         ...(params.from && { from: params.from }),
@@ -107,12 +101,10 @@ export type PaymentDetailResponse = {
 
 export async function getPaymentDetail(
   transactionIds: string[],
-  employeeId: number = 1, // [TODO: JWT 구현 후 제거]
 ): Promise<PaymentDetailResponse> {
   const idsParam = transactionIds.join(',');
   const response = await axiosInstance.get<{ data: PaymentDetailResponse }>(
     `/payments/${idsParam}`,
-    { params: { employeeId } },
   );
   return response.data.data;
 }
@@ -128,12 +120,9 @@ export type PendingAuthResponse = {
   amount: number;
 } | null;
 
-export async function getPendingAuthPayment(
-  employeeId: number = 1, // [TODO: JWT 구현 후 제거]
-): Promise<PendingAuthResponse> {
+export async function getPendingAuthPayment(): Promise<PendingAuthResponse> {
   const response = await axiosInstance.get<{ data: PendingAuthResponse }>(
     '/payments/fds/pending',
-    { params: { employeeId } },
   );
   return response.data.data;
 }
@@ -145,10 +134,9 @@ export async function getPendingAuthPayment(
 
 export async function approvePayment(
   requestId: string,
-  employeeId: number = 1, // [TODO: JWT 구현 후 제거]
 ): Promise<void> {
   await axiosInstance.post(
-    `/payments/approve?employeeId=${employeeId}`,
+    '/payments/approve',
     {
       requestId,
       approvalType: 'FDS',
@@ -163,10 +151,9 @@ export async function approvePayment(
 
 export async function rejectPayment(
   requestId: string,
-  employeeId: number = 1, // [TODO: JWT 구현 후 제거]
 ): Promise<void> {
   await axiosInstance.post(
-    `/payments/reject?employeeId=${employeeId}`,
+    '/payments/reject',
     {
       requestId,
     },
