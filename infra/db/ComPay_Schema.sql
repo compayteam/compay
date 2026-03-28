@@ -151,6 +151,7 @@ CREATE TABLE IF NOT EXISTS transaction (
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     is_personal BOOLEAN NOT NULL DEFAULT FALSE,
 <<<<<<< HEAD
+<<<<<<< HEAD
     transaction_unique_no BIGINT
 );
 
@@ -164,6 +165,9 @@ CREATE TABLE IF NOT EXISTS payment_outbox (
 =======
     settled_at timestamp(6) NULL
 >>>>>>> 0cd9af3 (feat: 배치 작업 result DDL 추가)
+=======
+    settled_at timestamp(6) NULL
+>>>>>>> d52be449d1c6ea5c3ffbdc1facd720dcb8d86e6b
 );
 
 CREATE TABLE IF NOT EXISTS receipt (
