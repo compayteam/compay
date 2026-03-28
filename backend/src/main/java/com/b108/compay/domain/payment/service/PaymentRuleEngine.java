@@ -10,6 +10,8 @@ import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.List;
 
 /**
@@ -150,20 +152,20 @@ public class PaymentRuleEngine {
 
     /** RULE_02: 심야 시간 결제 (00:00 ~ 04:59) */
     private boolean isLateNight() {
-        int hour = LocalDateTime.now().getHour();
+        int hour = ZonedDateTime.now(ZoneId.of("Asia/Seoul")).getHour();
         return hour >= LATE_NIGHT_START && hour < LATE_NIGHT_END;
     }
 
     /** RULE_03: 1분 내 동일 employee/card 기준 3건 이상 */
     private boolean isRapidRepeat(Long employeeId, Long cardId) {
-        LocalDateTime since = LocalDateTime.now().minusMinutes(1);
+        LocalDateTime since = ZonedDateTime.now(ZoneId.of("Asia/Seoul")).toLocalDateTime().minusMinutes(1);
         long count = transactionRepository.countRecentByEmployeeAndCard(employeeId, cardId, since);
         return count >= RAPID_COUNT_THRESHOLD;
     }
 
     /** RULE_04: 10분 내 동일 amount 3건 이상 */
     private boolean isSameAmountRepeat(Long employeeId, Long cardId, Long amount) {
-        LocalDateTime since = LocalDateTime.now().minusMinutes(10);
+        LocalDateTime since = ZonedDateTime.now(ZoneId.of("Asia/Seoul")).toLocalDateTime().minusMinutes(10);
         long count = transactionRepository.countRecentSameAmountByEmployeeAndCard(employeeId, cardId, amount, since);
         return count >= SAME_AMOUNT_THRESHOLD;
     }
@@ -187,7 +189,7 @@ public class PaymentRuleEngine {
                 || curLat == null || curLon == null) {
             return false;
         }
-        long minutesBetween = java.time.Duration.between(prevApprovedAt, LocalDateTime.now()).toMinutes();
+        long minutesBetween = java.time.Duration.between(prevApprovedAt, ZonedDateTime.now(ZoneId.of("Asia/Seoul")).toLocalDateTime()).toMinutes();
         if (minutesBetween >= LOCATION_MIN_THRESHOLD) {
             return false; // 10분 이상 차이면 정상
         }
