@@ -75,6 +75,15 @@ public class SsafyFinanceClient {
         }
 
         try {
+            // [DEBUG] SSAFY API 요청 정보와 서버 시간 출력
+            try {
+                log.info("SSAFY API POST: {}", path);
+                log.info("Server KST Time: {}", java.time.LocalDateTime.now(java.time.ZoneId.of("Asia/Seoul")));
+                log.info("Full Request Body: {}", objectMapper.writeValueAsString(bodyMap));
+            } catch (Exception e) {
+                log.warn("Failed to log debug info: {}", e.getMessage());
+            }
+
             JsonNode responseNode = ssafyRestClient.post()
                     .uri(path)
                     .body(bodyMap)
