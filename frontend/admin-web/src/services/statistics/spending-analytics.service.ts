@@ -16,11 +16,12 @@ export async function getSpendingAnalytics(
       JOIN request r ON t.request_id = r.request_id
       WHERE t.approved_at >= $1::date
         AND t.approved_at < $2::date + INTERVAL '1 day'
+        AND t.status IN ('APPROVED', 'CONFIRMED', 'SETTLED', 'COMPLETED')
     )
     SELECT
       COUNT(*) FILTER (WHERE is_fds_flagged = false AND is_personal = false)::int AS within_limit_count,
       COUNT(*) FILTER (WHERE is_fds_flagged = false AND is_personal = true)::int AS exceeded_limit_count,
-      COUNT(*) FILTER (WHERE is_fds_flagged = true)::int AS suspicious_transactions
+      (SELECT COUNT(*)::int FROM fds_log WHERE created_at >= $1::date AND created_at < $2::date + INTERVAL '1 day') AS suspicious_transactions
     FROM transaction_base
   `;
 

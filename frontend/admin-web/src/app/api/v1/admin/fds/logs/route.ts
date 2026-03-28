@@ -65,7 +65,6 @@ function buildBaseSql(includeTransactionJoin: boolean): string {
           WHEN 'LOW' THEN 25
           WHEN 'MEDIUM' THEN 50
           WHEN 'HIGH' THEN 75
-          WHEN 'CRITICAL' THEN 95
           ELSE 0
         END::integer AS risk_score,
         f.created_at::text as detected_at
@@ -96,7 +95,6 @@ function buildBaseSql(includeTransactionJoin: boolean): string {
         WHEN 'LOW' THEN 25
         WHEN 'MEDIUM' THEN 50
         WHEN 'HIGH' THEN 75
-        WHEN 'CRITICAL' THEN 95
         ELSE 0
       END::integer AS risk_score,
       f.created_at::text AS detected_at

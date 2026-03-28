@@ -4,7 +4,7 @@ import React from 'react';
  * Badge에서 사용 가능한 variant 목록
  * - 부서: IT, HR
  * - 결제/영수증 상태: APPROVED, PENDING, REJECTED, CANCELLED
- * - FDS 심각도: LOW, MEDIUM, HIGH, CRITICAL
+ * - FDS 심각도: LOW, MEDIUM, HIGH
  * - FDS 검토 상태: REVIEWED, FALSE_POSITIVE
  */
 export type BadgeVariant =
@@ -21,7 +21,6 @@ export type BadgeVariant =
   | 'BLOCKED'
   | 'MEDIUM'
   | 'HIGH'
-  | 'CRITICAL'
   | 'REVIEWED'
   | 'FALSE_POSITIVE'
   | 'DEFAULT'
@@ -62,7 +61,6 @@ export const Badge = ({ children, variant = 'DEFAULT', className = '' }: BadgePr
     LOW: 'bg-blue-50 text-blue-500 border-blue-100',
     MEDIUM: 'bg-yellow-50 text-yellow-600 border-yellow-100',
     HIGH: 'bg-orange-50 text-orange-600 border-orange-100',
-    CRITICAL: 'bg-red-50 text-red-600 border-red-100',
     // FDS 검토 상태
     REVIEWED: 'bg-green-50 text-green-600 border-green-100',
     FALSE_POSITIVE: 'bg-gray-100 text-gray-500 border-gray-200',

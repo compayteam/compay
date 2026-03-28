@@ -46,8 +46,8 @@ export const getFdsSummary = async ({ from, to }: FdsSummaryParams): Promise<Fds
   `;
   const severityResult = await query<{ severity: string; count: number }>(severitySql, [from, to]);
   
-  // 모든 위험도 단계가 보장되도록 기본값 설정 가능 (LOW, MEDIUM, HIGH, CRITICAL)
-  const severities: Array<'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL'> = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
+  // 모든 위험도 단계가 보장되도록 기본값 설정 가능 (LOW, MEDIUM, HIGH)
+  const severities: Array<'LOW' | 'MEDIUM' | 'HIGH'> = ['LOW', 'MEDIUM', 'HIGH'];
   const severityMap = new Map(severityResult.rows.map(r => [r.severity, r.count]));
   
   const by_severity = severities.map(s => ({

@@ -73,11 +73,21 @@ function formatCompactCurrency(value: number): string {
   return formatCurrency(value);
 }
 
-function formatPeriodLabel(period: string): string {
+function formatPeriodLabel(
+  period: string,
+  interval?: "DAY" | "WEEK" | "MONTH",
+): string {
+  const date = new Date(period);
+  if (interval === "MONTH") {
+    return new Intl.DateTimeFormat("ko-KR", {
+      year: "numeric",
+      month: "short",
+    }).format(date);
+  }
   return new Intl.DateTimeFormat("ko-KR", {
     month: "short",
     day: "numeric",
-  }).format(new Date(period));
+  }).format(date);
 }
 
 function SectionCard({
@@ -124,8 +134,20 @@ export function DashboardCharts({
     const fetchTrend = async () => {
       setIsLoadingTrend(true);
       try {
+        let fetchFrom = from;
+        if (selectedInterval === "MONTH") {
+          const toDate = new Date(to);
+          const fromDate = new Date(
+            toDate.getFullYear(),
+            toDate.getMonth() - 11,
+            1,
+          );
+          // Simple ISO date format YYYY-MM-DD
+          fetchFrom = fromDate.toISOString().split("T")[0];
+        }
+
         const params = new URLSearchParams({
-          from,
+          from: fetchFrom,
           to,
           interval: selectedInterval,
           metric: "AMOUNT",
@@ -161,7 +183,9 @@ export function DashboardCharts({
   }, [from, to, selectedInterval]);
 
   const lineData = {
-    labels: trendData.items.map((item) => formatPeriodLabel(item.period)),
+    labels: trendData.items.map((item) =>
+      formatPeriodLabel(item.period, selectedInterval),
+    ),
     datasets: [
       {
         fill: true,
@@ -170,7 +194,7 @@ export function DashboardCharts({
         borderColor: "#4182fe",
         backgroundColor: "rgba(65, 130, 254, 0.05)",
         tension: 0.4,
-        pointRadius: 0,
+        pointRadius: 4,
         pointHoverRadius: 6,
         pointBackgroundColor: "#4182fe",
         pointBorderColor: "#fff",
@@ -270,12 +294,11 @@ export function DashboardCharts({
     },
   ];
 
-  const severityOrder = ["LOW", "MEDIUM", "HIGH", "CRITICAL"];
+  const severityOrder = ["LOW", "MEDIUM", "HIGH"];
   const severityColors = {
     LOW: "#94a3b8",
     MEDIUM: "#fbbf24",
     HIGH: "#f97316",
-    CRITICAL: "#ef4444",
   };
 
   const sortedSeverity = [...fdsSummary.by_severity].sort(

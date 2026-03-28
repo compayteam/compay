@@ -71,12 +71,14 @@ export async function getDashboardSummary(
     meal_summary AS (
       SELECT COALESCE(SUM(amount), 0)::bigint AS meal_expense
       FROM filtered_transactions
-      WHERE status IN ('APPROVED', 'CONFIRMED', 'SETTLED')
+      WHERE status IN ('APPROVED', 'CONFIRMED', 'SETTLED', 'COMPLETED')
         AND (
           category_name ILIKE '%meal%'
           OR category_name ILIKE '%food%'
           OR category_name ILIKE '%lunch%'
           OR category_name ILIKE '%dinner%'
+          OR category_name ILIKE '%식대%'
+          OR category_name ILIKE '%식비%'
         )
     ),
     payment_summary AS (
@@ -84,7 +86,7 @@ export async function getDashboardSummary(
         COALESCE(AVG(amount) FILTER (WHERE status IN ('APPROVED', 'CONFIRMED', 'SETTLED', 'COMPLETED')), 0)::float8 AS average_payment_amount,
         CASE
           WHEN COUNT(*) = 0 THEN 0
-          ELSE (COUNT(*) FILTER (WHERE status IN ('APPROVED', 'CONFIRMED', 'SETTLED')))::float8 / COUNT(*)
+          ELSE (COUNT(*) FILTER (WHERE status IN ('APPROVED', 'CONFIRMED', 'SETTLED', 'COMPLETED')))::float8 / COUNT(*)
         END AS approval_rate
       FROM filtered_transactions
     ),
@@ -104,10 +106,10 @@ export async function getDashboardSummary(
     ),
     fds_summary AS (
       SELECT
-        COUNT(*) FILTER (WHERE is_fds_flagged = true)::int AS suspicious_transactions,
+        (SELECT COUNT(*)::int FROM fds_log WHERE created_at >= $1::date AND created_at < $2::date + INTERVAL '1 day') AS suspicious_transactions,
         CASE
           WHEN COUNT(*) = 0 THEN 0
-          ELSE (COUNT(*) FILTER (WHERE is_fds_flagged = true))::float8 / COUNT(*)
+          ELSE (SELECT COUNT(DISTINCT request_id)::float8 FROM fds_log WHERE created_at >= $1::date AND created_at < $2::date + INTERVAL '1 day') / COUNT(*)
         END AS fds_ratio
       FROM filtered_transactions
     )

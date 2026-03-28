@@ -134,13 +134,12 @@ export const PaymentDetailView = ({ data }: PaymentDetailViewProps): React.React
           </h3>
           <div className="text-center py-4">
             <div className={`text-4xl font-black mb-2 ${
-              data.fds.severity === 'HIGH' || data.fds.severity === 'CRITICAL' ? 'text-red-600' : 
+              data.fds.severity === 'HIGH' ? 'text-red-600' : 
               data.fds.severity === 'MEDIUM' ? 'text-amber-500' : 
               data.fds.severity === 'LOW' ? 'text-blue-600' : 
               'text-green-600'
             }`}>
-              {data.fds.severity === 'CRITICAL' ? '심각' : 
-               data.fds.severity === 'HIGH' ? '위험' : 
+              {data.fds.severity === 'HIGH' ? '위험' : 
                data.fds.severity === 'MEDIUM' ? '주의' : 
                data.fds.severity === 'LOW' ? '경고' : 
                '안전'}

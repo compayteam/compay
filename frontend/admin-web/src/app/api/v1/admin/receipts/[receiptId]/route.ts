@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { query } from '@/shared/lib/db';
 import { ReceiptDetail, ReceiptDetailResponse } from '@/features/receipt-management/model/types';
+import { generateGetPresignedUrl } from '@/shared/lib/s3';
 
 /**
  * 영수증 증빙 상세 조회 API
@@ -63,18 +64,22 @@ export async function GET(
       ? row.ocr_status
       : 'PENDING';
 
+    const aiData = ocrRawData?.ai_data || {};
+    const logData = ocrRawData?.log_data || {};
+
     const ocrResult = {
-      merchant: row.merchant_name ?? ocrRawData?.merchant ?? null,
-      date: row.receipt_date ?? ocrRawData?.date ?? null,
+      merchant: row.merchant_name ?? aiData?.merchant_name ?? null,
+      date: row.receipt_date ?? aiData?.access_date ?? null,
       total:
         typeof row.amount === 'number'
           ? row.amount
-          : typeof ocrRawData?.total === 'number'
-            ? ocrRawData.total
+          : typeof aiData?.receipt_total_amount === 'number'
+            ? aiData.receipt_total_amount
             : null,
     };
 
-    const items = Array.isArray(ocrRawData?.items) ? ocrRawData.items : [];
+    const items = Array.isArray(logData?.items) ? logData.items : [];
+    const rawText = typeof logData?.raw_text === 'string' ? logData.raw_text : undefined;
 
     const fallbackEmployee = {
       employee_id: employeeInfo?.employee_id ?? 0,
@@ -93,7 +98,7 @@ export async function GET(
       merchant_name: row.merchant_name,
       amount: Number(row.amount),
       receipt_status: normalizedStatus,
-      receipt_image_url: row.receipt_image_url,
+      receipt_image_url: await generateGetPresignedUrl(row.receipt_image_url),
       ocr_result: ocrResult.merchant && ocrResult.date && ocrResult.total !== null
         ? {
             merchant: ocrResult.merchant,
@@ -113,6 +118,7 @@ export async function GET(
               unit_price: Number(row.amount),
             },
           ],
+      raw_text: rawText,
       submitted_at: row.submitted_at,
     };
 

@@ -77,7 +77,7 @@ export interface FdsSummaryResponse {
     share: number;
   }[];
   by_severity: {
-    severity: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+    severity: 'LOW' | 'MEDIUM' | 'HIGH';
     count: number;
   }[];
   reviewed_rate: number;

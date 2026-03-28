@@ -41,7 +41,7 @@ export interface PaymentDetail {
   };
   fds: {
     is_flagged: boolean;
-    severity?: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+    severity?: 'LOW' | 'MEDIUM' | 'HIGH';
   };
 }
 

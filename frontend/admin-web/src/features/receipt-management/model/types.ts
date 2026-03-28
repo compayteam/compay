@@ -91,6 +91,7 @@ export interface ReceiptDetail {
     quantity: number;
     unit_price: number;
   }[];
+  raw_text?: string;
   submitted_at: string;
 }
 

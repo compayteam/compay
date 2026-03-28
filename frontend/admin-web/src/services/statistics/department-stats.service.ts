@@ -12,7 +12,7 @@ export async function getDepartmentStats(
     JOIN request r ON t.request_id = r.request_id
     WHERE t.approved_at >= $1::date
       AND t.approved_at < $2::date + INTERVAL '1 day'
-      AND t.status IN ('APPROVED', 'CONFIRMED', 'SETTLED')
+      AND t.status IN ('APPROVED', 'CONFIRMED', 'SETTLED', 'COMPLETED')
   `;
   const totalRes = await query<{ total_amount: string; total_count: string }>(totalSql, [from, to]);
   const totalAmount = Number(totalRes.rows[0]?.total_amount ?? 0);
@@ -31,7 +31,7 @@ export async function getDepartmentStats(
     JOIN department d ON e.department_id = d.department_id
     WHERE t.approved_at >= $1::date
       AND t.approved_at < $2::date + INTERVAL '1 day'
-      AND t.status IN ('APPROVED', 'CONFIRMED', 'SETTLED')
+      AND t.status IN ('APPROVED', 'CONFIRMED', 'SETTLED', 'COMPLETED')
     GROUP BY d.department_id, d.name
     ORDER BY ${metric === 'AMOUNT' ? 'amount' : 'count'} DESC
     LIMIT $3
