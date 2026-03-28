@@ -23,7 +23,7 @@ public class Card {
     @Column(name = "card_name")
     private String cardName;
 
-    @Column(name = "card_number")
+    @Column(name = "card_number_enc")
     private String cardNumber;
 
     @Column(name = "status", nullable = false)

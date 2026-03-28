@@ -45,9 +45,6 @@ public class FdsLog {
     @Column(name = "amount", nullable = false)
     private Long amount;
 
-    @Column(name = "is_reviewed", nullable = false)
-    private Boolean isReviewed = false;
-
     @Column(name = "created_at", insertable = false, updatable = false)
     private LocalDateTime createdAt;
 }

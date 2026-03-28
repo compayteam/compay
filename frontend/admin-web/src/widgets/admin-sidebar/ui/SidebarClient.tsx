@@ -59,6 +59,12 @@ export const SidebarClient = ({
       activeIcon: "/admin-icon/dashboard/active/fdsActiveIcon.svg",
       inactiveIcon: "/admin-icon/dashboard/inactive/fdsIcon.svg",
     },
+    {
+      name: "정산 관리",
+      href: "/settlements",
+      activeIcon: "/admin-icon/dashboard/active/calendarActiveIcon.svg",
+      inactiveIcon: "/admin-icon/dashboard/inactive/calendarIcon.svg",
+    },
   ];
 
   const handleLogout = async () => {
