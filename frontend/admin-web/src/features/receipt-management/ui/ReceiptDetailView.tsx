@@ -99,6 +99,28 @@ export const ReceiptDetailView = ({ data, children }: ReceiptDetailViewProps): R
           </div>
         </section>
 
+        {/* OCR Raw Text Section */}
+        {data.raw_text && (
+          <section className="bg-white rounded-2xl border border-gray-100 overflow-hidden shadow-sm">
+            <div className="px-8 py-5 border-b border-gray-50 bg-gray-50/30 flex justify-between items-center">
+              <h3 className="font-bold text-gray-900">영수증 원문 (OCR)</h3>
+              <span className="text-xs font-medium text-gray-500 bg-gray-100 px-2 py-1 rounded">참고용 데이터</span>
+            </div>
+            <div className="p-8 bg-gray-50 flex justify-center border-t border-gray-50">
+              <div 
+                className="bg-white p-6 shadow-sm border border-gray-200 font-mono text-xs sm:text-sm text-gray-700 whitespace-pre-wrap leading-relaxed max-w-sm w-full font-medium"
+                style={{
+                  backgroundImage: 'radial-gradient(circle, #f3f4f6 2px, transparent 2.5px)',
+                  backgroundSize: '10px 10px',
+                  backgroundPosition: '0 0'
+                }}
+              >
+                {data.raw_text}
+              </div>
+            </div>
+          </section>
+        )}
+
         <section className="bg-white rounded-2xl border border-gray-100 overflow-hidden shadow-sm">
           <div className="px-8 py-5 border-b border-gray-50 bg-gray-50/30">
             <h3 className="font-bold text-gray-900">품목 내역</h3>

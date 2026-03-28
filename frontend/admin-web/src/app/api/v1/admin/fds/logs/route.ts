@@ -65,7 +65,6 @@ function buildBaseSql(includeTransactionJoin: boolean): string {
           WHEN 'LOW' THEN 25
           WHEN 'MEDIUM' THEN 50
           WHEN 'HIGH' THEN 75
-          WHEN 'CRITICAL' THEN 95
           ELSE 0
         END::integer AS risk_score,
         f.created_at::text as detected_at
@@ -96,7 +95,6 @@ function buildBaseSql(includeTransactionJoin: boolean): string {
         WHEN 'LOW' THEN 25
         WHEN 'MEDIUM' THEN 50
         WHEN 'HIGH' THEN 75
-        WHEN 'CRITICAL' THEN 95
         ELSE 0
       END::integer AS risk_score,
       f.created_at::text AS detected_at
@@ -167,6 +165,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     // DB에서 bigint로 반환된 값을 프론트엔드 숫자 타입에 맞춰 변환합니다.
     const mappedRows: FdsLogItem[] = result.rows.map((row) => ({
       ...row,
+      severity: row.severity as any,
       fds_log_id: Number(row.fds_log_id),
       transaction_id: Number(row.transaction_id),
       employee: {

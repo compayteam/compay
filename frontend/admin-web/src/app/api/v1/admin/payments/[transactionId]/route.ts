@@ -15,6 +15,7 @@ interface PaymentDetailRow {
   approved_at: Date | string | null;
   is_fds_flagged: boolean | null;
   ocr_raw_data: unknown;
+  request_id: string;
 }
 
 interface FdsLogRow {
@@ -83,6 +84,14 @@ export async function GET(
   { params }: { params: Promise<{ transactionId: string }> }
 ): Promise<NextResponse> {
   const transactionId = (await params).transactionId;
+  
+  // transactionId가 숫자가 아닌 경우 400 에러 반환
+  if (!/^\d+$/.test(transactionId)) {
+    return NextResponse.json(
+      { message: '유효하지 않은 거래 ID 형식입니다.' },
+      { status: 400 }
+    );
+  }
 
   try {
     const sql = `
@@ -98,14 +107,15 @@ export async function GET(
         t.status::text as status,
         t.approved_at,
         r.is_fds_flagged,
-        rc.ocr_raw_data
+        rc.ocr_raw_data,
+        t.request_id::text
       FROM transaction t
       JOIN request r ON t.request_id = r.request_id
       JOIN employee e ON r.employee_id = e.employee_id
       JOIN department d ON e.department_id = d.department_id
       JOIN merchant m ON r.merchant_id = m.merchant_id
       LEFT JOIN receipt rc ON r.request_id = rc.request_id
-      WHERE t.request_id = (SELECT request_id FROM transaction WHERE transaction_id = $1)
+      WHERE t.request_id = (SELECT request_id FROM transaction WHERE transaction_id = $1::bigint LIMIT 1)
       ORDER BY t.created_at DESC, t.transaction_id DESC
       LIMIT 1
     `;
@@ -125,15 +135,14 @@ export async function GET(
     // 2. OCR 데이터에서 아이템 추출 (정규화 함수 사용)
     const items = normalizeReceiptItems(row.ocr_raw_data, amount);
 
-    // FDS 위험도 로그 조회 (최신 1건)
+    // FDS 위험도 로그 조회 (request_id 기반)
     const fdsLogQuery = `
       SELECT severity, amount 
       FROM fds_log 
-      WHERE transaction_id = $1 
-         OR transaction_id IN (SELECT transaction_id FROM transaction WHERE request_id = (SELECT request_id FROM transaction WHERE transaction_id = $1))
+      WHERE request_id = $1::bigint 
       ORDER BY created_at DESC LIMIT 1
     `;
-    const fdsLogResult = await query<any>(fdsLogQuery, [transactionId]);
+    const fdsLogResult = await query<{ severity: string; amount: number }>(fdsLogQuery, [row.request_id]);
     const fdsLog = fdsLogResult.rows[0];
 
     const detailData: PaymentDetail = {
@@ -159,7 +168,7 @@ export async function GET(
       },
       fds: {
         is_flagged: row.is_fds_flagged ?? false,
-        severity: fdsLog ? fdsLog.severity : undefined
+        severity: fdsLog ? (fdsLog.severity as any) : undefined
       }
     };
 
@@ -167,10 +176,10 @@ export async function GET(
       message: '결제 상세 조회에 성공했습니다.',
       data: detailData,
     });
-  } catch (error) {
-    console.error('Database query error:', error);
+  } catch (error: any) {
+    console.error('Payment Detail API Error:', error);
     return NextResponse.json(
-      { message: '데이터베이스 조회 중 오류가 발생했습니다.', error: String(error) },
+      { message: '데이터베이스 조회 중 오류가 발생했습니다.', error: error.message },
       { status: 500 }
     );
   }
