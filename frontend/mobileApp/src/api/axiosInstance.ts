@@ -1,5 +1,6 @@
 import axios from 'axios';
 import env from '../config/env';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const axiosInstance = axios.create({
   baseURL: env.API_BASE_URL,
@@ -9,11 +10,32 @@ const axiosInstance = axios.create({
   },
 });
 
+// 네이티브 빌드 전까지 AsyncStorage가 동작하지 않을 때를 위한 메모리 백업
+export const TokenStore = {
+  accessToken: null as string | null,
+};
+
 // 요청 인터셉터
 axiosInstance.interceptors.request.use(
-  (config) => {
-    // TODO: JWT 토큰이 도입되면 여기서 스토리지(AsyncStorage 등)에서 토큰을 꺼내어 헤더에 삽입
-    // 예: config.headers.Authorization = `Bearer ${token}`
+  async (config) => {
+    try {
+      // 1. AsyncStorage에서 시도
+      let token = await AsyncStorage.getItem('accessToken');
+      
+      // 2. AsyncStorage 실패 시 메모리 스토어에서 시도
+      if (!token) {
+        token = TokenStore.accessToken;
+      }
+
+      if (token) {
+        config.headers.Authorization = `Bearer ${token}`;
+      }
+    } catch (e) {
+      // AsyncStorage가 없을 경우 메모리 스토어 토큰 사용
+      if (TokenStore.accessToken) {
+        config.headers.Authorization = `Bearer ${TokenStore.accessToken}`;
+      }
+    }
     return config;
   },
   (error) => {

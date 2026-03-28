@@ -12,6 +12,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
+import org.springframework.security.core.Authentication;
+
 @Tag(name = "Card API", description = "카드 관련 API")
 @RestController
 @RequestMapping("/api/v2/cards")
@@ -24,11 +26,9 @@ public class CardController {
     @PostMapping("/personal")
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<CardRegisterResponseDto> registerPersonalCard(
-            // [TODO: JWT 구현 후] 아래 주석 해제 파라미터(@RequestParam("employeeId")) 삭제
-            @RequestParam("employeeId") Long employeeId,
+            Authentication authentication,
             @Valid @RequestBody CardRegisterRequestDto request) {
-        // [TODO: JWT 구현 후] 주석 해제
-        // Long employeeId = Long.parseLong(authentication.getName());
+        Long employeeId = (Long) authentication.getPrincipal();
 
         CardRegisterResponseDto response = cardService.registerPersonalCard(employeeId, request);
         return ApiResponse.success("개인 카드가 등록되었습니다.", response);
@@ -37,11 +37,9 @@ public class CardController {
     @Operation(summary = "개인 카드 조회", description = "등록된 개인 카드 목록을 조회합니다. 카드번호는 마스킹 처리되어 반환됩니다.")
     @GetMapping("/personal")
     public ApiResponse<CardListResponseDto> getPersonalCards(
-            // [TODO: JWT 구현 후] 아래 주석 해제 파라미터(@RequestParam("employeeId")) 삭제
-            @RequestParam("employeeId") Long employeeId
+            Authentication authentication
     ) {
-        // [TODO: JWT 구현 후] 주석 해제
-        // Long employeeId = Long.parseLong(authentication.getName());
+        Long employeeId = (Long) authentication.getPrincipal();
 
         CardListResponseDto response = cardService.getPersonalCards(employeeId);
         return ApiResponse.success("개인 카드 정보를 조회했습니다.", response);

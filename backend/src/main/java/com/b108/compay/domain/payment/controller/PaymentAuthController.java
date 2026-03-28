@@ -13,6 +13,8 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
+import org.springframework.security.core.Authentication;
+
 @Tag(name = "Payment Auth API", description = "결제 2차 인증 API")
 @RestController
 @RequestMapping("/api/v2/payments/auth")
@@ -24,10 +26,9 @@ public class PaymentAuthController {
     @Operation(summary = "결제 2차 인증", description = "PIN 또는 생체 인증으로 결제 인증 토큰을 발급합니다. 생체 인증의 경우 value 필드에 서명을, challenge 필드에 서버로부터 받은 챌린지를 담아주세요.")
     @PostMapping("/verify")
     public ApiResponse<PaymentAuthResponseDto> verify(
-            // JWT 구현 후 → Authentication authentication
-            @RequestParam("employeeId") Long employeeId, // JWT 구현 후 → 지우기
+            Authentication authentication,
             @Valid @RequestBody PaymentAuthRequestDto request) {
-        // JWT 구현 후 → Long employeeId = Long.parseLong(authentication.getName());
+        Long employeeId = (Long) authentication.getPrincipal();
 
         PaymentAuthResponseDto response = switch (request.getType().toUpperCase()) {
             case "PIN" -> paymentAuthService.verifyPin(employeeId, request);

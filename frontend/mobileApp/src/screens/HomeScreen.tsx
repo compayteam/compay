@@ -171,7 +171,7 @@ export function HomeCardsContent({
   React.useEffect(() => {
     if (!employeeId || (isActive === false)) return;
 
-    axiosInstance.get(`/cards/categories/balance?employeeId=${employeeId}`)
+    axiosInstance.get(`/cards/categories/balance`)
       .then(res => {
         const categories = res.data?.data?.categories || [];
         // '식대' 또는 '식비'가 포함된 카테고리 찾기
@@ -185,7 +185,7 @@ export function HomeCardsContent({
         }
       })
       .catch(err => console.error('Failed to fetch meal balance:', err));
-  }, [employeeId, isActive]);
+  }, [isActive]);
 
   // 최대 4개만 표시
   const preview = recentTransactions.slice(0, 4);

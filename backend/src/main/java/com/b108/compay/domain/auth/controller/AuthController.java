@@ -8,12 +8,15 @@ import com.b108.compay.domain.auth.service.AuthService;
 import com.b108.compay.global.common.ApiResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.GetMapping;
 
 @RestController
 @RequestMapping("/api/v2/auth")
@@ -26,6 +29,13 @@ public class AuthController {
     public ResponseEntity<ApiResponse<LoginResponseDto>> login(@RequestBody LoginRequestDto request) {
         LoginResponseDto response = authService.login(request);
         return ResponseEntity.ok(ApiResponse.success("로그인에 성공했습니다.", response));
+    }
+
+    @GetMapping("/me")
+    public ResponseEntity<ApiResponse<LoginResponseDto>> getMe(Authentication authentication) {
+        Long employeeId = (Long) authentication.getPrincipal();
+        LoginResponseDto response = authService.generateLoginResponse(employeeId);
+        return ResponseEntity.ok(ApiResponse.success("내 정보 조회에 성공했습니다.", response));
     }
 
     @PutMapping("/first-password")

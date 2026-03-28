@@ -165,7 +165,7 @@ export default function QrSecondFactorPanel({
     async (nextPin: string) => {
       try {
         const response = await axiosInstance.post(
-          `/payments/auth/verify?employeeId=${employeeId}`,
+          '/payments/auth/verify',
           {
             type: 'PIN',
             purpose: 'QR',
@@ -210,7 +210,7 @@ export default function QrSecondFactorPanel({
         setKeypadResetTrigger(prev => prev + 1);
       }
     },
-    [onSuccess, pinShakeAnim, employeeId, attempts, onLimitExceeded],
+    [onSuccess, pinShakeAnim, attempts, onLimitExceeded],
   );
 
   const handlePinPress = React.useCallback(
@@ -283,7 +283,7 @@ export default function QrSecondFactorPanel({
 
       if (signature) {
         const response = await axiosInstance.post(
-          `/payments/auth/verify?employeeId=${employeeId}`,
+          '/payments/auth/verify',
           {
             type: 'BIOMETRIC',
             purpose: 'QR',

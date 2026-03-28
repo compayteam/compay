@@ -7,6 +7,7 @@ import {
   useWindowDimensions,
   View,
   Alert,
+  ActivityIndicator,
 } from 'react-native';
 import {
   SafeAreaProvider,
@@ -29,6 +30,10 @@ import { cardRegistered } from './src/store/slices/authSlice';
 import MyPageScreen from './src/screens/MyPageScreen';
 
 
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { loginSuccess } from './src/store/slices/authSlice';
+import axiosInstance, { TokenStore } from './src/api/axiosInstance';
+
 // [TODO: JWT 구현 후] paymentHistory 등 각 화면에 employeeId 대신 토큰 사용
 type AppScreen = 'home' | 'qr' | 'paymentHistory' | 'mypage';
 
@@ -45,6 +50,50 @@ export default function App() {
 function RootNavigator() {
   const { isAuthenticated, isFirstLogin, hasRegisteredCard } = useAppSelector(state => state.auth);
   const dispatch = useDispatch();
+  const [isAutoLoginLoading, setIsAutoLoginLoading] = React.useState(true);
+
+  React.useEffect(() => {
+    const checkAutoLogin = async () => {
+      try {
+        const token = await AsyncStorage.getItem('accessToken');
+        if (token && !isAuthenticated) {
+          // 토큰이 있으면 유저 정보 조회
+          const response = await axiosInstance.get('/auth/me');
+          const result = response.data.data;
+          TokenStore.accessToken = result.accessToken;
+          
+          dispatch(
+            loginSuccess({
+              employeeId: result.employee.employeeId.toString(),
+              loginId: result.employee.loginId,
+              accessToken: result.accessToken,
+              isFirstLogin: result.employee.isFirstLogin,
+              hasRegisteredCard: result.employee.hasRegisteredCard,
+            })
+          );
+        }
+      } catch (error) {
+        console.log('Auto-login failed or no token found');
+        try {
+          await AsyncStorage.removeItem('accessToken');
+        } catch (e) {
+          // Native module not linked yet
+        }
+      } finally {
+        setIsAutoLoginLoading(false);
+      }
+    };
+    checkAutoLogin();
+  }, [dispatch, isAuthenticated]);
+
+  if (isAutoLoginLoading) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#FFFFFF' }}>
+        <StatusBar barStyle="dark-content" />
+        <ActivityIndicator size="large" color="#4182FE" />
+      </View>
+    );
+  }
 
   if (!isAuthenticated) {
     return <LoginScreen />;
@@ -88,7 +137,7 @@ function AppContent() {
   const [prefetchedTransactions, setPrefetchedTransactions] = React.useState<TransactionItem[]>([]);
   
   const refreshTransactions = React.useCallback(() => {
-    getPaymentHistory({ employeeId, page: 0, size: 50 })
+    getPaymentHistory({ page: 0, size: 50 })
       .then(res => setPrefetchedTransactions(res.content))
       .catch(() => { }); // 홈 화면에 영향 없도록 에러 무시
   }, [employeeId]);

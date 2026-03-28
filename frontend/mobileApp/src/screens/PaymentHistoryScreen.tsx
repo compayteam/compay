@@ -236,7 +236,6 @@ export default function PaymentHistoryScreen({
 
         // [TODO: JWT 구현 후] employeeId 파라미터 제거
         const res = await getPaymentHistory({
-          employeeId: employeeId ?? 1,
           page: 0,
           size: 50,
         });
@@ -249,7 +248,7 @@ export default function PaymentHistoryScreen({
         setRefreshing(false);
       }
     },
-    [employeeId, sections.length],
+    [sections.length],
   );
 
   useEffect(() => {

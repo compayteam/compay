@@ -15,7 +15,8 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDispatch } from 'react-redux';
 import { loginSuccess } from '../store/slices/authSlice';
-import axiosInstance from '../api/axiosInstance';
+import axiosInstance, { TokenStore } from '../api/axiosInstance';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const logoImage = require('../assets/icons/logo.png');
 
@@ -46,6 +47,14 @@ export default function LoginScreen() {
       // Spring ApiResponse<LoginResponseDto> 형식에 맞춤
       // response.data 가 ApiResponse 이고, 그 안의 data 필드가 LoginResponseDto
       const result = response.data.data;
+      TokenStore.accessToken = result.accessToken;
+
+      // 토큰 저장
+      try {
+        await AsyncStorage.setItem('accessToken', result.accessToken);
+      } catch (e) {
+        console.warn('AsyncStorage setItem failed:', e);
+      }
 
       setIsLoading(false);
       dispatch(

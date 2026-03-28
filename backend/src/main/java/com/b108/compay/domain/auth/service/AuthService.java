@@ -23,6 +23,7 @@ public class AuthService {
     private final EmployeeRepository employeeRepository;
     private final PasswordEncoder passwordEncoder;
     private final CardRepository cardRepository;
+    private final com.b108.compay.global.security.JwtProvider jwtProvider;
 
     public LoginResponseDto login(LoginRequestDto request) {
         Employee employee = employeeRepository.findByLoginId(request.getLoginId())
@@ -60,8 +61,8 @@ public class AuthService {
                 .build();
 
         return LoginResponseDto.builder()
-                .accessToken("temp_access_token_to_be_replaced_with_jwt")
-                .refreshToken("temp_refresh_token_to_be_replaced_with_jwt")
+                .accessToken(jwtProvider.createAccessToken(employee.getEmployeeId(), "EMPLOYEE"))
+                .refreshToken(jwtProvider.createRefreshToken(employee.getEmployeeId(), "EMPLOYEE"))
                 .employee(employeeDto)
                 .build();
     }
