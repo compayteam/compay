@@ -140,9 +140,15 @@ class SettlementJobIntegrationTest {
     }
 
     @Test
-    @DisplayName("전체 정산 배치 Job 실행 성공 테스트")
+    @DisplayName("전체 정산 배치 Job 실행 성공 테스트 (상태 보존 및 settled_at 업데이트)")
     void settlementJob_Execution_Success() throws Exception {
         // given
+        // OCR 영수증 데이터 추가 (금액 일치)
+        Receipt receipt = new Receipt();
+        receipt.setRequest(requestRepository.findById(1L).get());
+        receipt.setReceiptTotalAmount(5000L);
+        jdbcTemplate.execute("INSERT INTO receipt (request_id, receipt_total_amount, image_url, store_name, ocr_status) VALUES (1, 5000, 'url', 'store', 'SUCCESS')");
+
         JobParameters jobParameters = new JobParametersBuilder()
                 .addString("targetDate", LocalDate.now().toString())
                 .addLong("time", System.currentTimeMillis())
@@ -154,24 +160,48 @@ class SettlementJobIntegrationTest {
         // then
         assertThat(jobExecution.getStatus()).isEqualTo(BatchStatus.COMPLETED);
         
-        // 1단계 검증: 트랜잭션 상태가 SETTLED로 변경되었는가
+        // 1단계 검증: 트랜잭션 상태는 보존되고 settled_at만 업데이트되었는가
         List<Transaction> transactions = transactionRepository.findAll();
         assertThat(transactions).hasSize(1);
-        assertThat(transactions.get(0).getStatus()).isEqualTo(TransactionStatus.SETTLED);
+        assertThat(transactions.get(0).getStatus()).isEqualTo(TransactionStatus.APPROVED);
+        assertThat(transactions.get(0).getSettledAt()).isNotNull();
 
+        // 2단계 검증: 정산 결과 테이블 성 확인
         List<SettlementResult> results = settlementResultRepository.findAll();
         assertThat(results).hasSize(1);
         assertThat(results.get(0).getStatus()).isEqualTo(TransactionStatus.SETTLED);
+        assertThat(results.get(0).getViolationReason()).isNull();
         
-        // 2단계 검증: Tasklet(Step 2, Step 3) 정상 완료 확인
-        long completedSteps = jobExecution.getStepExecutions().stream()
-                .filter(step -> step.getStatus() == BatchStatus.COMPLETED)
-                .count();
-        assertThat(completedSteps).isEqualTo(3); // settlementStep, aggregationStep, erpUploadStep
-        
-        // 3단계 검증: S3 업로드 호출 확인 (normal 파일 업로드 1회 보장)
+        // 3단계 검증: S3 업로드 호출 확인 (normal 파일 업로드 1회 및 빈 violation 파일 업로드 1회)
         verify(s3Uploader, times(1)).uploadFile(any(), argThat(path -> path.contains("normal")));
-        // violation 건이 없으므로 violation 업로드는 호출되지 않아야 함
-        verify(s3Uploader, never()).uploadFile(any(), argThat(path -> path.contains("violation")));
+        verify(s3Uploader, times(1)).uploadFile(any(), argThat(path -> path.contains("violation")));
+    }
+
+    @Test
+    @DisplayName("OCR 금액 불일치 시 SETTLED_VIOLATION 처리 테스트")
+    void settlementJob_OcrMismatch_Violation() throws Exception {
+        // given
+        // OCR 영수증 데이터 추가 (금액 불일치: 영수증 4000 vs 요청 5000)
+        jdbcTemplate.execute("INSERT INTO receipt (request_id, receipt_total_amount, image_url, store_name, ocr_status) VALUES (1, 4000, 'url', 'store', 'SUCCESS')");
+
+        JobParameters jobParameters = new JobParametersBuilder()
+                .addString("targetDate", LocalDate.now().toString())
+                .addLong("time", System.currentTimeMillis())
+                .toJobParameters();
+
+        // when
+        JobExecution jobExecution = jobLauncherTestUtils.launchJob(jobParameters);
+
+        // then
+        assertThat(jobExecution.getStatus()).isEqualTo(BatchStatus.COMPLETED);
+        
+        // 정산 결과 검증
+        List<SettlementResult> results = settlementResultRepository.findAll();
+        assertThat(results).hasSize(1);
+        assertThat(results.get(0).getStatus()).isEqualTo(TransactionStatus.SETTLED_VIOLATION);
+        assertThat(results.get(0).getViolationReason()).contains("OCR 영수증 금액 불일치");
+        
+        // S3 업로드 확인 (데이터가 포함된 violation 파일 업로드 확인)
+        verify(s3Uploader, times(1)).uploadFile(any(), argThat(path -> path.contains("violation")));
     }
 }

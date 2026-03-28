@@ -50,7 +50,7 @@ public class SettlementResultWriter implements ItemWriter<SettlementResultItem> 
             SettlementResult result = new SettlementResult();
             result.setTransaction(transaction);
             result.setJobRun(run);
-            result.setStatus(transaction.getStatus());
+            result.setStatus(item.getTargetStatus());
             result.setSettledAt(item.getSettledAt());
             result.setViolationReason(item.getViolationReason());
             results.add(result);

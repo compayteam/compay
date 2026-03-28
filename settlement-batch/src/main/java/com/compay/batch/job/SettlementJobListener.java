@@ -8,6 +8,8 @@ import org.springframework.batch.core.JobExecutionListener;
 import org.springframework.batch.core.ExitStatus;
 import org.springframework.batch.core.BatchStatus;
 import org.springframework.stereotype.Component;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 
 @Slf4j
 @Component
@@ -22,7 +24,12 @@ public class SettlementJobListener implements JobExecutionListener {
     public void beforeJob(JobExecution jobExecution) {
         log.info(">>>> Starting Settlement Job: {}", JOB_NAME);
         try {
-            Long runId = batchLockManager.startJob(JOB_NAME);
+            // JobParameters에서 targetDate 가져오기
+            String targetDateStr = jobExecution.getJobParameters().getString("targetDate");
+            LocalDate targetDate = (targetDateStr != null) ? 
+                    LocalDate.parse(targetDateStr, DateTimeFormatter.ISO_DATE) : LocalDate.now().minusDays(1);
+
+            Long runId = batchLockManager.startJob(JOB_NAME, targetDate);
             
             if (runId == null) {
                 log.warn(">>>> Job aborted due to lock failure.");
@@ -54,7 +61,9 @@ public class SettlementJobListener implements JobExecutionListener {
 
         if (jobExecution.getStatus() == BatchStatus.COMPLETED) {
             try {
-                batchLockManager.finishJob(runId, totalProcessed);
+                // Aggregation 결과 가져오기
+                String metadata = jobExecution.getExecutionContext().getString("aggregationResults");
+                batchLockManager.finishJob(runId, totalProcessed, metadata);
             } catch (Exception e) {
                 log.error(">>>> Failed to update job status to SUCCESS in DB: {}", e.getMessage());
             }

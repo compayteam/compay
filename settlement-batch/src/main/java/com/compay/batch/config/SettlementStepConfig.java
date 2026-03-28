@@ -7,6 +7,7 @@ import com.compay.batch.job.SettlementResultItem;
 import com.compay.batch.job.SettlementResultWriter;
 import com.compay.batch.repository.TransactionRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.batch.core.Step;
 import org.springframework.batch.core.configuration.annotation.StepScope;
 import org.springframework.batch.core.repository.JobRepository;
@@ -25,6 +26,7 @@ import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Map;
 
+@Slf4j
 @Configuration
 @RequiredArgsConstructor
 public class SettlementStepConfig {
@@ -51,16 +53,18 @@ public class SettlementStepConfig {
             @Value("#{jobParameters['targetDate']}") String targetDateStr) {
         
         LocalDate targetDate = (targetDateStr != null) ? 
-                LocalDate.parse(targetDateStr, DateTimeFormatter.ISO_DATE) : LocalDate.now();
+                LocalDate.parse(targetDateStr, DateTimeFormatter.ISO_DATE) : LocalDate.now().minusDays(1);
         
         LocalDateTime startOfDay = targetDate.atStartOfDay();
         LocalDateTime endOfDay = targetDate.atTime(LocalTime.MAX);
+        
+        log.info(">>>> Settlement Reader: Looking for transactions between {} and {}", startOfDay, endOfDay);
 
         return new RepositoryItemReaderBuilder<Transaction>()
                 .name("transactionReader")
                 .repository(transactionRepository)
-                .methodName("findByStatusAndApprovedAtBetween")
-                .arguments(TransactionStatus.APPROVED, startOfDay, endOfDay)
+                .methodName("findByStatusInAndApprovedAtBetweenAndSettledAtIsNull")
+                .arguments(java.util.Arrays.asList(TransactionStatus.APPROVED, TransactionStatus.COMPLETED), startOfDay, endOfDay)
                 .pageSize(100)
                 .sorts(Map.of("id", Sort.Direction.ASC))
                 .build();

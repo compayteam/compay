@@ -16,7 +16,7 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
             Pageable pageable
     );
 
-    Page<Transaction> findByStatusInAndApprovedAtBetween(
+    Page<Transaction> findByStatusInAndApprovedAtBetweenAndSettledAtIsNull(
             java.util.Collection<TransactionStatus> statuses,
             LocalDateTime start,
             LocalDateTime end,
@@ -24,7 +24,7 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
     );
 
     @org.springframework.data.jpa.repository.Query("SELECT COALESCE(SUM(t.amount), 0) FROM Transaction t " +
-            "WHERE t.request.id = :requestId AND t.status IN ('SETTLED', 'SETTLED_VIOLATION') " +
+            "WHERE t.request.id = :requestId AND t.settledAt IS NOT NULL " +
             "AND t.isPersonal = false")
     Long sumSettledCorporateAmountByRequestId(@org.springframework.data.repository.query.Param("requestId") Long requestId);
 }

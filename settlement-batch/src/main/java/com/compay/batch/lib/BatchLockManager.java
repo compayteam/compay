@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Slf4j
@@ -25,7 +26,7 @@ public class BatchLockManager {
      * 배치를 위한 락을 획득하고 실행 이력을 생성합니다.
      */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public Long startJob(String jobName) {
+    public Long startJob(String jobName, LocalDate targetDate) {
         // 1. PostgreSQL Advisory Lock 시도
         if (!cronJobRepository.tryAdvisoryLock(jobName)) {
             log.info(">>>> Job '{}' is already running (Advisory Lock failed). Skipping...", jobName);
@@ -56,6 +57,7 @@ public class BatchLockManager {
         run.setCronJob(cronJob);
         run.setStatus(JobRunStatus.RUNNING);
         run.setStartedAt(LocalDateTime.now());
+        run.setTargetDate(targetDate);
         CronJobRun savedRun = cronJobRunRepository.save(run);
 
         log.info(">>>> Job '{}' started successfully. Run ID: {}", jobName, savedRun.getId());
@@ -66,13 +68,14 @@ public class BatchLockManager {
      * 배치를 성공적으로 종료하고 락을 해제합니다.
      */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void finishJob(Long runId, Integer processedCount) {
+    public void finishJob(Long runId, Integer processedCount, String jobMetadata) {
         CronJobRun run = cronJobRunRepository.findById(runId)
                 .orElseThrow(() -> new IllegalArgumentException("Run not found for ID: " + runId));
 
         run.setStatus(JobRunStatus.SUCCESS);
         run.setFinishedAt(LocalDateTime.now());
         run.setProcessedCount(processedCount);
+        run.setJobMetadata(jobMetadata);
 
         CronJob cronJob = run.getCronJob();
         cronJob.setIsRunning(false);

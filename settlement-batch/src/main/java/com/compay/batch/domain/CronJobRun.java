@@ -8,7 +8,10 @@ import lombok.Setter;
 import java.time.LocalDateTime;
 
 import org.hibernate.annotations.JdbcType;
+import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.dialect.PostgreSQLEnumJdbcType;
+import org.hibernate.type.SqlTypes;
+import java.time.LocalDate;
 
 @Entity
 @Table(name = "cron_job_runs")
@@ -38,6 +41,13 @@ public class CronJobRun {
 
     @Column(name = "processed_count")
     private Integer processedCount = 0;
+
+    @Column(name = "target_date")
+    private LocalDate targetDate;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "job_metadata", columnDefinition = "jsonb")
+    private String jobMetadata;
 
     @Column(name = "error_message")
     private String errorMessage;

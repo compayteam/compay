@@ -1,5 +1,6 @@
 package com.compay.batch.job;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.batch.core.StepContribution;
@@ -11,6 +12,7 @@ import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -20,6 +22,7 @@ import java.util.Map;
 public class AggregationTasklet implements Tasklet {
 
     private final JdbcTemplate jdbcTemplate;
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Override
     public RepeatStatus execute(StepContribution contribution, ChunkContext chunkContext) throws Exception {
@@ -27,7 +30,7 @@ public class AggregationTasklet implements Tasklet {
         Map<String, Object> jobParameters = chunkContext.getStepContext().getJobParameters();
         String targetDateStr = (String) jobParameters.get("targetDate");
         LocalDate targetDate = (targetDateStr != null) ? 
-                LocalDate.parse(targetDateStr, DateTimeFormatter.ISO_DATE) : LocalDate.now();
+                LocalDate.parse(targetDateStr, DateTimeFormatter.ISO_DATE) : LocalDate.now().minusDays(1);
 
         log.info(">>>> Starting Department Aggregation for Date: {}", targetDate);
 
@@ -39,7 +42,8 @@ public class AggregationTasklet implements Tasklet {
             "FROM transaction t " +
             "JOIN card c ON t.card_id = c.card_id " +
             "JOIN department d ON c.department_id = d.department_id " +
-            "WHERE t.status IN ('SETTLED', 'SETTLED_VIOLATION') " +
+            "WHERE t.status IN ('APPROVED', 'COMPLETED') " +
+            "AND t.settled_at IS NOT NULL " +
             "AND t.is_personal = false " +
             "AND CAST(t.approved_at AS DATE) = " + dateFilter + " " +
             "GROUP BY d.name";
@@ -51,7 +55,8 @@ public class AggregationTasklet implements Tasklet {
             "JOIN request r ON t.request_id = r.request_id " +
             "JOIN employee e ON r.employee_id = e.employee_id " +
             "JOIN department d ON e.department_id = d.department_id " +
-            "WHERE t.status IN ('SETTLED', 'SETTLED_VIOLATION') " +
+            "WHERE t.status IN ('APPROVED', 'COMPLETED') " +
+            "AND t.settled_at IS NOT NULL " +
             "AND t.is_personal = false " +
             "AND CAST(t.approved_at AS DATE) = " + dateFilter + " " +
             "GROUP BY d.name";
@@ -61,6 +66,8 @@ public class AggregationTasklet implements Tasklet {
 
         // 정합성 검증 및 로그 기록 (실제 운영 환경에선 결과 테이블에 저장)
         log.info(">>>> Aggregation Results:");
+        List<Map<String, Object>> aggregationResults = new ArrayList<>();
+
         for (Map<String, Object> cardSum : cardSums) {
             String deptName = (String) cardSum.get("name");
             Number cardTotalNum = (Number) cardSum.get("total");
@@ -79,10 +86,22 @@ public class AggregationTasklet implements Tasklet {
             log.info("Dept: [{}], Card Sum: {}, Employee Sum: {}, Match: {}", 
                     deptName, cardTotal, empTotal, isMatch);
             
+            aggregationResults.add(Map.of(
+                "departmentName", deptName,
+                "cardTotal", cardTotal,
+                "employeeTotal", empTotal,
+                "isMatch", isMatch
+            ));
+
             if (!isMatch) {
                 log.error("!!!! Data Inconsistency Detected for Department: {}", deptName);
             }
         }
+
+        // 결과를 JobExecutionContext에 저장하여 Listener에서 DB에 기록할 수 있게 함
+        String jsonResults = objectMapper.writeValueAsString(aggregationResults);
+        chunkContext.getStepContext().getStepExecution()
+                .getJobExecution().getExecutionContext().putString("aggregationResults", jsonResults);
 
         return RepeatStatus.FINISHED;
     }
