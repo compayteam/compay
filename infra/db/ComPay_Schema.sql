@@ -150,8 +150,8 @@ CREATE TABLE IF NOT EXISTS transaction (
     approved_at TIMESTAMP,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     is_personal BOOLEAN NOT NULL DEFAULT FALSE,
-<<<<<<< HEAD
-    transaction_unique_no BIGINT
+    transaction_unique_no BIGINT,
+    settled_at TIMESTAMP
 );
 
 CREATE TABLE IF NOT EXISTS payment_outbox (
@@ -161,9 +161,6 @@ CREATE TABLE IF NOT EXISTS payment_outbox (
     payload TEXT NOT NULL,
     status VARCHAR(20) NOT NULL DEFAULT 'INIT',
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-=======
-    settled_at timestamp(6) NULL
->>>>>>> 0cd9af3 (feat: 배치 작업 result DDL 추가)
 );
 
 CREATE TABLE IF NOT EXISTS receipt (

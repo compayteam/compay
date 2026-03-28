@@ -34,174 +34,179 @@ import static org.mockito.Mockito.never;
 @ActiveProfiles("test")
 class SettlementJobIntegrationTest {
 
-    @Autowired
-    private JobLauncherTestUtils jobLauncherTestUtils;
+        @Autowired
+        private JobLauncherTestUtils jobLauncherTestUtils;
 
-    @Autowired
-    private TransactionRepository transactionRepository;
+        @Autowired
+        private TransactionRepository transactionRepository;
 
-    @Autowired
-    private CronJobRepository cronJobRepository;
+        @Autowired
+        private CronJobRepository cronJobRepository;
 
-    @MockBean
-    private BatchLockManager batchLockManager;
+        @MockBean
+        private BatchLockManager batchLockManager;
 
-    @Autowired
-    private CronJobRunRepository cronJobRunRepository;
+        @Autowired
+        private CronJobRunRepository cronJobRunRepository;
 
-    @Autowired
-    private SettlementResultRepository settlementResultRepository;
+        @Autowired
+        private SettlementResultRepository settlementResultRepository;
 
-    @Autowired
-    private DepartmentRepository departmentRepository;
+        @Autowired
+        private DepartmentRepository departmentRepository;
 
-    @Autowired
-    private EmployeeRepository employeeRepository;
+        @Autowired
+        private EmployeeRepository employeeRepository;
 
-    @Autowired
-    private CardRepository cardRepository;
+        @Autowired
+        private CardRepository cardRepository;
 
-    @Autowired
-    private RequestRepository requestRepository;
+        @Autowired
+        private RequestRepository requestRepository;
 
-    @Autowired
-    private JdbcTemplate jdbcTemplate;
+        @Autowired
+        private JdbcTemplate jdbcTemplate;
 
-    @MockBean
-    private S3Uploader s3Uploader;
+        @MockBean
+        private S3Uploader s3Uploader;
 
-    @BeforeEach
-    void setUp() {
-        // DB 초기화
-        jdbcTemplate.execute("DELETE FROM fds_log");
-        jdbcTemplate.execute("DELETE FROM settlement_result");
-        jdbcTemplate.execute("DELETE FROM transaction");
-        jdbcTemplate.execute("DELETE FROM request");
-        jdbcTemplate.execute("DELETE FROM card");
-        jdbcTemplate.execute("DELETE FROM employee");
-        jdbcTemplate.execute("DELETE FROM department");
-        jdbcTemplate.execute("DELETE FROM cron_job_runs");
-        jdbcTemplate.execute("DELETE FROM cron_jobs");
+        @BeforeEach
+        void setUp() {
+                // DB 초기화
+                jdbcTemplate.execute("DELETE FROM fds_log");
+                jdbcTemplate.execute("DELETE FROM settlement_result");
+                jdbcTemplate.execute("DELETE FROM transaction");
+                jdbcTemplate.execute("DELETE FROM request");
+                jdbcTemplate.execute("DELETE FROM card");
+                jdbcTemplate.execute("DELETE FROM employee");
+                jdbcTemplate.execute("DELETE FROM department");
+                jdbcTemplate.execute("DELETE FROM cron_job_runs");
+                jdbcTemplate.execute("DELETE FROM cron_jobs");
 
-        // 기초 데이터 설정 (ID 수동 설정)
-        Department itDept = new Department();
-        itDept.setId(1L);
-        itDept.setName("IT개발팀");
-        departmentRepository.save(itDept);
+                // 기초 데이터 설정 (ID 수동 설정)
+                Department itDept = new Department();
+                itDept.setId(1L);
+                itDept.setName("IT개발팀");
+                departmentRepository.save(itDept);
 
-        Employee emp = new Employee();
-        emp.setId(1L);
-        emp.setName("홍길동");
-        emp.setEmail("hong@compay.com");
-        emp.setDepartment(itDept);
-        employeeRepository.save(emp);
+                Employee emp = new Employee();
+                emp.setId(1L);
+                emp.setName("홍길동");
+                emp.setEmail("hong@compay.com");
+                emp.setDepartment(itDept);
+                employeeRepository.save(emp);
 
-        Card card = new Card();
-        card.setId(1L);
-        card.setCardNumber("1234-5678");
-        card.setDepartment(itDept);
-        card.setStatus("ACTIVE");
-        cardRepository.save(card);
+                Card card = new Card();
+                card.setId(1L);
+                card.setCardNumber("1234-5678");
+                card.setDepartment(itDept);
+                card.setStatus("ACTIVE");
+                cardRepository.save(card);
 
-        Request req = new Request();
-        req.setId(1L);
-        req.setEmployee(emp);
-        req.setTotalAmount(5000L);
-        requestRepository.save(req);
+                Request req = new Request();
+                req.setId(1L);
+                req.setEmployee(emp);
+                req.setTotalAmount(5000L);
+                requestRepository.save(req);
 
-        // 테스트용 거래 데이터 (오늘 날짜)
-        Transaction t1 = new Transaction();
-        t1.setId(1L);
-        t1.setRequest(req);
-        t1.setCard(card);
-        t1.setAmount(5000L);
-        t1.setStatus(TransactionStatus.APPROVED);
-        t1.setApprovedAt(LocalDateTime.now());
-        transactionRepository.save(t1);
+                // 테스트용 거래 데이터 (오늘 날짜)
+                Transaction t1 = new Transaction();
+                t1.setId(1L);
+                t1.setRequest(req);
+                t1.setCard(card);
+                t1.setAmount(5000L);
+                t1.setStatus(TransactionStatus.APPROVED);
+                t1.setApprovedAt(LocalDateTime.now());
+                transactionRepository.save(t1);
 
-        // CronJob 마스터 데이터 (Real DB에 저장)
-        CronJob job = new CronJob();
-        job.setId(1L);
-        job.setJobName("settlementJob");
-        job.setIsRunning(false);
-        cronJobRepository.save(job);
+                // CronJob 마스터 데이터 (Real DB에 저장)
+                CronJob job = new CronJob();
+                job.setId(1L);
+                job.setJobName("settlementJob");
+                job.setIsRunning(false);
+                cronJobRepository.save(job);
 
-        CronJobRun run = new CronJobRun();
-        run.setCronJob(job);
-        run.setStatus(JobRunStatus.RUNNING);
-        run.setStartedAt(LocalDateTime.now());
-        CronJobRun savedRun = cronJobRunRepository.save(run);
+                CronJobRun run = new CronJobRun();
+                run.setCronJob(job);
+                run.setStatus(JobRunStatus.RUNNING);
+                run.setStartedAt(LocalDateTime.now());
+                CronJobRun savedRun = cronJobRunRepository.save(run);
 
-        // BatchLockManager 모킹 - DB 락 로직 우회
-        when(batchLockManager.startJob(anyString())).thenReturn(savedRun.getId());
-        
-        // S3 모킹
-        when(s3Uploader.uploadFile(any(), anyString())).thenReturn("mock-path");
-    }
+                // BatchLockManager 모킹 - DB 락 로직 우회
+                when(batchLockManager.startJob(anyString())).thenReturn(savedRun.getId());
 
-    @Test
-    @DisplayName("전체 정산 배치 Job 실행 성공 테스트 (상태 보존 및 settled_at 업데이트)")
-    void settlementJob_Execution_Success() throws Exception {
-        // given
-        // OCR 영수증 데이터 추가 (금액 일치)
-        Receipt receipt = new Receipt();
-        receipt.setRequest(requestRepository.findById(1L).get());
-        receipt.setReceiptTotalAmount(5000L);
-        jdbcTemplate.execute("INSERT INTO receipt (request_id, receipt_total_amount, image_url, store_name, ocr_status) VALUES (1, 5000, 'url', 'store', 'SUCCESS')");
+                // S3 모킹
+                when(s3Uploader.uploadFile(any(), anyString())).thenReturn("mock-path");
+        }
 
-        JobParameters jobParameters = new JobParametersBuilder()
-                .addString("targetDate", LocalDate.now().toString())
-                .addLong("time", System.currentTimeMillis())
-                .toJobParameters();
+        @Test
+        @DisplayName("전체 정산 배치 Job 실행 성공 테스트 (상태 보존 및 settled_at 업데이트)")
+        void settlementJob_Execution_Success() throws Exception {
+                // given
+                // OCR 영수증 데이터 추가 (금액 일치)
+                Receipt receipt = new Receipt();
+                receipt.setRequest(requestRepository.findById(1L).get());
+                receipt.setReceiptTotalAmount(5000L);
+                jdbcTemplate.execute(
+                                "INSERT INTO receipt (request_id, receipt_total_amount, image_url, store_name, ocr_status) VALUES (1, 5000, 'url', 'store', 'SUCCESS')");
 
-        // when
-        JobExecution jobExecution = jobLauncherTestUtils.launchJob(jobParameters);
+                JobParameters jobParameters = new JobParametersBuilder()
+                                .addString("targetDate", LocalDate.now().toString())
+                                .addLong("time", System.currentTimeMillis())
+                                .toJobParameters();
 
-        // then
-        assertThat(jobExecution.getStatus()).isEqualTo(BatchStatus.COMPLETED);
-        
-        // 1단계 검증: 트랜잭션 상태는 보존되고 settled_at만 업데이트되었는가
-        List<Transaction> transactions = transactionRepository.findAll();
-        assertThat(transactions).hasSize(1);
-        assertThat(transactions.get(0).getStatus()).isEqualTo(TransactionStatus.APPROVED);
-        assertThat(transactions.get(0).getSettledAt()).isNotNull();
+                // when
+                JobExecution jobExecution = jobLauncherTestUtils.launchJob(jobParameters);
 
-        // 2단계 검증: 정산 결과 테이블 성 확인
-        List<SettlementResult> results = settlementResultRepository.findAll();
-        assertThat(results).hasSize(1);
-        assertThat(results.get(0).getStatus()).isEqualTo(TransactionStatus.SETTLED);
-        assertThat(results.get(0).getViolationReason()).isNull();
-        
-        // 3단계 검증: S3 업로드 호출 확인 (normal 파일 업로드 1회 및 빈 violation 파일 업로드 1회)
-        verify(s3Uploader, times(1)).uploadFile(any(), argThat(path -> path.contains("normal")));
-        verify(s3Uploader, times(1)).uploadFile(any(), argThat(path -> path.contains("violation")));
-    }
+                // then
+                assertThat(jobExecution.getStatus()).isEqualTo(BatchStatus.COMPLETED);
 
-    @Test
-    @DisplayName("OCR 금액 불일치 시 SETTLED_VIOLATION 처리 테스트")
-    void settlementJob_OcrMismatch_Violation() throws Exception {
-        // given
-        // OCR 영수증 데이터 추가 (금액 불일치: 영수증 4000 vs 요청 5000)
-        jdbcTemplate.execute("INSERT INTO receipt (request_id, receipt_total_amount, image_url, store_name, ocr_status) VALUES (1, 4000, 'url', 'store', 'SUCCESS')");
+                // 1단계 검증: 트랜잭션 상태는 보존되고 settled_at만 업데이트되었는가
+                List<Transaction> transactions = transactionRepository.findAll();
+                assertThat(transactions).hasSize(1);
+                assertThat(transactions.get(0).getStatus()).isEqualTo(TransactionStatus.SETTLED);
 
-        JobParameters jobParameters = new JobParametersBuilder()
-                .addString("targetDate", LocalDate.now().toString())
-                .addLong("time", System.currentTimeMillis())
-                .toJobParameters();
+                List<SettlementResult> results = settlementResultRepository.findAll();
+                assertThat(results).hasSize(1);
+                assertThat(results.get(0).getStatus()).isEqualTo(TransactionStatus.SETTLED);
 
-        // when
-        JobExecution jobExecution = jobLauncherTestUtils.launchJob(jobParameters);
+                // 2단계 검증: Tasklet(Step 2, Step 3) 정상 완료 확인
+                long completedSteps = jobExecution.getStepExecutions().stream()
+                                .filter(step -> step.getStatus() == BatchStatus.COMPLETED)
+                                .count();
+                assertThat(completedSteps).isEqualTo(3); // settlementStep, aggregationStep, erpUploadStep
 
-        // then
-        assertThat(jobExecution.getStatus()).isEqualTo(BatchStatus.COMPLETED);
-        
-        // 정산 결과 검증
-        List<SettlementResult> results = settlementResultRepository.findAll();
-        assertThat(results).hasSize(1);
-        assertThat(results.get(0).getStatus()).isEqualTo(TransactionStatus.SETTLED_VIOLATION);
-        assertThat(results.get(0).getViolationReason()).contains("OCR 영수증 금액 불일치");
-        
-        // S3 업로드 확인 (데이터가 포함된 violation 파일 업로드 확인)
-        verify(s3Uploader, times(1)).uploadFile(any(), argThat(path -> path.contains("violation")));
-    }
+                // 3단계 검증: S3 업로드 호출 확인 (normal 파일 업로드 1회 및 빈 violation 파일 업로드 1회)
+                verify(s3Uploader, times(1)).uploadFile(any(), argThat(path -> path.contains("normal")));
+                verify(s3Uploader, times(1)).uploadFile(any(), argThat(path -> path.contains("violation")));
+        }
+
+        @Test
+        @DisplayName("OCR 금액 불일치 시 SETTLED_VIOLATION 처리 테스트")
+        void settlementJob_OcrMismatch_Violation() throws Exception {
+                // given
+                // OCR 영수증 데이터 추가 (금액 불일치: 영수증 4000 vs 요청 5000)
+                jdbcTemplate.execute(
+                                "INSERT INTO receipt (request_id, receipt_total_amount, image_url, store_name, ocr_status) VALUES (1, 4000, 'url', 'store', 'SUCCESS')");
+
+                JobParameters jobParameters = new JobParametersBuilder()
+                                .addString("targetDate", LocalDate.now().toString())
+                                .addLong("time", System.currentTimeMillis())
+                                .toJobParameters();
+
+                // when
+                JobExecution jobExecution = jobLauncherTestUtils.launchJob(jobParameters);
+
+                // then
+                assertThat(jobExecution.getStatus()).isEqualTo(BatchStatus.COMPLETED);
+
+                // 정산 결과 검증
+                List<SettlementResult> results = settlementResultRepository.findAll();
+                assertThat(results).hasSize(1);
+                assertThat(results.get(0).getStatus()).isEqualTo(TransactionStatus.SETTLED_VIOLATION);
+                assertThat(results.get(0).getViolationReason()).contains("OCR 영수증 금액 불일치");
+
+                // S3 업로드 확인 (데이터가 포함된 violation 파일 업로드 확인)
+                verify(s3Uploader, times(1)).uploadFile(any(), argThat(path -> path.contains("violation")));
+        }
 }

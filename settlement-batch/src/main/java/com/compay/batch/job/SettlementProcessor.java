@@ -68,8 +68,6 @@ public class SettlementProcessor implements ItemProcessor<Transaction, Settlemen
             // 1-4. OCR 영수증 금액 검증 (영수증 총액 vs 요청 총액)
             java.util.List<com.compay.batch.domain.Receipt> receipts = receiptRepository.findByRequestId(request.getId());
             if (receipts == null || receipts.isEmpty()) {
-                // OCR이 완료된 상태(APPROVED)임에도 영수증이 없는 경우 위반으로 처리할지 결정 필요
-                // 여기서는 "영수증 미제출"을 가정하지 않기로 했으나(Rule), 로직상 체크는 수행
                 log.info(">>>> No receipts found for request ID: {}", request.getId());
             } else {
                 long totalReceiptAmount = receipts.stream()

@@ -14,13 +14,11 @@ public interface SettlementResultRepository extends JpaRepository<SettlementResu
             Collection<TransactionStatus> statuses,
             LocalDateTime start,
             LocalDateTime end,
-            Pageable pageable
-    );
+            Pageable pageable);
 
     Page<SettlementResult> findByStatusInAndTransactionApprovedAtBetween(
             Collection<TransactionStatus> statuses,
             LocalDateTime start,
             LocalDateTime end,
-            Pageable pageable
-    );
+            Pageable pageable);
 }
