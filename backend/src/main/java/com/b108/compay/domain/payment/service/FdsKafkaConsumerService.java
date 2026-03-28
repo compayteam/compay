@@ -42,7 +42,7 @@ public class FdsKafkaConsumerService {
                 return;
             }
 
-            Long requestId = Long.parseLong(txIdStr); // 사실 파이썬에서 되돌려준 transaction_id 필드값은 우리가 보냈던 Request ID 입니다.
+            Long requestId = Long.parseLong(txIdStr);
             int prediction = fraudResult.path("prediction").asInt();
             String riskLevel = fraudResult.path("risk_level").asText();
             double fraudScore = fraudResult.path("fraud_score").asDouble();

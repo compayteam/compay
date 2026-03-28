@@ -3,8 +3,12 @@ package com.b108.compay.domain.payment.service;
 import com.b108.compay.domain.payment.dto.FinopenDeleteReqDto;
 import com.b108.compay.domain.payment.dto.FinopenDeleteResDto;
 import com.b108.compay.domain.payment.dto.PaymentCancelEventDto;
+import com.b108.compay.domain.payment.entity.PaymentRequest;
+import com.b108.compay.domain.payment.entity.SpendingLimit;
 import com.b108.compay.domain.payment.entity.Transaction;
 import com.b108.compay.domain.payment.entity.TransactionStatus;
+import com.b108.compay.domain.payment.repository.PaymentRequestRepository;
+import com.b108.compay.domain.payment.repository.SpendingLimitRepository;
 import com.b108.compay.domain.payment.repository.TransactionRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
@@ -32,6 +36,8 @@ import java.util.UUID;
 public class PaymentCancelConsumerService {
 
     private final TransactionRepository transactionRepository;
+    private final PaymentRequestRepository paymentRequestRepository;
+    private final SpendingLimitRepository spendingLimitRepository;
     private final ObjectMapper objectMapper;
     private final RestTemplate restTemplate;
 
@@ -43,7 +49,7 @@ public class PaymentCancelConsumerService {
 
     private static final String DELETE_TRANSACTION_PATH = "/edu/creditCard/deleteTransaction";
 
-    @KafkaListener(topics = "payment-cancel-topic", groupId = "payment-group")
+    @KafkaListener(topics = "payment-cancel-topic", groupId = "payment-group-v2")
     @Transactional
     public void consumeCancelEvent(String message) {
         try {
@@ -52,16 +58,17 @@ public class PaymentCancelConsumerService {
             log.info("[CancelConsumer] 결제 취소 이벤트 수신 - transactionId: {}", event.getTransactionId());
 
             // 2. 멱등성 검증: 이미 CANCELED이면 스킵
-            Transaction transaction = transactionRepository.findById(event.getTransactionId())
-                    .orElse(null);
+            Transaction originalTx = transactionRepository.findById(event.getTransactionId())
+                    .orElseThrow(() -> new RuntimeException("원본 결제 내역 없음"));
 
-            if (transaction == null) {
-                log.warn("[CancelConsumer] 트랜잭션을 찾을 수 없음 - transactionId: {}", event.getTransactionId());
-                return;
-            }
+            boolean alreadyCanceled = transactionRepository.existsByRequestIdAndCardIdAndStatus(
+                    originalTx.getRequestId(),
+                    originalTx.getCardId(),
+                    TransactionStatus.CANCELED
+            );
 
-            if (transaction.getStatus() == TransactionStatus.CANCELED) {
-                log.info("[CancelConsumer] 이미 취소된 트랜잭션 - transactionId: {}", event.getTransactionId());
+            if (alreadyCanceled) {
+                log.info("[CancelConsumer] 이미 취소 이력이 존재함 (멱등성 통과) - transactionId: {}", event.getTransactionId());
                 return;
             }
 
@@ -81,8 +88,35 @@ public class PaymentCancelConsumerService {
             FinopenDeleteResDto resDto = response.getBody();
             if (resDto != null && resDto.getHeader() != null
                     && "H0000".equals(resDto.getHeader().getResponseCode())) {
-                transaction.changeStatus(TransactionStatus.CANCELED);
-                log.info("[CancelConsumer] 결제 취소 성공 - transactionId: {}", event.getTransactionId());
+
+                Transaction canceledTx = Transaction.builder()
+                        .requestId(originalTx.getRequestId())
+                        .cardId(originalTx.getCardId())
+                        .amount(originalTx.getAmount())
+                        .status(TransactionStatus.CANCELED)
+                        .isPersonal(originalTx.getIsPersonal())
+                        .build();
+
+                transactionRepository.save(canceledTx);
+                log.info("[CancelConsumer] 결제 취소 성공 및 이력 저장 완료 - transactionId: {}", event.getTransactionId());
+
+                if(!originalTx.getIsPersonal()) {
+                    PaymentRequest request = paymentRequestRepository.findById(originalTx.getRequestId())
+                            .orElseThrow(() -> new RuntimeException("원본 결제 요청 정보를 찾을 수 없음"));
+
+                    // 2. 해당 직원의 해당 카테고리 한도 정보 가져오기
+                    SpendingLimit limit = spendingLimitRepository
+                            .findByIdEmployeeIdAndIdCategoryId(request.getEmployeeId(), request.getCategoryId())
+                            .orElseThrow(() -> new RuntimeException("한도 정보를 찾을 수 없음"));
+
+
+                    limit.refund(originalTx.getAmount());
+                    spendingLimitRepository.save(limit);
+
+                    log.info("[CancelConsumer] 법인카드 한도 복구 완료 - 복구 금액: {}", originalTx.getAmount());
+                }
+
+
             } else {
                 String responseCode = resDto != null && resDto.getHeader() != null
                         ? resDto.getHeader().getResponseCode() : "UNKNOWN";
@@ -109,9 +143,9 @@ public class PaymentCancelConsumerService {
                 .institutionCode("00100")
                 .fintechAppNo("001")
                 .apiServiceCode("deleteTransaction")
-                .institutionTransactionUniqueNo(UUID.randomUUID().toString().replace("-", "").substring(0, 20))
+                .institutionTransactionUniqueNo(transmissionDate + transmissionTime + String.format("%06d", new java.util.Random().nextInt(1000000)))
                 .apiKey(apiKey)
-                .userKey(apiKey)
+                .userKey(event.getUserKey())
                 .build();
 
         return FinopenDeleteReqDto.builder()

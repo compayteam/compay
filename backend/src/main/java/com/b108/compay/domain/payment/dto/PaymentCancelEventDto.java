@@ -19,4 +19,5 @@ public class PaymentCancelEventDto {
     private String cardNo;
     private String cvc;
     private Long transactionUniqueNo;
+    private String userKey;
 }
