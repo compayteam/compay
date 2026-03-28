@@ -67,19 +67,12 @@ public class ReceiptService {
         //영수증 저장시 트랜잭션 approved 추가
 
         List<Transaction> completedTransactions = txRepository.findCompletedTransactions(dto.getRequestId());
-        List<Transaction> transactions = new ArrayList<>();
 
-        for(Transaction t : completedTransactions){
-            transactions.add(Transaction.builder()
-                    .requestId(t.getRequestId())
-                    .cardId(t.getCardId())
-                    .amount(t.getAmount())
-                    .status(TransactionStatus.APPROVED)
-                    .isPersonal(t.getIsPersonal())
-                    .build());
-        }
+        List<Transaction> approvedTransactions = completedTransactions.stream()
+                .map(Transaction::createApprovedCopy)
+                .toList();
 
-        txRepository.saveAll(transactions);
+        txRepository.saveAll(approvedTransactions);
 
         // 영수증 인증 처리가 완료되었다고 간주하고 비동기 AI-FDS 모델 파이프라인으로 넘김
         try {

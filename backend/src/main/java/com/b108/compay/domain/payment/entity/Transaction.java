@@ -79,6 +79,16 @@ public class Transaction implements Persistable<Long> {
                 .build();
     }
 
+    public Transaction createApprovedCopy() {
+        return Transaction.builder()
+                .requestId(this.requestId)
+                .cardId(this.cardId)
+                .amount(this.amount)
+                .status(TransactionStatus.APPROVED) // 상태만 변경!
+                .isPersonal(this.isPersonal)
+                .build();
+    }
+
     @Transient
     private boolean isNew = true;
 
