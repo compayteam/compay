@@ -168,7 +168,7 @@ export async function GET(
       },
       fds: {
         is_flagged: row.is_fds_flagged ?? false,
-        severity: fdsLog ? fdsLog.severity : undefined
+        severity: fdsLog ? (fdsLog.severity as any) : undefined
       }
     };
 
