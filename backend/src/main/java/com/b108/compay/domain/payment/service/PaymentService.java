@@ -296,9 +296,7 @@ public class PaymentService {
 
     @Transactional(readOnly = true)
     public BalanceResponseDto getBalances(Long employeeId) {
-        log.info("Fetching balances for employeeId: {}", employeeId);
         List<SpendingLimit> limits = spendingLimitRepository.findByIdEmployeeId(employeeId);
-        log.info("Found {} spending limits for employeeId: {}", limits.size(), employeeId);
 
         // 카테고리 이름 매핑을 위해 전체 카테고리 정보 조회
         Map<Long, String> categoryMap = new HashMap<>();

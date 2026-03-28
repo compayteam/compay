@@ -9,6 +9,8 @@ import org.hibernate.annotations.UpdateTimestamp;
 
 import java.io.Serializable;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.Objects;
 
 @Entity
@@ -57,7 +59,9 @@ public class SpendingLimit {
     }
 
     public void checkAndReset() {
-        LocalDateTime now = LocalDateTime.now();
+        ZonedDateTime nowZoned = ZonedDateTime.now(ZoneId.of("Asia/Seoul"));
+        LocalDateTime now = nowZoned.toLocalDateTime();
+        
         if (lastDailyResetAt == null || !lastDailyResetAt.toLocalDate().isEqual(now.toLocalDate())) {
             this.dailyUsed = 0L;
             this.lastDailyResetAt = now;
