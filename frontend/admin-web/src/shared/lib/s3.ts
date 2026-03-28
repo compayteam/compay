@@ -42,3 +42,23 @@ export async function generateGetPresignedUrl(imageUrl: string): Promise<string>
     return imageUrl; // 실패 시 원래 URL (깨지더라도 반환)
   }
 }
+
+/**
+ * Bucket명과 Key를 직접 지정하여 Presigned URL을 생성합니다. (정산 파일용)
+ * 
+ * @param bucket S3 버킷 이름
+ * @param key S3 객체 키
+ * @returns 1시간(3600초) 유효한 Presigned URL
+ */
+export async function generatePresignedUrl(bucket: string, key: string): Promise<string> {
+  try {
+    const command = new GetObjectCommand({
+      Bucket: bucket,
+      Key: key,
+    });
+    return await getSignedUrl(s3Client, command, { expiresIn: 3600 });
+  } catch (error) {
+    console.error('S3 Presigned URL 생성 중 오류 발생:', error);
+    throw error;
+  }
+}
