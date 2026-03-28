@@ -5,6 +5,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import software.amazon.awssdk.services.s3.model.ObjectPart;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -83,4 +84,12 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
         LIMIT 1
         """, nativeQuery = true)
   Optional<LastLocationProjection> findLastLocationByEmployeeId(@Param("employeeId") Long employeeId);
+
+  @Query(value = """
+        SELECT *
+        from transaction
+        where request_id = :requestID
+        and (status = 'COMPLETED')
+        """, nativeQuery = true)
+  List<Transaction> findCompletedTransactions(@Param("requestID") Long requestID);
 }
