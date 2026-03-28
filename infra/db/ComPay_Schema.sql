@@ -276,6 +276,8 @@ CREATE TABLE IF NOT EXISTS cron_job_runs (
     started_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     finished_at TIMESTAMP,
     processed_count INT DEFAULT 0,
+    target_date DATE,
+    job_metadata JSONB,
     error_message TEXT,
     created_at TIMESTAMP DEFAULT NOW()
 );
