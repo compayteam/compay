@@ -61,6 +61,7 @@ export default function LoginScreen() {
         loginSuccess({
           employeeId: result.employee.employeeId.toString(),
           loginId: result.employee.loginId,
+          name: result.employee.name,
           accessToken: result.accessToken,
           isFirstLogin: result.employee.isFirstLogin,
           hasRegisteredCard: result.employee.hasRegisteredCard, // 카드 보유 여부 추가

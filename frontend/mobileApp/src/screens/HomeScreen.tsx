@@ -113,17 +113,15 @@ function TransactionListItem({ item, onPress }: { item: ApiTransactionItem; onPr
   );
 }
 
-export default function HomeScreen({
-  hasUnreadNotification,
-  onPressNotification,
-  onPressScan,
-}: HomeScreenProps) {
+export default function HomeScreen({ hasUnreadNotification, onPressNotification, onPressScan }: HomeScreenProps) {
+  const name = useSelector((state: RootState) => state.auth.name);
   const safeAreaInsets = useSafeAreaInsets();
 
   return (
     <View style={styles.screen}>
       <TopHeroHeader
         safeTopInset={safeAreaInsets.top}
+        userName={name}
         hasUnreadNotification={hasUnreadNotification}
         onPressNotification={onPressNotification}
       />

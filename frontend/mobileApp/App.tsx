@@ -66,6 +66,7 @@ function RootNavigator() {
             loginSuccess({
               employeeId: result.employee.employeeId.toString(),
               loginId: result.employee.loginId,
+              name: result.employee.name,
               accessToken: result.accessToken,
               isFirstLogin: result.employee.isFirstLogin,
               hasRegisteredCard: result.employee.hasRegisteredCard,
@@ -113,7 +114,7 @@ function RootNavigator() {
 function AppContent() {
   const safeAreaInsets = useSafeAreaInsets();
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
-  const { isAuthenticated, employeeId: storedEmployeeId } = useAppSelector(state => state.auth);
+  const { isAuthenticated, employeeId: storedEmployeeId, name } = useAppSelector(state => state.auth);
   const employeeId = Number(storedEmployeeId) || 1;
   const [currentScreen, setCurrentScreen] = React.useState<AppScreen>('home');
   const [targetScreen, setTargetScreen] = React.useState<AppScreen>('home');
@@ -509,6 +510,7 @@ function AppContent() {
 
       <TopHeroHeader
         safeTopInset={safeAreaInsets.top}
+        userName={name}
         hasUnreadNotification={hasUnreadNotification}
         onPressNotification={toggleNotification}
       />

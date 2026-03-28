@@ -11,7 +11,6 @@
  * - JWT 구현 후에는 토큰에서 자동으로 추출해야 합니다.
  * - userName("김싸피") 및 hasUnreadNotification도 API/Redux 연동 필요
  */
-
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -23,6 +22,8 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSelector } from 'react-redux';
+import { RootState } from '../store';
 import BottomNavigationBar from '../components/BottomNavigationBar';
 import TopHeroHeader from '../components/TopHeroHeader';
 import PaymentDetailModal from '../components/PaymentDetailModal';
@@ -192,6 +193,7 @@ export default function PaymentHistoryScreen({
   onPressMypage,
   onPressNotification,
 }: PaymentHistoryScreenProps) {
+  const name = useSelector((state: RootState) => state.auth.name);
   const safeAreaInsets = useSafeAreaInsets();
 
   // prefetchedData를 초기값으로 사용하면 진입 시 로딩 없이 즉시 표시됨
@@ -298,6 +300,7 @@ export default function PaymentHistoryScreen({
       {/* [TODO: hasUnreadNotification을 Redux에서 받아와야 함] */}
       <TopHeroHeader
         safeTopInset={safeAreaInsets.top}
+        userName={name}
         hasUnreadNotification={false}
         onPressNotification={onPressNotification ?? (() => { })}
       />
