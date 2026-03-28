@@ -86,11 +86,19 @@ function AppContent() {
 
   // 앱 로드 시 결제 내역 pre-fetch (홈 미리보기 + 전체보기 즉시 표시용)
   const [prefetchedTransactions, setPrefetchedTransactions] = React.useState<TransactionItem[]>([]);
-  React.useEffect(() => {
+  
+  const refreshTransactions = React.useCallback(() => {
     getPaymentHistory({ employeeId, page: 0, size: 50 })
       .then(res => setPrefetchedTransactions(res.content))
       .catch(() => { }); // 홈 화면에 영향 없도록 에러 무시
-  }, []);
+  }, [employeeId]);
+
+  // 초기 및 홈 화면 진입 시 최신화
+  React.useEffect(() => {
+    if (currentScreen === 'home') {
+      refreshTransactions();
+    }
+  }, [currentScreen, refreshTransactions]);
 
   const toggleNotification = React.useCallback(() => {
     setHasUnreadNotification(prev => !prev);
