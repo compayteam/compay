@@ -43,8 +43,8 @@ export async function saveReceiptToDb(
   const response = await axiosInstance.post<{ data: number }>(
     '/receipts',
     {
-      request_id: requestId,
-      image_url: imageUrl,
+      requestId: requestId,
+      imageUrl: imageUrl,
       storeName,
       receiptTotalAmount,
       receiptDate,
@@ -64,7 +64,7 @@ export async function extractReceiptInfo(
 ) {
   const response = await axiosInstance.post(
     '/receipts/extract',
-    { request_id: requestId, image_url: imageUrl },
+    { requestId: requestId, imageUrl: imageUrl },
   );
   return response.data.data;
 }
