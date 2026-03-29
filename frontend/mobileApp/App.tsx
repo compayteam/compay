@@ -70,6 +70,8 @@ function RootNavigator() {
               accessToken: result.accessToken,
               isFirstLogin: result.employee.isFirstLogin,
               hasRegisteredCard: result.employee.hasRegisteredCard,
+              companyName: result.employee.companyName,
+              departmentName: result.employee.departmentName,
             })
           );
         }

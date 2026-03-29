@@ -8,6 +8,8 @@ interface AuthState {
   employeeId: string | null;
   loginId: string | null;
   name: string | null;
+  companyName: string | null;
+  departmentName: string | null;
   tempPassword?: string | null;
   isBiometricEnabled: boolean;
 }
@@ -20,6 +22,8 @@ const initialState: AuthState = {
   employeeId: null,
   loginId: null,
   name: null,
+  companyName: null,
+  departmentName: null,
   tempPassword: null,
   isBiometricEnabled: false,
 };
@@ -37,6 +41,8 @@ const authSlice = createSlice({
         hasRegisteredCard: boolean;
         loginId: string;
         name: string;
+        companyName: string;
+        departmentName: string;
         tempPassword?: string;
       }>
     ) {
@@ -47,6 +53,8 @@ const authSlice = createSlice({
       state.hasRegisteredCard = action.payload.hasRegisteredCard;
       state.loginId = action.payload.loginId;
       state.name = action.payload.name;
+      state.companyName = action.payload.companyName;
+      state.departmentName = action.payload.departmentName;
       state.tempPassword = action.payload.tempPassword || null;
     },
     logout(state) {
@@ -56,6 +64,8 @@ const authSlice = createSlice({
       state.accessToken = null;
       state.employeeId = null;
       state.name = null;
+      state.companyName = null;
+      state.departmentName = null;
     },
     passwordChanged(state) {
       state.isFirstLogin = false;

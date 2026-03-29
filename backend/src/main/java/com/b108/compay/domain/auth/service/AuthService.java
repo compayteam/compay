@@ -6,6 +6,8 @@ import com.b108.compay.domain.auth.dto.LoginRequestDto;
 import com.b108.compay.domain.auth.dto.LoginResponseDto;
 import com.b108.compay.domain.card.repository.CardRepository;
 import com.b108.compay.domain.employee.entity.Employee;
+import com.b108.compay.domain.employee.repository.CompanyRepository;
+import com.b108.compay.domain.employee.repository.DepartmentRepository;
 import com.b108.compay.domain.employee.repository.EmployeeRepository;
 import com.b108.compay.global.exception.CustomException;
 import com.b108.compay.global.exception.ErrorCode;
@@ -23,6 +25,8 @@ public class AuthService {
     private final EmployeeRepository employeeRepository;
     private final PasswordEncoder passwordEncoder;
     private final CardRepository cardRepository;
+    private final CompanyRepository companyRepository;
+    private final DepartmentRepository departmentRepository;
     private final com.b108.compay.global.security.JwtProvider jwtProvider;
 
     public LoginResponseDto login(LoginRequestDto request) {
@@ -46,6 +50,14 @@ public class AuthService {
 
         boolean hasRegisteredCard = !cardRepository.findByEmployeeIdAndDepartmentIdIsNull(employee.getEmployeeId()).isEmpty();
 
+        String companyName = companyRepository.findById(employee.getCompanyId())
+                .map(com.b108.compay.domain.employee.entity.Company::getName)
+                .orElse("-");
+
+        String departmentName = departmentRepository.findById(employee.getDepartmentId())
+                .map(com.b108.compay.domain.employee.entity.Department::getName)
+                .orElse("-");
+
         LoginResponseDto.EmployeeDto employeeDto = LoginResponseDto.EmployeeDto.builder()
                 .employeeId(employee.getEmployeeId())
                 .companyId(employee.getCompanyId())
@@ -54,6 +66,8 @@ public class AuthService {
                 .email(employee.getEmail())
                 .name(employee.getName())
                 .position(employee.getPosition())
+                .companyName(companyName)
+                .departmentName(departmentName)
                 .role("EMPLOYEE")
                 .isFirstLogin(employee.getIsFirstLogin())
                 .isBlocked(employee.getIsBlocked())

@@ -18,7 +18,7 @@ import { setHasRegisteredCard } from '../store/slices/authSlice';
 
 export default function MyPageScreen() {
   const dispatch = useDispatch();
-  const { employeeId, loginId, isBiometricEnabled } = useSelector((state: RootState) => state.auth);
+  const { employeeId, loginId, name, companyName, departmentName, isBiometricEnabled } = useSelector((state: RootState) => state.auth);
   const [activeCard, setActiveCard] = React.useState<CardInfo | null>(null);
 
   const fetchActiveCard = React.useCallback(async () => {
@@ -96,11 +96,11 @@ export default function MyPageScreen() {
         {/* Profile Section */}
         <View style={styles.profileBox}>
           <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{loginId?.charAt(0).toUpperCase() || 'U'}</Text>
+            <Text style={styles.avatarText}>{(name || loginId)?.charAt(0).toUpperCase() || 'U'}</Text>
           </View>
           <View style={styles.profileInfo}>
-            <Text style={styles.userName}>{loginId || 'User'}</Text>
-            <Text style={styles.userId}>사번: {employeeId || '-'}</Text>
+            <Text style={styles.userName}>{name || loginId || 'User'}</Text>
+            <Text style={styles.userId}>{companyName} - {departmentName}</Text>
           </View>
         </View>
 
