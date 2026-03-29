@@ -6,7 +6,6 @@ import com.b108.compay.domain.card.dto.CardRegisterResponseDto;
 import com.b108.compay.domain.card.entity.Card;
 import com.b108.compay.domain.card.entity.CardStatus;
 import com.b108.compay.domain.card.repository.CardRepository;
-import com.b108.compay.domain.employee.entity.Employee;
 import com.b108.compay.domain.employee.repository.EmployeeRepository;
 import com.b108.compay.global.exception.CustomException;
 import com.b108.compay.global.exception.ErrorCode;
@@ -32,8 +31,9 @@ public class CardService {
     @Transactional
     public CardRegisterResponseDto registerPersonalCard(Long employeeId, CardRegisterRequestDto request) {
         // 1. 직원 존재 확인
-        Employee employee = employeeRepository.findById(employeeId)
-                .orElseThrow(() -> new CustomException(ErrorCode.EMPLOYEE_NOT_FOUND));
+        if (!employeeRepository.existsById(employeeId)) {
+            throw new CustomException(ErrorCode.EMPLOYEE_NOT_FOUND);
+        }
 
         // 개인카드 사용 동의 여부 확인
         if (!Boolean.TRUE.equals(request.getIsAutoPaymentConsented())) {
@@ -43,7 +43,11 @@ public class CardService {
         // 2. 카드 정보 형식 검증 (Bean Validation에서 처리되지만 추가 검증이 필요한 경우 여기서 처리)
         validateCardInfo(request);
 
-        // 3. 카드 엔티티 생성 및 저장 (개인 카드는 departmentId = null)
+        // 3. 기존 활성 카드 해지 (사원당 1개의 활성 개인 카드만 허용)
+        cardRepository.findByEmployeeIdAndDepartmentIdIsNullAndStatus(employeeId, CardStatus.ACTIVE)
+                .ifPresent(Card::terminate);
+
+        // 4. 카드 엔티티 생성 및 저장 (개인 카드는 departmentId = null)
         Card card = Card.builder()
                 .employeeId(employeeId)
                 .cardName(request.getCardName())

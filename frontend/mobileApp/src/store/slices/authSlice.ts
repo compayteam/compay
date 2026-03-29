@@ -64,12 +64,15 @@ const authSlice = createSlice({
     cardRegistered(state) {
       state.hasRegisteredCard = true;
     },
+    setHasRegisteredCard(state, action: PayloadAction<boolean>) {
+      state.hasRegisteredCard = action.payload;
+    },
     setBiometricEnabled(state, action: PayloadAction<boolean>) {
       state.isBiometricEnabled = action.payload;
     },
   },
 });
 
-export const { loginSuccess, logout, passwordChanged, cardRegistered, setBiometricEnabled } = authSlice.actions;
+export const { loginSuccess, logout, passwordChanged, cardRegistered, setHasRegisteredCard, setBiometricEnabled } = authSlice.actions;
 
 export default authSlice.reducer;

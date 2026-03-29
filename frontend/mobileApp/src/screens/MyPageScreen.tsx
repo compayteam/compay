@@ -13,12 +13,37 @@ import { RootState } from '../store';
 import { setBiometricEnabled, logout } from '../store/slices/authSlice';
 import biometricService from '../services/biometricService';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { getPersonalCards, CardInfo } from '../services/cardApi';
+import { setHasRegisteredCard } from '../store/slices/authSlice';
 
 export default function MyPageScreen() {
   const dispatch = useDispatch();
   const { employeeId, loginId, isBiometricEnabled } = useSelector((state: RootState) => state.auth);
+  const [activeCard, setActiveCard] = React.useState<CardInfo | null>(null);
+
+  const fetchActiveCard = React.useCallback(async () => {
+    try {
+      const response = await getPersonalCards();
+      const active = response.cards.find(c => c.isActive);
+      setActiveCard(active || null);
+    } catch (error) {
+      console.error('Failed to fetch active card:', error);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    fetchActiveCard();
+  }, [fetchActiveCard]);
+
+  const handleChangeCard = () => {
+    Alert.alert('카드 변경', '새로운 개인 카드를 등록하시겠습니까? 기존 카드는 더 이상 사용할 수 없게 됩니다.', [
+      { text: '취소', style: 'cancel' },
+      { text: '확인', onPress: () => dispatch(setHasRegisteredCard(false)) },
+    ]);
+  };
 
   const handleToggleBiometric = async (value: boolean) => {
+// ... (lines 22-47 omitted for brevity in targetContent but I need to replace the whole block)
     if (value) {
       try {
         const { available, biometryType } = await biometricService.getBiometricStatus();
@@ -76,6 +101,29 @@ export default function MyPageScreen() {
           <View style={styles.profileInfo}>
             <Text style={styles.userName}>{loginId || 'User'}</Text>
             <Text style={styles.userId}>사번: {employeeId || '-'}</Text>
+          </View>
+        </View>
+
+        <View style={styles.divider} />
+
+        {/* Card Section */}
+        <View style={styles.section}>
+          <Text style={styles.sectionLabel}>카드 관리</Text>
+          <View style={styles.settingItem}>
+            <View style={styles.settingTextCol}>
+              <Text style={styles.settingTitle}>내 개인 카드</Text>
+              <Text style={styles.settingDesc}>
+                {activeCard 
+                  ? `${activeCard.cardName} (${activeCard.maskedCardNumber})`
+                  : '등록된 카드가 없습니다.'}
+              </Text>
+            </View>
+            <TouchableOpacity 
+              style={styles.changeAction} 
+              onPress={handleChangeCard}
+            >
+              <Text style={styles.changeActionText}>변경</Text>
+            </TouchableOpacity>
           </View>
         </View>
 
@@ -224,6 +272,17 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: COLORS.subText,
     fontWeight: '600',
+  },
+  changeAction: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    backgroundColor: '#F3F4F6',
+    borderRadius: 8,
+  },
+  changeActionText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: COLORS.primary,
   },
   logoutButton: {
     marginTop: 40,

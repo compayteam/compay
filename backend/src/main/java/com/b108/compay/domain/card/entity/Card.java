@@ -76,4 +76,11 @@ public class Card {
         this.isAutoPaymentConsented = isAutoPaymentConsented != null ? isAutoPaymentConsented : false;
         this.autoPaymentConsentedAt = autoPaymentConsentedAt;
     }
+
+    /**
+     * 카드 해지
+     */
+    public void terminate() {
+        this.status = CardStatus.TERMINATED;
+    }
 }
