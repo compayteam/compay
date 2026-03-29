@@ -29,7 +29,7 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/v2/auth/login", "/swagger-ui/**", "/v3/api-docs/**", "/api/v2/auth/first-password", "/api/v2/pos/**").permitAll()
+                        .requestMatchers("/api/v2/auth/login", "/swagger-ui/**", "/v3/api-docs/**", "/api/v2/auth/first-password", "/api/v2/pos/**", "/api/v1/ssafy/**").permitAll()
                         .anyRequest().authenticated()
                 )
                 .exceptionHandling(exception -> exception
