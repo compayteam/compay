@@ -19,6 +19,7 @@ import {
   StyleSheet,
   Text,
   TouchableOpacity,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -194,7 +195,12 @@ export default function PaymentHistoryScreen({
   onPressNotification,
 }: PaymentHistoryScreenProps) {
   const name = useSelector((state: RootState) => state.auth.name);
+  const { height: screenHeight } = useWindowDimensions();
   const safeAreaInsets = useSafeAreaInsets();
+  
+  // 가외 높이: 화면 - 헤더(상단 이동 반영 약 140) - 네비바(76 + 하단인셋) - 여유분
+  const navBarHeight = 76 + Math.max(safeAreaInsets.bottom, 10);
+  const maxCardHeight = screenHeight - 140 - navBarHeight - 70;
 
   // prefetchedData를 초기값으로 사용하면 진입 시 로딩 없이 즉시 표시됨
   const [sections, setSections] = useState<DaySection[]>(
@@ -298,16 +304,18 @@ export default function PaymentHistoryScreen({
     <View style={styles.screen}>
       {/* full-screen 오버레이로서 App.tsx의 헤더를 덮으므로 자체 헤더 포함 */}
       {/* [TODO: hasUnreadNotification을 Redux에서 받아와야 함] */}
-      <TopHeroHeader
-        safeTopInset={safeAreaInsets.top}
-        userName={name}
-        hasUnreadNotification={false}
-        onPressNotification={onPressNotification ?? (() => { })}
-      />
+      <View style={{ height: 170, overflow: 'visible', zIndex: 0 }}>
+        <TopHeroHeader
+          safeTopInset={safeAreaInsets.top}
+          userName={name}
+          hasUnreadNotification={false}
+          onPressNotification={onPressNotification ?? (() => { })}
+        />
+      </View>
 
       {/* 결제 내역 카드 */}
       {/* App.tsx에서 TopHeroHeader를 이미 렌더링하므로 여기서는 제거 */}
-      <View style={styles.card}>
+      <View style={[styles.card, { maxHeight: maxCardHeight }]}>
         <Text style={styles.cardTitle}>결제내역</Text>
 
         {flatData.length === 0 ? (
@@ -393,13 +401,13 @@ const styles = StyleSheet.create({
   // ── 결제 내역 카드 ──
   card: {
     flex: 1,
-    marginTop: -112,         // TopHeroHeader와 겹쳐서 카드가 올라옴
+    marginTop: 10,
     marginHorizontal: 16,
     backgroundColor: COLORS.cardBg,
     borderRadius: 20,
     paddingHorizontal: 20,
     paddingTop: 20,
-    paddingBottom: 100,    // 하단 네비게이션 공간 확보
+    paddingBottom: 20, // 하단 바 영역 공간 확보는 필요하지만 maxHeight에서 이미 처리됨
     // Figma shadow: 0 -2px 2px rgba(96,96,98,0.50)
     shadowColor: 'rgba(96,96,98,1)',
     shadowOffset: { width: 0, height: -2 },

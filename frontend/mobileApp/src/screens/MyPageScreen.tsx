@@ -142,8 +142,8 @@ export default function MyPageScreen() {
             <Switch
               value={isBiometricEnabled}
               onValueChange={handleToggleBiometric}
-              trackColor={{ false: '#D1D5DB', true: '#93C5FD' }}
-              thumbColor={isBiometricEnabled ? '#3B82F6' : '#F3F4F6'}
+              trackColor={{ false: '#D1D5DB', true: 'rgba(255, 220, 22, 0.4)' }}
+              thumbColor={isBiometricEnabled ? '#FFDC16' : '#F3F4F6'}
             />
           </View>
         </View>

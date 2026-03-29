@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSelector } from 'react-redux';
 import { RootState } from '../store';
@@ -38,7 +38,11 @@ function QrPaymentCard({
   };
 
   return (
-    <View style={styles.qrCard}>
+    <ScrollView 
+      style={styles.qrCard}
+      showsVerticalScrollIndicator={false}
+      contentContainerStyle={{ paddingBottom: 20 }}
+    >
       <View style={styles.timerHeader}>
         <Text style={styles.timerLabel}>남은 시간 </Text>
         <Text style={[styles.timerValue, timeLeft <= 10 && { color: '#FF4D4D' }]}>
@@ -98,7 +102,7 @@ function QrPaymentCard({
           ))}
         </View>
       )}
-    </View>
+    </ScrollView>
   );
 }
 
@@ -139,6 +143,13 @@ export function QrCardsContent({
   onRefresh?: () => void;
   isActive?: boolean;
 }) {
+  const { height: screenHeight } = useWindowDimensions();
+  const safeAreaInsets = useSafeAreaInsets();
+  
+  // 가용 높이: 화면 - 헤더(상단 이동 반영 약 160) - 네비바(76 + 하단인셋) - 여유분
+  const navBarHeight = 76 + Math.max(safeAreaInsets.bottom, 10);
+  const maxContentHeight = screenHeight - 160 - navBarHeight - 10;
+
   const employeeId = useSelector((state: RootState) => state.auth.employeeId);
   const [qrPayload, setQrPayload] = useState<string | null>(null);
   const [totalBalance, setTotalBalance] = useState<number | null>(null);
@@ -197,7 +208,7 @@ export function QrCardsContent({
   }, [qrPayload, timeLeft]);
 
   return (
-    <View style={styles.cardContainer}>
+    <View style={[styles.cardContainer, { maxHeight: maxContentHeight }]}>
       <QrPaymentCard
         payload={qrPayload}
         isLoading={isLoading}
@@ -216,17 +227,18 @@ const styles = StyleSheet.create({
     backgroundColor: '#EEEEEE',
   },
   cardContainer: {
-    marginTop: -132,
+    marginTop: -10,
     alignItems: 'center',
+    flex: 1, // 가용 공간 채우기
   },
   qrCard: {
-    width: '84%',
-    minHeight: 585,
-    borderRadius: 16,
+    width: '88%', // 약간 좌우로 넓힘
+    flexShrink: 1, // 높이 제한 시 줄어듦 허용
+    borderRadius: 24, // 더 둥글게
     backgroundColor: '#FFFFFF',
     paddingHorizontal: 20,
     paddingTop: 16,
-    paddingBottom: 28,
+    paddingBottom: 20,
   },
   qrImageWrap: {
     width: '100%',

@@ -517,16 +517,18 @@ function AppContent() {
     <View style={styles.stage}>
       <StatusBar barStyle="light-content" backgroundColor="#4182FE" />
 
-      <TopHeroHeader
-        safeTopInset={safeAreaInsets.top}
-        userName={name}
-        hasUnreadNotification={hasUnreadNotification}
-        onPressNotification={toggleNotification}
-      />
+      <View style={{ height: 170, overflow: 'visible', zIndex: 0 }}>
+        <TopHeroHeader
+          safeTopInset={safeAreaInsets.top}
+          userName={name}
+          hasUnreadNotification={hasUnreadNotification}
+          onPressNotification={toggleNotification}
+        />
+      </View>
 
       <View style={styles.contentStage}>
         {/* 홈 카드: (수직 슬라이드 레이어 안에 왼쪽 오빗 레이어) */}
-        <Animated.View style={[styles.contentLayer, mainCardsSlideStyle]}>
+        <Animated.View style={[styles.contentLayer, mainCardsSlideStyle, currentScreen === 'home' && { zIndex: 1 }]}>
           <Animated.View
             pointerEvents={currentScreen === 'home' && !isTransitioning ? 'auto' : 'none'}
             style={[styles.contentLayer, homeAnimatedStyle]}
@@ -644,7 +646,7 @@ const styles = StyleSheet.create({
   },
   myPageCardWrapper: {
     flex: 1,
-    marginTop: -112, // Home 카드 위치와 동일하게 조정
+    marginTop: 10,
     marginHorizontal: 16,
     marginBottom: 120, // 하단 바 영역
   },
