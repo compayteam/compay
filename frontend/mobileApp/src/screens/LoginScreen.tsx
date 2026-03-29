@@ -11,6 +11,7 @@ import {
   TouchableWithoutFeedback,
   Keyboard,
   Image,
+  ScrollView,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDispatch } from 'react-redux';
@@ -79,67 +80,76 @@ export default function LoginScreen() {
   };
 
   return (
-    <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+    <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
       <KeyboardAvoidingView
-        style={[styles.screen, { paddingTop: insets.top }]}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={[styles.screen, { paddingTop: insets.top, backgroundColor: '#FFFFFF' }]}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
-        <View style={styles.container}>
-          {/* Top Logo Section */}
-          <View style={styles.logoContainer}>
-            <Image source={logoImage} style={styles.logo} resizeMode="contain" />
-          </View>
+        <ScrollView
+          style={{ flex: 1, backgroundColor: '#FFFFFF' }}
+          contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 28, paddingBottom: 40 }}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+            <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+              {/* Top Logo Section */}
+              <View style={styles.logoContainer}>
+                <Image source={logoImage} style={styles.logo} resizeMode="contain" />
+              </View>
 
-          {/* Form Content */}
-          <View style={styles.formContainer}>
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>아이디</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="아이디를 입력하세요"
-                placeholderTextColor="#A0A0A0"
-                value={loginIdStr}
-                onChangeText={(text) => {
-                  setLoginIdStr(text);
-                  setErrorMsg('');
-                }}
-                autoCapitalize="none"
-              />
+              {/* Form Content */}
+              <View style={styles.formContainer}>
+                <View style={styles.inputGroup}>
+                  <Text style={styles.label}>아이디</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="아이디를 입력하세요"
+                    placeholderTextColor="#A0A0A0"
+                    value={loginIdStr}
+                    onChangeText={(text) => {
+                      setLoginIdStr(text);
+                      setErrorMsg('');
+                    }}
+                    autoCapitalize="none"
+                  />
+                </View>
+
+                <View style={styles.inputGroup}>
+                  <Text style={styles.label}>비밀번호</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="비밀번호를 입력하세요"
+                    placeholderTextColor="#A0A0A0"
+                    secureTextEntry
+                    value={password}
+                    onChangeText={(text) => {
+                      setPassword(text);
+                      setErrorMsg('');
+                    }}
+                  />
+                </View>
+
+                {errorMsg ? <Text style={styles.errorText}>{errorMsg}</Text> : null}
+
+                <TouchableOpacity
+                  style={styles.loginButton}
+                  onPress={handleLogin}
+                  disabled={isLoading}
+                  activeOpacity={0.8}
+                >
+                  {isLoading ? (
+                    <ActivityIndicator color="#FFFFFF" />
+                  ) : (
+                    <Text style={styles.loginButtonText}>로그인하기</Text>
+                  )}
+                </TouchableOpacity>
+              </View>
             </View>
-
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>비밀번호</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="비밀번호를 입력하세요"
-                placeholderTextColor="#A0A0A0"
-                secureTextEntry
-                value={password}
-                onChangeText={(text) => {
-                  setPassword(text);
-                  setErrorMsg('');
-                }}
-              />
-            </View>
-
-            {errorMsg ? <Text style={styles.errorText}>{errorMsg}</Text> : null}
-
-            <TouchableOpacity
-              style={styles.loginButton}
-              onPress={handleLogin}
-              disabled={isLoading}
-              activeOpacity={0.8}
-            >
-              {isLoading ? (
-                <ActivityIndicator color="#FFFFFF" />
-              ) : (
-                <Text style={styles.loginButtonText}>로그인하기</Text>
-              )}
-            </TouchableOpacity>
-          </View>
-        </View>
+          </TouchableWithoutFeedback>
+        </ScrollView>
       </KeyboardAvoidingView>
-    </TouchableWithoutFeedback>
+    </View>
   );
 }
 
@@ -149,13 +159,13 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
   container: {
-    flex: 1,
+    flexGrow: 1,
     paddingHorizontal: 28,
   },
   logoContainer: {
     alignItems: 'center',
-    marginTop: 80,
-    marginBottom: 16,
+    marginTop: 100,
+    marginBottom: -10,
   },
   logo: {
     width: 240,
