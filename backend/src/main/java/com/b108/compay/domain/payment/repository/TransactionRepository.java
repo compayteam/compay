@@ -1,6 +1,7 @@
 package com.b108.compay.domain.payment.repository;
 
 import com.b108.compay.domain.payment.entity.Transaction;
+import com.b108.compay.domain.payment.entity.TransactionStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -92,4 +93,6 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
         and (status = 'COMPLETED')
         """, nativeQuery = true)
   List<Transaction> findCompletedTransactions(@Param("requestID") Long requestID);
+
+  boolean existsByRequestIdAndCardIdAndStatus(Long requestId, Long cardId, TransactionStatus status);
 }

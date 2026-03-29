@@ -18,7 +18,7 @@ spring:
     hibernate:
       # ddl-auto: validate
       ddl-auto: none # 스키마는 ComPay_Schema.sql로 관리
-    show-sql: true
+    show-sql: false
     properties:
       hibernate:
         format_sql: true

@@ -78,6 +78,11 @@ public class SpendingLimit {
         this.monthlyUsed += amount;
     }
 
+    public void refund(Long amount) {
+        this.dailyUsed -= amount;
+        this.monthlyUsed -= amount;
+    }
+
     @Embeddable
     @Getter
     @NoArgsConstructor(access = AccessLevel.PROTECTED)

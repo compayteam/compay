@@ -5,21 +5,8 @@ import com.b108.compay.domain.card.repository.CardRepository;
 import com.b108.compay.domain.employee.entity.Employee;
 import com.b108.compay.domain.employee.repository.EmployeeRepository;
 import com.b108.compay.domain.payment.dto.*;
-import com.b108.compay.domain.payment.entity.Merchant;
-import com.b108.compay.domain.payment.entity.PaymentRequest;
-import com.b108.compay.domain.payment.entity.SpendingLimit;
-import com.b108.compay.domain.payment.entity.RequestStatus;
-import com.b108.compay.domain.payment.entity.Transaction;
-import com.b108.compay.domain.payment.entity.TransactionStatus;
-import com.b108.compay.domain.payment.repository.CategoryRepository;
-import com.b108.compay.domain.payment.repository.MerchantRepository;
-import com.b108.compay.domain.payment.repository.PaymentRequestRepository;
-import com.b108.compay.domain.payment.repository.FdsLogRepository;
-import com.b108.compay.domain.payment.repository.SpendingLimitRepository;
-import com.b108.compay.domain.payment.repository.TransactionRepository;
-import com.b108.compay.domain.payment.entity.FdsLog;
-import com.b108.compay.domain.payment.entity.FdsDetectionType;
-import com.b108.compay.domain.payment.entity.FdsSeverity;
+import com.b108.compay.domain.payment.entity.*;
+import com.b108.compay.domain.payment.repository.*;
 import com.b108.compay.global.exception.CustomException;
 import com.b108.compay.global.exception.ErrorCode;
 import com.b108.compay.global.exception.FdsBlockedException;
@@ -27,6 +14,8 @@ import com.b108.compay.global.external.fds.AiFdsClient;
 import com.b108.compay.domain.member.dto.SsafyCardDto;
 import com.b108.compay.domain.member.service.SsafyCardService;
 import com.b108.compay.domain.member.service.SsafyMemberService;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -54,8 +43,11 @@ public class PaymentService {
     private final SsafyMemberService ssafyMemberService;
     private final SsafyCardService ssafyCardService;
     private final FdsLogRepository fdsLogRepository;
+    private final PaymentOutboxRepository paymentOutboxRepository;
+    private final ObjectMapper objectMapper;
 
     // POS 결제 요청 처리 (QR 스캔 시)
+    @Transactional(noRollbackFor = CustomException.class)
     public PosPaymentResponseDto requestPaymentByPos(PosPaymentRequestDto dto) {
         // 1. qr 코드를 인식하여 결제 로직이 시작되면 바로 PENDING 상태로 request 테이블에 insert 한다. (별도 트랜잭션)
         PaymentRequest request = createInitialRequest(dto);
@@ -234,11 +226,8 @@ public class PaymentService {
         Merchant merchant = merchantRepository.findById(request.getMerchantId())
                 .orElseThrow(() -> new CustomException(ErrorCode.INVALID_PARAMETER));
 
-        // 기존 요청 상태를 COMPLETED로 변경 (Update)
-        request.complete();
-        paymentRequestRepository.save(request);
-
-        List<Transaction> completedTransactions = new ArrayList<>();
+        List<Transaction> transactionsToSave = new ArrayList<>();
+        
         try {
             for (Transaction tx : transactions) {
                 Card card = cardRepository.findById(tx.getCardId())
@@ -248,45 +237,86 @@ public class PaymentService {
                 String email = tx.getIsPersonal() ? employee.getEmail() : "compay@compay.com";
                 String userKey = ssafyMemberService.searchMember(email).getUserKey();
 
+
+                // 결제 취소 테스트용
+                // if (tx.getIsPersonal()) {
+                //     throw new RuntimeException("🔥강제 에러 발생: 두 번째 결제(개인카드) 실패 시뮬레이션 - 취소 트랜잭션 발동 확인용");
+                // }
+
                 // 실제 카드 결제 요청
                 SsafyCardDto.TransactionRecord record = ssafyCardService.payCard(userKey, card.getCardNumberEnc(), card.getCvcEnc(), merchant.getId().toString(), tx.getAmount());
-                
-                // 새로운 COMPLETED 트랜잭션 생성 (동일한 request_id 사용)
-                completedTransactions.add(Transaction.createCompletedCopy(tx, request.getId(), record.getTransactionUniqueNo()));
+
+                // 새로운 COMPLETED 트랜잭션 생성 (동일한 request_id 사용) 및 즉시 저장
+                Transaction completedTx = Transaction.createCompletedCopy(tx, request.getId(), record.getTransactionUniqueNo());
+                completedTx = transactionRepository.save(completedTx); // DB에 저장되어 ID(PK)가 발급됨
+                transactionsToSave.add(completedTx);
+
+                if(!tx.getIsPersonal()){
+                    // 한도 차감 (법인카드 결제 금액만 반영)
+                    if (tx.getAmount() > 0) {
+                        SpendingLimit limit = spendingLimitRepository
+                                .findByIdEmployeeIdAndIdCategoryId(employeeId, request.getCategoryId())
+                                .orElseThrow(() -> new CustomException(ErrorCode.PAYMENT_AUTH_INVALID));
+                        limit.use(tx.getAmount());
+                        spendingLimitRepository.save(limit);
+                    }
+                }
             }
-            transactionRepository.saveAll(completedTransactions);
 
             // 싸피 api로부터 결제 요청에 대한 응답을 받으면(결제가 정상적으로 되면) request 테이블에는 해당 결제건의 데이터를 COMPLETED 상태로 업데이트한다.
             request.complete();
             paymentRequestRepository.save(request);
 
-            // 한도 차감 (법인카드 결제 금액만 반영)
-            Long corporateAmount = completedTransactions.stream()
-                    .filter(tx -> !tx.getIsPersonal())
-                    .mapToLong(Transaction::getAmount)
-                    .sum();
-
-            if (corporateAmount > 0) {
-                SpendingLimit limit = spendingLimitRepository
-                        .findByIdEmployeeIdAndIdCategoryId(employeeId, request.getCategoryId())
-                        .orElseThrow(() -> new CustomException(ErrorCode.PAYMENT_AUTH_INVALID));
-                limit.use(corporateAmount);
-                spendingLimitRepository.save(limit);
-            }
-
         } catch (Exception e) {
             log.error("SSAFY API payment failed: {}", e.getMessage());
-            // 만약 싸피 api 결제 요청이 실패하면 transaction 테이블에는 CANCELLED 상태로 insert, request 테이블에서는 CANCELLED 상태로 업데이트한다.
-            for (Transaction tx : transactions) {
-                completedTransactions.add(Transaction.builder()
-                        .requestId(request.getId())
-                        .cardId(tx.getCardId())
-                        .amount(tx.getAmount())
-                        .status(TransactionStatus.CANCELED)
-                        .isPersonal(tx.getIsPersonal())
+
+            List<PaymentOutbox> cancelTransactions = new ArrayList<>();
+            List<Transaction> compensationLogs = new ArrayList<>();
+
+            for (Transaction successTx : transactionsToSave) {
+
+                Card card = cardRepository.findById(successTx.getCardId())
+                        .orElseThrow(() -> new CustomException(ErrorCode.INVALID_CARD_INFO));
+
+                // 실제 외부 API 환불 호출!
+                log.warn("부분 결제 실패로 인한 롤백(취소) API 호출! 승인번호: {}", successTx.getTransactionUniqueNo());
+
+                String email = successTx.getIsPersonal() ? employee.getEmail() : "compay@compay.com";
+                String userKey = ssafyMemberService.searchMember(email).getUserKey();
+
+                PaymentCancelEventDto cancelEvent = PaymentCancelEventDto.builder()
+                        .transactionId(successTx.getId())                    // DB 트랜잭션 PK
+                        .cardNo(card.getCardNumberEnc())                     // 암호화된 카드 번호
+                        .cvc(card.getCvcEnc())                               // 암호화된 CVC
+                        .transactionUniqueNo(successTx.getTransactionUniqueNo()) // SSAFY 승인번호
+                        .userKey(userKey)
+                        .build();
+
+                String payloadJson = "";
+
+                try{
+                    payloadJson = objectMapper.writeValueAsString(cancelEvent);
+                } catch (JsonProcessingException ex) {
+                    throw new RuntimeException(ex);
+                }
+
+                cancelTransactions.add(PaymentOutbox.builder()
+                        .transactionId(successTx.getId())
+                        .topic("payment-cancel-topic")
+                        .payload(payloadJson)
+                        .build());
+
+                compensationLogs.add(Transaction.builder()
+                        .requestId(successTx.getRequestId())
+                        .cardId(successTx.getCardId())
+                        .amount(successTx.getAmount())
+                        .status(TransactionStatus.CANCEL_PENDING)
+                        .isPersonal(successTx.getIsPersonal())
                         .build());
             }
-            transactionRepository.saveAll(completedTransactions);
+
+            transactionRepository.saveAll(compensationLogs);
+            paymentOutboxRepository.saveAll(cancelTransactions);
             
             request.cancel();
             paymentRequestRepository.save(request);
@@ -322,7 +352,7 @@ public class PaymentService {
                 .build();
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = CustomException.class)
     public void approvePayment(Long employeeId, PaymentApproveRequestDto dto) {
         PaymentRequest request = paymentRequestRepository.findById(dto.getRequestId())
                 .orElseThrow(() -> new CustomException(ErrorCode.TRANSACTION_NOT_FOUND));
@@ -363,7 +393,7 @@ public class PaymentService {
         transactionRepository.saveAll(canceledTxs);
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = CustomException.class)
     public void approvePaymentByPos(Long requestId) {
         PaymentRequest request = paymentRequestRepository.findById(requestId)
                 .orElseThrow(() -> new CustomException(ErrorCode.TRANSACTION_NOT_FOUND));
