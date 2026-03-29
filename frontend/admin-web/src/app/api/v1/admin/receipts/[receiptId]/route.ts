@@ -3,11 +3,41 @@ import { query } from '@/shared/lib/db';
 import { ReceiptDetail, ReceiptDetailResponse } from '@/features/receipt-management/model/types';
 import { generateGetPresignedUrl } from '@/shared/lib/s3';
 
+function toSafeNumber(value: unknown, fallback = 0): number {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : fallback;
+}
+
+function normalizeReceiptItems(rawItems: unknown[], fallbackAmount: number) {
+  if (rawItems.length === 0) {
+    return [
+      {
+        item_name: '기본 항목',
+        quantity: 1,
+        unit_price: fallbackAmount,
+      },
+    ];
+  }
+
+  return rawItems.map((item) => {
+    const normalizedItem =
+      typeof item === 'object' && item !== null ? (item as Record<string, unknown>) : {};
+    const quantity = toSafeNumber(normalizedItem.quantity, 1);
+    const unitPrice = toSafeNumber(normalizedItem.unit_price, fallbackAmount);
+
+    return {
+      item_name:
+        typeof normalizedItem.item_name === 'string' && normalizedItem.item_name.trim().length > 0
+          ? normalizedItem.item_name
+          : '항목',
+      quantity: quantity > 0 ? quantity : 1,
+      unit_price: unitPrice,
+    };
+  });
+}
+
 /**
- * 영수증 증빙 상세 조회 API
- * @param {NextRequest} req 요청 객체
- * @param {Object} context 경로 변수 포함 컨텍스트
- * @returns {Promise<NextResponse>} 영수증 상세 정보 응답
+ * 영수증 상세 조회 API
  */
 export async function GET(
   req: NextRequest,
@@ -56,36 +86,39 @@ export async function GET(
       employeeInfo = employeeResult.rows[0] ?? null;
     }
 
-    const ocrRawData = row.ocr_raw_data && typeof row.ocr_raw_data === 'object'
-      ? row.ocr_raw_data
-      : null;
+    const ocrRawData =
+      row.ocr_raw_data && typeof row.ocr_raw_data === 'object' ? row.ocr_raw_data : null;
 
-    const normalizedStatus = ['PENDING', 'APPROVED', 'REJECTED', 'FAILED', 'SUCCESS'].includes(row.ocr_status)
+    const normalizedStatus = ['PENDING', 'APPROVED', 'REJECTED', 'FAILED', 'SUCCESS'].includes(
+      row.ocr_status
+    )
       ? row.ocr_status
       : 'PENDING';
 
     const aiData = ocrRawData?.ai_data || {};
     const logData = ocrRawData?.log_data || {};
-
-    const ocrResult = {
-      merchant: row.merchant_name ?? aiData?.merchant_name ?? null,
-      date: row.receipt_date ?? aiData?.access_date ?? null,
-      total:
-        typeof row.amount === 'number'
-          ? row.amount
-          : typeof aiData?.receipt_total_amount === 'number'
-            ? aiData.receipt_total_amount
-            : null,
-    };
-
+    const amount = toSafeNumber(row.amount);
     const items = Array.isArray(logData?.items) ? logData.items : [];
     const rawText = typeof logData?.raw_text === 'string' ? logData.raw_text : undefined;
 
-    const fallbackEmployee = {
-      employee_id: employeeInfo?.employee_id ?? 0,
-      name: employeeInfo?.name ?? '미확인',
-      department: employeeInfo?.department ?? '미지정',
-    };
+    const ocrMerchant =
+      typeof row.merchant_name === 'string' && row.merchant_name.length > 0
+        ? row.merchant_name
+        : typeof aiData?.merchant_name === 'string'
+          ? aiData.merchant_name
+          : null;
+    const ocrDate =
+      typeof row.receipt_date === 'string' && row.receipt_date.length > 0
+        ? row.receipt_date
+        : typeof aiData?.access_date === 'string'
+          ? aiData.access_date
+          : null;
+    const ocrTotal =
+      typeof row.amount === 'number'
+        ? row.amount
+        : typeof aiData?.receipt_total_amount === 'number'
+          ? aiData.receipt_total_amount
+          : null;
 
     const detailData: ReceiptDetail = {
       receipt_id: Number(row.receipt_id),
@@ -95,29 +128,19 @@ export async function GET(
         name: employeeInfo?.name ?? '미확인',
         department: employeeInfo?.department ?? '미지정',
       },
-      merchant_name: row.merchant_name,
-      amount: Number(row.amount),
+      merchant_name: row.merchant_name ?? '',
+      amount,
       receipt_status: normalizedStatus,
       receipt_image_url: await generateGetPresignedUrl(row.receipt_image_url),
-      ocr_result: ocrResult.merchant && ocrResult.date && ocrResult.total !== null
-        ? {
-            merchant: ocrResult.merchant,
-            date: ocrResult.date,
-            total: ocrResult.total,
-          }
-        : null,
-      items: items.length > 0
-        ? items.map((item: any) => ({
-            ...item,
-            unit_price: typeof item.unit_price === 'string' ? Number(item.unit_price) : item.unit_price
-          }))
-        : [
-            {
-              item_name: '기본 품목(상세 미추출)',
-              quantity: 1,
-              unit_price: Number(row.amount),
-            },
-          ],
+      ocr_result:
+        ocrMerchant && ocrDate && ocrTotal !== null
+          ? {
+              merchant: ocrMerchant,
+              date: ocrDate,
+              total: ocrTotal,
+            }
+          : null,
+      items: normalizeReceiptItems(items, amount),
       raw_text: rawText,
       submitted_at: row.submitted_at,
     };

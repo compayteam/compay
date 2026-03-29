@@ -18,6 +18,11 @@ export const ReceiptDetailView = ({ data, children }: ReceiptDetailViewProps): R
     data.receipt_image_url.includes('dummy') ||
     data.receipt_image_url.includes('placeholder');
 
+  const formatNumber = (value: unknown): string => {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed.toLocaleString() : '-';
+  };
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
       {/* 왼쪽: 영수증 정보, 이미지, 품목 */}
@@ -144,10 +149,10 @@ export const ReceiptDetailView = ({ data, children }: ReceiptDetailViewProps): R
                       <td className="py-4 font-medium text-gray-900">{item.item_name}</td>
                       <td className="py-4 text-center text-gray-600">{item.quantity}</td>
                       <td className="py-4 text-right text-gray-600 font-mono">
-                        {item.unit_price.toLocaleString()}
+                        {formatNumber(item.unit_price)}
                       </td>
                       <td className="py-4 text-right font-bold text-gray-900 font-mono">
-                        {(item.unit_price * item.quantity).toLocaleString()}
+                        {formatNumber(Number(item.unit_price) * Number(item.quantity))}
                       </td>
                     </tr>
                   ))}
