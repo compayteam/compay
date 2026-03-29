@@ -31,7 +31,7 @@ import MyPageScreen from './src/screens/MyPageScreen';
 
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { loginSuccess } from './src/store/slices/authSlice';
+import { loginSuccess, setBiometricEnabled } from './src/store/slices/authSlice';
 import axiosInstance, { TokenStore } from './src/api/axiosInstance';
 
 // [TODO: JWT 구현 후] paymentHistory 등 각 화면에 employeeId 대신 토큰 사용
@@ -74,6 +74,13 @@ function RootNavigator() {
               departmentName: result.employee.departmentName,
             })
           );
+
+          const bioEnabled = await AsyncStorage.getItem('isBiometricEnabled');
+          if (bioEnabled === 'true') {
+            dispatch(setBiometricEnabled(true));
+          } else if (bioEnabled === 'false') {
+            dispatch(setBiometricEnabled(false));
+          }
         }
       } catch (error) {
         console.log('Auto-login failed or no token found');

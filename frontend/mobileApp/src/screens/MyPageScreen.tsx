@@ -43,7 +43,6 @@ export default function MyPageScreen() {
   };
 
   const handleToggleBiometric = async (value: boolean) => {
-// ... (lines 22-47 omitted for brevity in targetContent but I need to replace the whole block)
     if (value) {
       try {
         const { available, biometryType } = await biometricService.getBiometricStatus();
@@ -57,10 +56,12 @@ export default function MyPageScreen() {
           if (employeeId) {
             await biometricService.registerBiometrics(employeeId);
             dispatch(setBiometricEnabled(true));
+            await AsyncStorage.setItem('isBiometricEnabled', 'true');
             Alert.alert('성공', '생체 인증이 활성화되었습니다.');
           }
         } else {
           dispatch(setBiometricEnabled(true));
+          await AsyncStorage.setItem('isBiometricEnabled', 'true');
         }
       } catch (error) {
         console.error('Failed to enable biometrics:', error);
@@ -68,6 +69,7 @@ export default function MyPageScreen() {
       }
     } else {
       dispatch(setBiometricEnabled(false));
+      await AsyncStorage.setItem('isBiometricEnabled', 'false');
     }
   };
 
