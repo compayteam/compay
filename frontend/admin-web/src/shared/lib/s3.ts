@@ -23,14 +23,31 @@ export async function generateGetPresignedUrl(imageUrl: string): Promise<string>
     }
 
     const url = new URL(imageUrl);
+    const bucketName =
+      process.env.S3_BUCKET_NAME ||
+      process.env.AWS_S3_BUCKET_NAME ||
+      (() => {
+        const hostParts = url.hostname.split('.');
+        return hostParts.length > 0 && !['s3', 'amazonaws', 'com'].includes(hostParts[0])
+          ? hostParts[0]
+          : '';
+      })();
+
+    if (!bucketName) {
+      return imageUrl;
+    }
     // 도메인 부분 제거하고 첫 번째 '/' 이후의 문자열을 key로 사용
     let objectKey = url.pathname;
     if (objectKey.startsWith('/')) {
       objectKey = objectKey.substring(1);
     }
 
+    if (!objectKey) {
+      return imageUrl;
+    }
+
     const command = new GetObjectCommand({
-      Bucket: process.env.S3_BUCKET_NAME,
+      Bucket: bucketName,
       Key: objectKey,
     });
 
