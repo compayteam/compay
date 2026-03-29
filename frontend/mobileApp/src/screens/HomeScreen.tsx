@@ -1,5 +1,5 @@
 import React from 'react';
-import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View, NativeScrollEvent, NativeSyntheticEvent, useWindowDimensions } from 'react-native';
+import { Dimensions, FlatList, Image, ListRenderItem, ScrollView, StyleSheet, Text, TouchableOpacity, View, NativeScrollEvent, NativeSyntheticEvent, useWindowDimensions } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSelector } from 'react-redux';
@@ -119,14 +119,16 @@ export default function HomeScreen({ hasUnreadNotification, onPressNotification,
 
   return (
     <View style={styles.screen}>
-      <TopHeroHeader
-        safeTopInset={safeAreaInsets.top}
-        userName={name}
-        hasUnreadNotification={hasUnreadNotification}
-        onPressNotification={onPressNotification}
-      />
+      <View style={{ height: 170, overflow: 'visible', zIndex: 0 }}>
+        <TopHeroHeader
+          safeTopInset={safeAreaInsets.top}
+          userName={name}
+          hasUnreadNotification={hasUnreadNotification}
+          onPressNotification={onPressNotification}
+        />
+      </View>
 
-      <HomeCardsContent />
+      <HomeCardsContent isActive={true} />
 
       <BottomNavigationBar activeTab="home" onPressScan={onPressScan} />
     </View>
@@ -142,7 +144,14 @@ export function HomeCardsContent({
   recentTransactions?: ApiTransactionItem[];
   isActive?: boolean;
 }) {
-  const { width: screenWidth } = useWindowDimensions();
+  const windowWidth = Dimensions.get('window').width;
+  const windowHeight = Dimensions.get('window').height;
+  const safeAreaInsets = useSafeAreaInsets();
+  
+  // 가용 높이 계산: 화면 전체 - 헤더(사용자 설정 -150 반영) - 네비바(76 + 하단인셋) - 상단카드영역(약 160 + @)
+  const navBarHeight = 76 + Math.max(safeAreaInsets.bottom, 10);
+  const maxTransactionCardHeight = windowHeight - 150 - navBarHeight - 160 - 20;
+
   const employeeId = useSelector((state: RootState) => state.auth.employeeId);
   const [mealBalance, setMealBalance] = React.useState<{
     remaining: number;
@@ -195,52 +204,67 @@ export function HomeCardsContent({
     setActiveIndex(index);
   };
 
+  const balanceCards = [
+    { id: 'meal', type: 'meal' },
+    { id: 'coming-soon', type: 'coming-soon' },
+  ];
+
+  const renderBalanceItem: ListRenderItem<any> = ({ item }) => {
+    if (item.type === 'meal') {
+      return (
+        <View style={[styles.balanceCardContainer, { width: windowWidth }]}>
+          <View style={styles.balanceCard}>
+            <BalanceBurgerRing
+              remaining={mealBalance?.remaining || 0}
+              total={mealBalance?.total || 0}
+            />
+            <View style={styles.balanceTextArea}>
+              <Text style={styles.balanceLabel}>오늘의 식대 잔액</Text>
+              <Text style={styles.balanceValue}>
+                {mealBalance ? formatWon(mealBalance.remaining) : '...'} 원
+              </Text>
+              <Text style={styles.balanceUsage}>
+                사용: {mealBalance ? formatWon(mealBalance.used) : '0'}원 / {mealBalance ? formatWon(mealBalance.total) : '0'}원
+              </Text>
+            </View>
+          </View>
+        </View>
+      );
+    }
+    return (
+      <View style={[styles.balanceCardContainer, { width: windowWidth }]}>
+        <View style={[styles.balanceCard, styles.comingSoonCard]}>
+          <View style={styles.comingSoonIconWrap}>
+            <Text style={styles.comingSoonEmoji}>⏳</Text>
+          </View>
+          <View style={styles.balanceTextArea}>
+            <Text style={styles.comingSoonTitle}>서비스 준비 중</Text>
+            <Text style={styles.comingSoonDesc}>
+              통신비, 접대비 등{'\n'}다양한 혜택이 곧 추가됩니다!
+            </Text>
+          </View>
+        </View>
+      </View>
+    );
+  };
+
   return (
-    <>
+    <View style={styles.homeContentContainer}>
       <View style={styles.balanceCardWrap}>
-        <ScrollView
+        <FlatList
+          data={balanceCards}
+          keyExtractor={item => item.id}
+          renderItem={renderBalanceItem}
           horizontal
           pagingEnabled
           showsHorizontalScrollIndicator={false}
           onScroll={handleScroll}
           scrollEventThrottle={16}
-          style={styles.cardScrollView}
-          contentContainerStyle={styles.cardScrollContent}
-        >
-          {/* Card 1: 식대 잔액 */}
-          <View style={[styles.balanceCardContainer, { width: screenWidth }]}>
-            <View style={styles.balanceCard}>
-              <BalanceBurgerRing
-                remaining={mealBalance?.remaining || 0}
-                total={mealBalance?.total || 0}
-              />
-              <View style={styles.balanceTextArea}>
-                <Text style={styles.balanceLabel}>오늘의 식대 잔액</Text>
-                <Text style={styles.balanceValue}>
-                  {mealBalance ? formatWon(mealBalance.remaining) : '...'} 원
-                </Text>
-                <Text style={styles.balanceUsage}>
-                  사용: {mealBalance ? formatWon(mealBalance.used) : '0'}원 / {mealBalance ? formatWon(mealBalance.total) : '0'}원
-                </Text>
-              </View>
-            </View>
-          </View>
-
-          {/* Card 2: 준비중 */}
-          <View style={[styles.balanceCardContainer, { width: screenWidth }]}>
-            <View style={[styles.balanceCard, styles.comingSoonCard]}>
-              <View style={styles.comingSoonIconWrap}>
-                <Text style={styles.comingSoonEmoji}>⏳</Text>
-              </View>
-              <View style={styles.balanceTextArea}>
-                <Text style={styles.comingSoonTitle}>서비스 준비 중</Text>
-                <Text style={styles.comingSoonDesc}>
-                  통신비, 접대비 등{'\n'}다양한 혜택이 곧 추가됩니다!
-                </Text>
-              </View>
-            </View>
-          </View>
-        </ScrollView>
+          snapToInterval={windowWidth}
+          decelerationRate="fast"
+          style={[styles.cardScrollView, { width: windowWidth }]}
+          contentContainerStyle={{ paddingHorizontal: 0 }}
+        />
 
         <View style={styles.pageIndicatorRow}>
           <View style={[styles.pageDot, activeIndex === 0 && styles.pageDotActive]} />
@@ -248,7 +272,7 @@ export function HomeCardsContent({
         </View>
       </View>
 
-      <View style={styles.transactionCard}>
+      <View style={[styles.transactionCard, { maxHeight: maxTransactionCardHeight }]}>
         <View style={styles.transactionHeader}>
           <Text style={styles.transactionHeaderTitle}>결제내역</Text>
           <TouchableOpacity activeOpacity={0.8} style={styles.allViewButton} onPress={onPressAllView}>
@@ -257,18 +281,23 @@ export function HomeCardsContent({
           </TouchableOpacity>
         </View>
 
-        {preview.length === 0 ? (
-          <View style={styles.emptyRow}>
-            <Text style={styles.emptyText}>최근 결제 내역이 없습니다.</Text>
-          </View>
-        ) : (
-          preview.map((item, index) => (
-            <View key={item.request_id}>
-              {index > 0 ? <View style={styles.divider} /> : null}
-              <TransactionListItem item={item} onPress={handleTransactionPress} />
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{ paddingBottom: 10 }}
+        >
+          {preview.length === 0 ? (
+            <View style={styles.emptyRow}>
+              <Text style={styles.emptyText}>최근 결제 내역이 없습니다.</Text>
             </View>
-          ))
-        )}
+          ) : (
+            preview.map((item, index) => (
+              <View key={item.request_id}>
+                {index > 0 ? <View style={styles.divider} /> : null}
+                <TransactionListItem item={item} onPress={handleTransactionPress} />
+              </View>
+            ))
+          )}
+        </ScrollView>
       </View>
 
       <PaymentDetailModal
@@ -276,7 +305,7 @@ export function HomeCardsContent({
         transactionIds={selectedTransactionIds}
         onClose={() => setModalVisible(false)}
       />
-    </>
+    </View>
   );
 }
 
@@ -285,8 +314,13 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#EEEEEE',
   },
+  homeContentContainer: {
+    flex: 1,
+    width: '100%',
+  },
   balanceCardWrap: {
-    marginTop: -112,
+    width: '100%',
+    height: 160, // 카드(140) + 상단 여유분을 포함한 스크롤 인식 구역
   },
   cardScrollView: {
     width: '100%',
@@ -382,9 +416,10 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   pageIndicatorRow: {
-    marginTop: 10,
+    marginTop: 8, // 카드와 겹치지 않게 적절한 상단 여백 (바닥에서 떼어냄)
     flexDirection: 'row',
     justifyContent: 'center',
+    marginBottom: 4,
   },
   pageDot: {
     width: 7,

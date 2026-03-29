@@ -31,7 +31,7 @@ import MyPageScreen from './src/screens/MyPageScreen';
 
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { loginSuccess } from './src/store/slices/authSlice';
+import { loginSuccess, setBiometricEnabled } from './src/store/slices/authSlice';
 import axiosInstance, { TokenStore } from './src/api/axiosInstance';
 
 // [TODO: JWT 구현 후] paymentHistory 등 각 화면에 employeeId 대신 토큰 사용
@@ -70,8 +70,17 @@ function RootNavigator() {
               accessToken: result.accessToken,
               isFirstLogin: result.employee.isFirstLogin,
               hasRegisteredCard: result.employee.hasRegisteredCard,
+              companyName: result.employee.companyName,
+              departmentName: result.employee.departmentName,
             })
           );
+
+          const bioEnabled = await AsyncStorage.getItem('isBiometricEnabled');
+          if (bioEnabled === 'true') {
+            dispatch(setBiometricEnabled(true));
+          } else if (bioEnabled === 'false') {
+            dispatch(setBiometricEnabled(false));
+          }
         }
       } catch (error) {
         console.log('Auto-login failed or no token found');
@@ -508,16 +517,18 @@ function AppContent() {
     <View style={styles.stage}>
       <StatusBar barStyle="light-content" backgroundColor="#4182FE" />
 
-      <TopHeroHeader
-        safeTopInset={safeAreaInsets.top}
-        userName={name}
-        hasUnreadNotification={hasUnreadNotification}
-        onPressNotification={toggleNotification}
-      />
+      <View style={{ height: 170, overflow: 'visible', zIndex: 0 }}>
+        <TopHeroHeader
+          safeTopInset={safeAreaInsets.top}
+          userName={name}
+          hasUnreadNotification={hasUnreadNotification}
+          onPressNotification={toggleNotification}
+        />
+      </View>
 
       <View style={styles.contentStage}>
         {/* 홈 카드: (수직 슬라이드 레이어 안에 왼쪽 오빗 레이어) */}
-        <Animated.View style={[styles.contentLayer, mainCardsSlideStyle]}>
+        <Animated.View style={[styles.contentLayer, mainCardsSlideStyle, currentScreen === 'home' && { zIndex: 1 }]}>
           <Animated.View
             pointerEvents={currentScreen === 'home' && !isTransitioning ? 'auto' : 'none'}
             style={[styles.contentLayer, homeAnimatedStyle]}
@@ -635,7 +646,7 @@ const styles = StyleSheet.create({
   },
   myPageCardWrapper: {
     flex: 1,
-    marginTop: -112, // Home 카드 위치와 동일하게 조정
+    marginTop: 10,
     marginHorizontal: 16,
     marginBottom: 120, // 하단 바 영역
   },

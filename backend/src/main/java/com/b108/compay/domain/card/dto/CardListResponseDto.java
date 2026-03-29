@@ -1,5 +1,6 @@
 package com.b108.compay.domain.card.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -19,6 +20,7 @@ public class CardListResponseDto {
         private Long cardId;
         private String cardName;
         private String maskedCardNumber;
+        @JsonProperty("isActive")
         private boolean isActive;
         private LocalDateTime createdAt;
     }

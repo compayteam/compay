@@ -74,7 +74,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   headerRow: {
-    marginTop: 8,
+    marginTop: 20, // 8에서 20으로 늘려 조금 더 아래로 내림
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',

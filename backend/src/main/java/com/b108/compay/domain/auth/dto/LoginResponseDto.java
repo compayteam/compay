@@ -20,6 +20,8 @@ public class LoginResponseDto {
         private String email;
         private String name;
         private String position;
+        private String companyName;
+        private String departmentName;
         private String role;
         private Boolean isFirstLogin;
         private Boolean isBlocked;

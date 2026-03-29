@@ -1,6 +1,7 @@
 package com.b108.compay.domain.payment.service;
 
 import com.b108.compay.domain.card.entity.Card;
+import com.b108.compay.domain.card.entity.CardStatus;
 import com.b108.compay.domain.card.repository.CardRepository;
 import com.b108.compay.domain.employee.entity.Employee;
 import com.b108.compay.domain.employee.repository.EmployeeRepository;
@@ -181,9 +182,8 @@ public class PaymentService {
         Card corporateCard = cardRepository.findFirstByDepartmentIdAndEmployeeIdIsNull(employee.getDepartmentId())
                 .orElseThrow(() -> new CustomException(ErrorCode.PAYMENT_AUTH_INVALID));
 
-        // 개인카드 조회 (현재 사용자의 개인 카드)
-        List<Card> personalCards = cardRepository.findByEmployeeIdAndDepartmentIdIsNull(employeeId);
-        Card personalCard = personalCards.isEmpty() ? null : personalCards.get(0);
+        // 개인카드 조회 (현재 사용자의 ACTIVE 상태인 개인 카드)
+        Card personalCard = cardRepository.findByEmployeeIdAndDepartmentIdIsNullAndStatus(employeeId, CardStatus.ACTIVE).orElse(null);
 
         List<Transaction> transactions = new ArrayList<>();
         if (availableCorporateAmount >= amountToPay) {

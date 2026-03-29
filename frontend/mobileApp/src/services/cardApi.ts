@@ -45,3 +45,28 @@ export async function registerPersonalCard(
 
   return response.data.data;
 }
+
+// ─────────────────────────────────────────────────
+// 개인 카드 목록 조회
+// GET /api/v2/cards/personal
+// ─────────────────────────────────────────────────
+
+export type CardInfo = {
+  cardId: number;
+  cardName: string;
+  maskedCardNumber: string;
+  isActive: boolean;
+  createdAt: string;
+};
+
+export type CardListResponse = {
+  cards: CardInfo[];
+  totalCount: number;
+};
+
+export async function getPersonalCards(): Promise<CardListResponse> {
+  const response = await axiosInstance.get<{ data: CardListResponse }>(
+    '/cards/personal',
+  );
+  return response.data.data;
+}
