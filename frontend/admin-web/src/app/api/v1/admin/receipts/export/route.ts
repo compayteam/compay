@@ -1,7 +1,7 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { query } from '@/shared/lib/db';
-import { getReceiptStatusLabel } from '@/features/receipt-management/model/types';
-import * as xlsx from 'xlsx';
+import { NextRequest, NextResponse } from "next/server";
+import { query } from "@/shared/lib/db";
+import { getReceiptStatusLabel } from "@/features/receipt-management/model/types";
+import * as xlsx from "xlsx";
 
 /**
  * 관리자용 영수증 내역 내보내기 API
@@ -10,11 +10,11 @@ import * as xlsx from 'xlsx';
 export async function GET(req: NextRequest): Promise<NextResponse> {
   const { searchParams } = new URL(req.url);
 
-  const employeeId: string | null = searchParams.get('employeeId');
-  const status: string | null = searchParams.get('status');
-  const from: string | null = searchParams.get('from');
-  const to: string | null = searchParams.get('to');
-  const format: string = searchParams.get('format') || 'excel';
+  const employeeId: string | null = searchParams.get("employeeId");
+  const status: string | null = searchParams.get("status");
+  const from: string | null = searchParams.get("from");
+  const to: string | null = searchParams.get("to");
+  const format: string = searchParams.get("format") || "excel";
 
   try {
     // 1. 기본 SQL 쿼리 구성 (OCR 상태 기준)
@@ -46,12 +46,12 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
       sql += ` AND e.employee_id = $${paramIndex++}`;
       queryParams.push(parseInt(employeeId, 10));
     }
-    
+
     if (status) {
       sql += ` AND rc.ocr_status = $${paramIndex++}`;
       queryParams.push(status);
     }
-    
+
     // 날짜 필터 적용 (from/to가 있을 때만)
     if (from) {
       sql += ` AND rc.created_at >= $${paramIndex++}::timestamp`;
@@ -73,51 +73,58 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
 
     // 3. 엑셀 워크시트 데이터 매핑
     // 한국어 헤더 적용
-    const excelData = result.rows.map(row => ({
-      '영수증 ID': Number(row.receipt_id),
-      '신청 직원': row.employee.name,
-      '부서': row.employee.department,
-      '가맹점': row.merchant_name,
-      '총 결제 금액': Number(row.amount),
-      '결제 건수': row.transaction_count,
-      '상태': getReceiptStatusLabel(row.receipt_status),
-      '제출 일시': row.submitted_at ? row.submitted_at.substring(0, 16) : ''
+    const excelData = result.rows.map((row) => ({
+      "영수증 ID": Number(row.receipt_id),
+      "신청 직원": row.employee.name,
+      부서: row.employee.department,
+      가맹점: row.merchant_name,
+      "총 결제 금액": Number(row.amount),
+      "결제 건수": row.transaction_count,
+      상태: getReceiptStatusLabel(row.receipt_status),
+      "거래 일시": row.submitted_at ? row.submitted_at.substring(0, 16) : "",
     }));
 
     // 4. XLSX 라이브러리를 활용한 버퍼 생성
     const worksheet = xlsx.utils.json_to_sheet(excelData);
     const workbook = xlsx.utils.book_new();
-    xlsx.utils.book_append_sheet(workbook, worksheet, '영수증_내역');
+    xlsx.utils.book_append_sheet(workbook, worksheet, "영수증_내역");
 
-    const downloadFormat = format === 'csv' ? 'csv' : 'xlsx';
-    
+    const downloadFormat = format === "csv" ? "csv" : "xlsx";
+
     // 버퍼 생성 (CSV는 BOM 포함으로 한글 깨짐 방지)
-    const buffer = downloadFormat === 'csv'
-      ? Buffer.from(`\ufeff${xlsx.write(workbook, { bookType: 'csv', type: 'string' })}`, 'utf8')
-      : xlsx.write(workbook, { bookType: downloadFormat, type: 'buffer' });
+    const buffer =
+      downloadFormat === "csv"
+        ? Buffer.from(
+            `\ufeff${xlsx.write(workbook, { bookType: "csv", type: "string" })}`,
+            "utf8",
+          )
+        : xlsx.write(workbook, { bookType: downloadFormat, type: "buffer" });
 
     // 5. 다운로드 헤더 및 응답 반환
-    const contentType = format === 'csv' 
-      ? 'text/csv; charset=utf-8' 
-      : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    const contentType =
+      format === "csv"
+        ? "text/csv; charset=utf-8"
+        : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
-    const downloadFrom = from || 'all';
-    const downloadTo = to || 'all';
+    const downloadFrom = from || "all";
+    const downloadTo = to || "all";
     const filename = `receipts_${downloadFrom}_${downloadTo}.${downloadFormat}`;
 
     return new NextResponse(buffer, {
       status: 200,
       headers: {
-        'Content-Type': contentType,
-        'Content-Disposition': `attachment; filename="${filename}"`,
+        "Content-Type": contentType,
+        "Content-Disposition": `attachment; filename="${filename}"`,
       },
     });
-
   } catch (error) {
-    console.error('영수증 내보내기 처리 중 Database error:', error);
+    console.error("영수증 내보내기 처리 중 Database error:", error);
     return NextResponse.json(
-      { message: '파일 생성 중 서버 오류가 발생했습니다.', error: String(error) },
-      { status: 500 }
+      {
+        message: "파일 생성 중 서버 오류가 발생했습니다.",
+        error: String(error),
+      },
+      { status: 500 },
     );
   }
 }
