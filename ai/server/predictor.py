@@ -17,8 +17,8 @@ class FraudPredictor:
 
         self.model = bundle["model"]
         self.feature_cols = bundle["feature_cols"]
-        self.threshold = 0.8  # Requested by user
-        self.model_version = bundle.get("model_version", "v0.8")
+        self.threshold = 0.9  # Requested by user
+        self.model_version = bundle.get("model_version", "v1.0")
 
     def _make_dataframe(self, payload: dict[str, Any]) -> pd.DataFrame:
         df = pd.DataFrame([payload])
@@ -45,7 +45,7 @@ class FraudPredictor:
         score = self.predict_score(payload)
         prediction = int(score >= self.threshold)
 
-        if score >= 0.7:
+        if score >= 0.8:
             risk_level = "HIGH"
         elif score >= 0.4:
             risk_level = "MEDIUM"
