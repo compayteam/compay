@@ -26,4 +26,6 @@ public class CardRegisterRequestDto {
 
     @NotNull(message = "자동결제 동의 여부는 필수입니다.")
     private Boolean isAutoPaymentConsented;
+
+    private String cardPassword;
 }

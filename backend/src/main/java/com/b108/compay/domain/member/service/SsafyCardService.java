@@ -65,4 +65,18 @@ public class SsafyCardService {
         );
         return response.getRec();
     }
+
+    /**
+     * 등록된 모든 카드 목록 조회
+     */
+    public java.util.List<SsafyCardDto.CardRecord> getSignUpCardList(String userKey) {
+        SsafyCardDto.ListResponse response = ssafyFinanceClient.postWithHeader(
+                "/edu/creditCard/inquireSignUpCreditCardList",
+                "inquireSignUpCreditCardList",
+                null,
+                userKey,
+                SsafyCardDto.ListResponse.class
+        );
+        return response.getRecList();
+    }
 }

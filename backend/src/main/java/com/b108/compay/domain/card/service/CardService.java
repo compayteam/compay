@@ -7,6 +7,9 @@ import com.b108.compay.domain.card.entity.Card;
 import com.b108.compay.domain.card.entity.CardStatus;
 import com.b108.compay.domain.card.repository.CardRepository;
 import com.b108.compay.domain.employee.repository.EmployeeRepository;
+import com.b108.compay.domain.member.dto.SsafyCardDto;
+import com.b108.compay.domain.member.service.SsafyCardService;
+import com.b108.compay.domain.member.service.SsafyMemberService;
 import com.b108.compay.global.exception.CustomException;
 import com.b108.compay.global.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
@@ -24,6 +27,8 @@ public class CardService {
 
     private final CardRepository cardRepository;
     private final EmployeeRepository employeeRepository;
+    private final SsafyMemberService ssafyMemberService;
+    private final SsafyCardService ssafyCardService;
 
     /**
      * 개인 카드 등록
@@ -43,15 +48,25 @@ public class CardService {
         // 2. 카드 정보 형식 검증 (Bean Validation에서 처리되지만 추가 검증이 필요한 경우 여기서 처리)
         validateCardInfo(request);
 
-        // 3. 기존 활성 카드 해지 (사원당 1개의 활성 개인 카드만 허용)
+        // 3. SSAFY API를 통한 카드 존재 여부 검증 및 카드명 가져오기
+        String ssafyCardName = verifyCardWithSsafy(employeeId, request.getCardNumber());
+
+        // 4. 기존 활성 카드 해지 (사원당 1개의 활성 개인 카드만 허용)
         cardRepository.findByEmployeeIdAndDepartmentIdIsNullAndStatus(employeeId, CardStatus.ACTIVE)
                 .ifPresent(Card::terminate);
 
         // 4. 카드 엔티티 생성 및 저장 (개인 카드는 departmentId = null)
+        String finalCardName = (ssafyCardName != null && !ssafyCardName.isBlank()) ? ssafyCardName : request.getCardName();
+        if (finalCardName == null || finalCardName.isBlank()) {
+            finalCardName = "개인 카드";
+        }
+        
+        // 명시적인 수동 빌더 사용 (Lombok 제거됨)
         Card card = Card.builder()
                 .employeeId(employeeId)
-                .cardName(request.getCardName())
+                .cardName(finalCardName)
                 .cardNumberEnc(request.getCardNumber())
+                .cardNumber(request.getCardNumber())
                 .expiryDateEnc(request.getExpiryDate())
                 .cvcEnc(request.getCvc())
                 .isAutoPaymentConsented(true)
@@ -59,12 +74,12 @@ public class CardService {
                 .build();
 
         Card savedCard = cardRepository.save(card);
-
+        
         // 4. 응답 반환
         return CardRegisterResponseDto.builder()
                 .cardId(savedCard.getId())
                 .maskedCardNumber(maskCardNumber(request.getCardNumber()))
-                .isActive(savedCard.getStatus() == CardStatus.ACTIVE)
+                .isActive(true)
                 .createdAt(savedCard.getCreatedAt())
                 .build();
     }
@@ -124,5 +139,26 @@ public class CardService {
             return cardNumber.substring(0, 4) + "-****-****-" + cardNumber.substring(15);
         }
         return cardNumber;
+    }
+
+    /**
+     * SSAFY API를 통해 해당 사원의 카드가 등록되어 있는지 검증하고 카드명을 반환
+     */
+    private String verifyCardWithSsafy(Long employeeId, String cardNumber) {
+        var employee = employeeRepository.findById(employeeId)
+                .orElseThrow(() -> new CustomException(ErrorCode.EMPLOYEE_NOT_FOUND));
+
+        // 1. SSAFY UserKey 조회
+        String userKey = ssafyMemberService.searchMember(employee.getEmail()).getUserKey();
+
+        // 2. SSAFY에 등록된 카드 목록 조회
+        List<SsafyCardDto.CardRecord> ssafyCards = ssafyCardService.getSignUpCardList(userKey);
+
+        // 3. 입력받은 카드 번호가 목록에 있는지 확인 및 카드명 반환
+        return ssafyCards.stream()
+                .filter(c -> c.getCardNo().equals(cardNumber))
+                .map(SsafyCardDto.CardRecord::getCardName)
+                .findFirst()
+                .orElseThrow(() -> new CustomException(ErrorCode.INVALID_CARD_INFO));
     }
 }
