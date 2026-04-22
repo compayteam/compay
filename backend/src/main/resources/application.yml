@@ -57,10 +57,10 @@ ocr:
     url: ${FAST_API_HOST:localhost:8000}
     presigned-url-expiration: 300 # 초 단위 (5분)
     
-# SSAFY 금융 API 설정
-ssafy:
-  api-key: ${SSAFY_API_KEY:}
-  base-url: "https://finopenapi.ssafy.io/ssafy/api/v1"
+# SS 금융 API 설정
+ss:
+  api-key: ${SS_API_KEY:}
+  base-url: "https://finopenapi.ss.io/ss/api/v1"
 
 # fds 서비스 설정
 ai:

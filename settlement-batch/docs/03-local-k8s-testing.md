@@ -63,7 +63,7 @@ kubectl create job manual-test-run --from=cronjob/settlement-batch --dry-run=cli
 
 ### PowerShell (Windows)
 ```powershell
-$config = "c:\Users\SSAFY\GitHub\S14P21B108\infra\k8s\settlement-batch\master-ec2\ec2-ks.yaml"
+$config = "c:\Users\SS\GitHub\S14P21B\infra\k8s\settlement-batch\master-ec2\ec2-ks.yaml"
 $unixTime = [int](Get-Date -UFormat %s)
 
 # JSON 내부의 쌍따옴표를 백틱(`)으로 이스케이프함

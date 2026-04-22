@@ -5,7 +5,7 @@
 *   **Framework:** Spring Boot 3.5.11
 *   **Language:** Java 21
 *   **Build Tool:** Gradle
-*   **Package Name:** `com.b108.compay`
+*   **Package Name:** `com.b.compay`
 *   **핵심 의존성 (`build.gradle`):**
     *   `spring-boot-starter-web` (REST API 구성)
     *   `spring-boot-starter-data-jpa` & `postgresql` (DB 연동)

@@ -1,0 +1,105 @@
+package com.b.compay.global.infra.ss;
+
+import lombok.extern.slf4j.Slf4j;
+
+import com.b.compay.global.exception.CustomException;
+import com.b.compay.global.exception.ErrorCode;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.HttpStatusCodeException;
+import org.springframework.web.client.RestClient;
+
+import java.util.HashMap;
+import java.util.Map;
+
+@Slf4j
+@Component
+@RequiredArgsConstructor
+public class SsFinanceClient {
+
+    private final RestClient ssRestClient;
+    private final SsErrorMapper ssErrorMapper;
+    private final ObjectMapper objectMapper;
+
+    @Value("${ss.api-key:}")
+    private String apiKey;
+
+    /**
+     * SS 금융 API POST 호출 (DTO 버전)
+     */
+    public <T> T post(String path, Object requestBody, Class<T> responseType) {
+        Map<String, Object> bodyMap = objectMapper.convertValue(requestBody, Map.class);
+        bodyMap.put("apiKey", apiKey);
+
+        try {
+            JsonNode responseNode = ssRestClient.post()
+                    .uri(path)
+                    .body(bodyMap)
+                    .retrieve()
+                    .body(JsonNode.class);
+
+            if (responseNode != null && responseNode.has("responseCode")) {
+                ssErrorMapper.mapAndThrow(responseNode.get("responseCode").asText());
+            }
+
+            return objectMapper.treeToValue(responseNode, responseType);
+        } catch (HttpStatusCodeException e) {
+            log.error("SS API HttpStatusCodeException: {} - {}", e.getStatusCode(), e.getResponseBodyAsString());
+            ssErrorMapper.mapAndThrowByContent(e.getResponseBodyAsString());
+            throw new CustomException(ErrorCode.SS_Q1000);
+        } catch (CustomException e) {
+            throw e;
+        } catch (Exception e) {
+            log.error("SS API Unhandled Exception: {}", e.getMessage(), e);
+            throw new CustomException(ErrorCode.SS_Q1000);
+        }
+    }
+
+    /**
+     * SS 금융 API POST 호출 (공통 Header 포함 버전)
+     */
+    public <T> T postWithHeader(String path, String apiName, Object requestBody, String userKey, Class<T> responseType) {
+        // 공통 헤더 생성
+        SsHeader header = SsHeader.create(apiName, apiKey, userKey);
+
+        // 요청 바디 구성 (Header + Body)
+        Map<String, Object> bodyMap = new HashMap<>();
+        bodyMap.put("Header", header);
+
+        if (requestBody != null) {
+            Map<String, Object> dataFields = objectMapper.convertValue(requestBody, Map.class);
+            bodyMap.putAll(dataFields);
+        }
+
+        try {
+            JsonNode responseNode = ssRestClient.post()
+                    .uri(path)
+                    .body(bodyMap)
+                    .retrieve()
+                    .body(JsonNode.class);
+
+            // 헤더 내의 응답 코드 확인 (H0000이 아니면 에러)
+            if (responseNode != null && responseNode.has("Header")) {
+                JsonNode headerNode = responseNode.get("Header");
+                String resCode = headerNode.get("responseCode").asText();
+                if (!"H0000".equals(resCode)) {
+                    // Header 응답 메시지를 CustomException으로 매핑하거나 던짐
+                    throw new RuntimeException("SS API Error: " + headerNode.get("responseMessage").asText());
+                }
+            }
+
+            return objectMapper.treeToValue(responseNode, responseType);
+        } catch (HttpStatusCodeException e) {
+            log.error("SS API (Header) HttpStatusCodeException: {} - {}", e.getStatusCode(), e.getResponseBodyAsString());
+            ssErrorMapper.mapAndThrowByContent(e.getResponseBodyAsString());
+            throw new CustomException(ErrorCode.SS_Q1000);
+        } catch (Exception e) {
+            log.error("SS API (Header) Unhandled Exception: {}", e.getMessage(), e);
+            if (e instanceof RuntimeException) throw (RuntimeException) e;
+            throw new CustomException(ErrorCode.SS_Q1000);
+        }
+    }
+}

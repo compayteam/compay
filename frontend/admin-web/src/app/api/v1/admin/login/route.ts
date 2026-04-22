@@ -14,20 +14,20 @@ interface AdminRecord {
 }
 
 /**
- * SSAFY SSO 인가 코드 콜백 핸들러
+ * SS SSO 인가 코드 콜백 핸들러
  *
  * 흐름:
- * 1. code → SSAFY Access Token 교환
- * 2. Access Token → SSAFY 사용자 정보 조회 (userId = oauth_id)
+ * 1. code → SS Access Token 교환
+ * 2. Access Token → SS 사용자 정보 조회 (userId = oauth_id)
  * 3. oauth_id로 admin 테이블 조회
  * 4. 등록된 관리자 → 자체 JWT 발급, 쿠키 설정, /dashboard 리다이렉트
  * 5. 미등록 → /login?error=unauthorized 리다이렉트
  */
 export async function GET(req: NextRequest): Promise<NextResponse> {
   const { searchParams } = new URL(req.url);
-  const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'https://j14b108.p.ssafy.io';
+  const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'https://j14b.p.ss.io';
 
-  // SSAFY 응답은 'Code' 혹은 'code' 파라미터로 올 수 있음
+  // SS 응답은 'Code' 혹은 'code' 파라미터로 올 수 있음
   const code = searchParams.get('Code') || searchParams.get('code');
 
   if (!code) {
@@ -36,22 +36,22 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
 
   try {
     // 1. 인가 코드 → Access Token 교환
-    const tokenResponse = await fetch('https://project.ssafy.com/ssafy/oauth2/token', {
+    const tokenResponse = await fetch('https://project.ss.com/ss/oauth2/token', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8',
       },
       body: new URLSearchParams({
         grant_type: 'authorization_code',
-        client_id: process.env.SSAFY_CLIENT_ID!,
-        client_secret: process.env.SSAFY_SECRET!,
-        redirect_uri: process.env.SSAFY_REDIRECT_URI!,
+        client_id: process.env.SS_CLIENT_ID!,
+        client_secret: process.env.SS_SECRET!,
+        redirect_uri: process.env.SS_REDIRECT_URI!,
         code,
       }),
     });
 
     if (!tokenResponse.ok) {
-      console.error('SSAFY 토큰 교환 실패:', tokenResponse.status, await tokenResponse.text());
+      console.error('SS 토큰 교환 실패:', tokenResponse.status, await tokenResponse.text());
       return NextResponse.redirect(new URL('/login?error=token_exchange_failed', baseUrl));
     }
 
@@ -59,7 +59,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     const accessToken = tokenData.access_token;
 
     // 2. Access Token → 사용자 정보 조회
-    const userInfoResponse = await fetch('https://project.ssafy.com/ssafy/resources/userInfo', {
+    const userInfoResponse = await fetch('https://project.ss.com/ss/resources/userInfo', {
       headers: {
         'Authorization': `${tokenData.token_type} ${accessToken}`,
         'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8',
@@ -67,7 +67,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     });
 
     if (!userInfoResponse.ok) {
-      console.error('SSAFY 사용자 정보 조회 실패:', userInfoResponse.status, await userInfoResponse.text());
+      console.error('SS 사용자 정보 조회 실패:', userInfoResponse.status, await userInfoResponse.text());
       return NextResponse.redirect(new URL('/login?error=userinfo_failed', baseUrl));
     }
 

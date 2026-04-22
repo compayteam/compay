@@ -1,0 +1,12 @@
+package com.b.compay.domain.payment.repository;
+
+import com.b.compay.domain.payment.entity.MerchantCategory;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+
+import java.util.Optional;
+
+@Repository
+public interface MerchantCategoryRepository extends JpaRepository<MerchantCategory, Long> {
+    Optional<MerchantCategory> findByCode(String code);
+}

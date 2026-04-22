@@ -1,0 +1,10 @@
+package com.b.compay.domain.payment.repository;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
+public interface LastLocationProjection {
+    BigDecimal getLatitude();
+    BigDecimal getLongitude();
+    LocalDateTime getApprovedAt();
+}

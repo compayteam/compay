@@ -6,7 +6,7 @@ const ENV = {
     API_BASE_URL: API_BASE_URL || (Platform.OS === 'android' ? 'http://10.0.2.2:8080/api/v2' : 'http://localhost:8080/api/v2'),
   },
   prod: { // 배포용
-    API_BASE_URL: API_BASE_URL || 'https://j14b108.p.ssafy.io/api/v2',
+    API_BASE_URL: API_BASE_URL || 'https://j14b.p.ss.io/api/v2',
   }
 };
 

@@ -5,7 +5,7 @@
 `frontend` 폴더 내부는 어드민 웹과 모바일 앱 두 개의 독립적인 프로젝트로 구성
 
 ```text
-c:\SSAFY\S14P21B108\frontend\
+c:\SS\S14P21B\frontend\
  ├── admin-web/     # 컴페이 어드민용 웹 서비스 (Next.js)
  └── mobileApp/     # 실무자 결제용 모바일 어플리케이션 (React Native)
 ```

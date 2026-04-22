@@ -6,7 +6,6 @@ pipeline {
         BE_IMAGE = "${DOCKER_HUB_ID}/compay-backend:latest"
         FE_IMAGE = "${DOCKER_HUB_ID}/compay-frontend:latest"
         POS_IMAGE = "${DOCKER_HUB_ID}/compay-pos:latest"
-        MATTERMOST_HOOK = "https://meeting.ssafy.com/hooks/889fjdn1xiy8fye4uhwpcmdpwh"
     }
 
     stages {
