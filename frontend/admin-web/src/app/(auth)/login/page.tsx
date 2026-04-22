@@ -16,15 +16,15 @@ const ERROR_MESSAGES: Record<string, string> = {
 };
 
 /**
- * SSAFY SSO 로그인 URL 생성
+ * SS SSO 로그인 URL 생성
  */
-const getSsafyLoginUrl = (): string => {
+const getSsLoginUrl = (): string => {
   const params = new URLSearchParams({
-    client_id: process.env.NEXT_PUBLIC_SSAFY_CLIENT_ID || "",
-    redirect_uri: process.env.NEXT_PUBLIC_SSAFY_REDIRECT_URI || "",
+    client_id: process.env.NEXT_PUBLIC_SS_CLIENT_ID || "",
+    redirect_uri: process.env.NEXT_PUBLIC_SS_REDIRECT_URI || "",
     response_type: "code",
   });
-  return `https://project.ssafy.com/oauth/sso-check?${params.toString()}`;
+  return `https://project.ss.com/oauth/sso-check?${params.toString()}`;
 };
 
 /**
@@ -69,19 +69,19 @@ function LoginForm() {
         {/* 로그인 버튼 영역 */}
         <div className="w-full flex justify-center">
           <a
-            href={getSsafyLoginUrl()}
+            href={getSsLoginUrl()}
             className="group flex items-center justify-center gap-4 w-full max-w-[280px] py-3.5 px-6 rounded-2xl bg-gray-50/80 hover:bg-gray-100 text-gray-600 font-bold text-[14px] transition-all duration-300 shadow-sm hover:shadow-md hover:-translate-y-0.5 active:translate-y-0"
           >
             <div className="w-6 h-6 flex items-center justify-center overflow-hidden grayscale group-hover:grayscale-0 transition-all duration-300">
               <Image
-                src="/logo/ssafyLogo.svg"
-                alt="SSAFY Logo"
+                src="/logo/ssLogo.svg"
+                alt="SS Logo"
                 width={20}
                 height={20}
                 className="object-contain"
               />
             </div>
-            SSAFY
+            SS
           </a>
         </div>
       </div>

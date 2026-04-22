@@ -1,0 +1,16 @@
+package com.b.compay.domain.passkey.dto;
+
+import jakarta.validation.constraints.NotBlank;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+@Getter
+@NoArgsConstructor
+public class PasskeyRequestDto {
+
+    @NotBlank(message = "패스키 방식은 필수입니다.")
+    private String type;
+
+    @NotBlank(message = "패스키 값은 필수입니다.")
+    private String value;
+}

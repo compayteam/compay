@@ -3,7 +3,7 @@
 ## 개요
 이 문서는 AI 서버 내에 통합된 **영수증 OCR(광학 문자 인식) 엔진**의 역할, 구조 및 API 명세를 정의합니다. 
 
-현재 OCR 모듈(`ocr.py`)은 단순히 이미지 텍스트를 추출하는 것을 넘어, **외부 Vision LLM API(SSAFY GMS) 연동, 동적 이미지 압축, 비정형 응답 파싱 및 정규화**를 전담하여 백엔드(Spring Boot)의 트래픽 부담과 데이터 형식 오염을 줄이는 구조로 설계되어 있습니다.
+현재 OCR 모듈(`ocr.py`)은 단순히 이미지 텍스트를 추출하는 것을 넘어, **외부 Vision LLM API(SS GMS) 연동, 동적 이미지 압축, 비정형 응답 파싱 및 정규화**를 전담하여 백엔드(Spring Boot)의 트래픽 부담과 데이터 형식 오염을 줄이는 구조로 설계되어 있습니다.
 
 ## 1. 시스템 흐름도 (Architecture Flow)
 ```mermaid
@@ -11,7 +11,7 @@ sequenceDiagram
     participant App as 모바일/웹 클라이언트
     participant Spring as 백엔드 (Spring Boot)
     participant FastAPI as AI 서버 (FastAPI)
-    participant GMS as SSAFY GMS API (Vision LLM)
+    participant GMS as SS GMS API (Vision LLM)
 
     App->>Spring: 1. 결제 영수증 이미지 업로드 통보
     Spring->>FastAPI: 2. POST /ocr (이미지 파일 전송)
@@ -31,7 +31,7 @@ sequenceDiagram
 ## 2. 핵심 기능 및 특징
 
 ### 2.1 예외를 억제하는 적응형 이미지 압축 (Adaptive Compression)
-SSAFY GMS 프록시 API의 Base64 페이로드 용량 제한(~100KB) 문제를 우회하기 위해, 업로드된 이미지를 파이썬의 `Pillow (PIL)` 라이브러리를 사용하여 단계적으로 리사이징 및 손실 압축합니다.
+SS GMS 프록시 API의 Base64 페이로드 용량 제한(~100KB) 문제를 우회하기 위해, 업로드된 이미지를 파이썬의 `Pillow (PIL)` 라이브러리를 사용하여 단계적으로 리사이징 및 손실 압축합니다.
 - 해상도 축소 단계: 1024px -> 800px -> 640px -> 512px
 - 품질 축소 단계: 70% -> 60% -> 50% -> 40%
 - 압축 알고리즘을 반복하여 사이즈가 90KB 밑으로 떨어질 때까지 처리해 네트워크 전송 에러를 방지합니다.

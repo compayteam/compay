@@ -1,0 +1,8 @@
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: compay-redis
+    ports:
+      - "16379:6379"
+    command: redis-server --requirepass compay_secret_redis!
+    restart: always
